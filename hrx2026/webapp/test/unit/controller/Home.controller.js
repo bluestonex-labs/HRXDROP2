@@ -14,6 +14,7 @@ sap.ui.define([
 		var sModelName;
 		var fnRouteHandler;
 		var oRouteListener;
+		var sRouteName;
 		var mPickerPlacements = {};
 		var iModelReads = 0;
 
@@ -28,7 +29,8 @@ sap.ui.define([
 			},
 			getRouter: function () {
 				return {
-					getRoute: function (sRouteName) {
+					getRoute: function (sName) {
+						sRouteName = sName;
 						return {
 							attachPatternMatched: function (fnHandler, oListener) {
 								fnRouteHandler = fnHandler;
@@ -81,6 +83,7 @@ sap.ui.define([
 			modelName: sModelName,
 			routeHandler: fnRouteHandler,
 			routeListener: oRouteListener,
+			routeName: sRouteName,
 			modelReads: iModelReads,
 			pickerPlacements: mPickerPlacements
 		};
@@ -89,7 +92,8 @@ sap.ui.define([
 	QUnit.test("onInit sets up the home view, route and desktop pickers", function (assert) {
 		var oContext = initializeController(true);
 
-		assert.strictEqual(oContext.routeHandler, oContext.controller._onRouteMatched, "attaches the Home route");
+		assert.strictEqual(oContext.routeName, "home", "looks up the Home route");
+		assert.strictEqual(oContext.routeHandler, oContext.controller._onRouteMatched, "attaches the route handler");
 		assert.ok(oContext.homeModel instanceof JSONModel, "creates the home JSON model");
 		assert.strictEqual(oContext.modelName, "home", "sets the model on the home view");
 		assert.strictEqual(oContext.homeModel.getProperty("/quick/ProjectID"), "", "starts with no quick-entry project");
