@@ -4,6 +4,17 @@
    issues, the sticky bar along the bottom); the approval page reuses the same parts.
    ═════════════════════════════════════════════════════════════════════════════ */
 
+/* Keep secondary text readable and keep emphasized button text above the
+   WCAG AA contrast threshold against the HRX brand background. */
+.hrxExpenses {
+	--txt-3: var(--txt-2);
+	--ice-deep: var(--sapLinkColor, #006D94);
+}
+
+.hrxExpenses .hrxExPrimary .sapMBtnInner {
+	color: var(--ink);
+}
+
 .hrxExpenses .hrxExBody {
 	display: flex;
 	flex-direction: column;
