@@ -36,9 +36,6 @@ sap.ui.define([
 		{ code: "AED", textKey: "exCurrencyAED" }
 	];
 
-	// The i18n key of each claim country's name
-	var COUNTRY_NAME_KEYS = { UK: "exCountryUK", IN: "exCountryIN" };
-
 	function displayDate(sIso) {
 		var oDate = sIso ? oIsoDate.parse(String(sIso).slice(0, 10)) : null;
 		return oDate ? oDisplayDate.format(oDate) : "";
@@ -597,8 +594,7 @@ sap.ui.define([
 			oClaim.statusText = oStatus.text;
 			oClaim.statusState = oStatus.state;
 			oClaim.statusPill = ExpenseClaims.pillOf(oStatus.state);
-			var sCountryKey = COUNTRY_NAME_KEYS[oClaim.country];
-			oClaim.countryName = sCountryKey ? this._text(sCountryKey) : oClaim.country;
+			oClaim.countryName = ExpenseClaims.countryName(oClaim.country, this._bundle());
 			oClaim.employeeName = oClaim.employeeName || this._oMe.fullName;
 			oClaim.employeeNumber = oClaim.employeeNumber || this._oMe.employeeNumber;
 			oClaim.employeeNumberText = ExpenseClaims.employeeNumberText(oClaim.employeeNumber);
@@ -678,7 +674,8 @@ sap.ui.define([
 				var fAmount = ExpenseClaims.round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
 				oMileage.rateText = ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
 				oMileage.amountText = ExpenseClaims.money(fAmount, oClaim.currency);
-			});
+				oMileage.milesText = this._text("exMilesAtRate", [oMileage.milesCount, oMileage.rateText]);
+			}.bind(this));
 
 			var oTotals = ExpenseClaims.claimTotals(oClaim, fnTaxRate);
 			var oReady = ExpenseClaims.readiness(oClaim, oContext);
@@ -827,7 +824,9 @@ sap.ui.define([
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
 			if (sField === "grossAmount") {
+				// Rounded to pennies, so the page and the service split the same amount
 				vValue = this._numberOrNull(vValue);
+				vValue = vValue === null ? null : ExpenseClaims.round2(vValue);
 			}
 			oItem[sField] = vValue;
 

@@ -15,8 +15,6 @@ sap.ui.define([
 	var oIsoDate = DateFormat.getDateInstance({ pattern: "yyyy-MM-dd" });
 	var oMonth = DateFormat.getDateInstance({ pattern: "MMMM yyyy" });
 
-	// The i18n key of each claim country's name
-	var COUNTRY_NAME_KEYS = { UK: "exCountryUK", IN: "exCountryIN" };
 
 	// While the launchpad is still updating after a deploy, the page loads again this often
 	var UPDATING_RETRY_MS = 20000;
@@ -131,8 +129,7 @@ sap.ui.define([
 
 		/** @returns {string} the claim country's name, e.g. United Kingdom for UK */
 		_countryName: function (sCountry) {
-			var sKey = COUNTRY_NAME_KEYS[sCountry];
-			return sKey ? this._text(sKey) : sCountry;
+			return ExpenseClaims.countryName(sCountry, this._bundle());
 		},
 
 		_model: function () {

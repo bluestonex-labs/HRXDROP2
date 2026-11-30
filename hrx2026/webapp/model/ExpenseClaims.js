@@ -27,6 +27,19 @@ sap.ui.define([], function () {
 
 	var CURRENCY_OF_COUNTRY = { UK: "GBP", IN: "INR" };
 
+	// The i18n key of each claim country's name
+	var COUNTRY_NAME_KEYS = { UK: "exCountryUK", IN: "exCountryIN" };
+
+	/**
+	 * @param {string} sCountry the claim country, UK or IN
+	 * @param {sap.base.i18n.ResourceBundle} oBundle the app's i18n resource bundle
+	 * @returns {string} its name, e.g. United Kingdom; the code itself for any other country
+	 */
+	function countryName(sCountry, oBundle) {
+		var sKey = COUNTRY_NAME_KEYS[sCountry];
+		return sKey && oBundle ? oBundle.getText(sKey) : sCountry;
+	}
+
 	// The phone's pills are coloured by their own keys (css/pages/mobile.css hrxMbPill)
 	var PILL_OF_STATE = { None: "neu", Information: "info", Success: "ok", Warning: "warn", Error: "crit" };
 	var SYMBOL_OF_CURRENCY = { GBP: "£", INR: "₹", EUR: "€", USD: "$" };
@@ -387,6 +400,7 @@ sap.ui.define([], function () {
 	return {
 		STATUS: STATUS,
 		CURRENCY_OF_COUNTRY: CURRENCY_OF_COUNTRY,
+		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
@@ -413,7 +427,8 @@ sap.ui.define([], function () {
 
 		/**
 		 * @param {string} sStatus the service's status, e.g. FirstApproved
-		 * @param {sap.base.i18n.ResourceBundle} oBundle the app's i18n resource bundle
+		 * @param {sap.base.i18n.ResourceBundle} [oBundle] the app's i18n resource bundle;
+		 *   without it the status key itself is shown
 		 * @returns {{text: string, state: string}} the status as shown, and its pill colour
 		 */
 		statusOf: function (sStatus, oBundle) {
@@ -421,7 +436,8 @@ sap.ui.define([], function () {
 			if (!oStatus) {
 				return { text: sStatus || "", state: "None" };
 			}
-			return { text: oBundle.getText(oStatus.textKey), state: oStatus.state };
+			var sText = oBundle ? oBundle.getText(oStatus.textKey) : sStatus;
+			return { text: sText, state: oStatus.state };
 		},
 
 		/**

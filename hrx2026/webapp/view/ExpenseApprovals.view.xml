@@ -288,7 +288,8 @@
 								<ColumnListItem>
 									<cells>
 										<Text text="{ea>countryName}" class="hrxExStrong" />
-										<Input value="{ea>mileageRate}" type="Number" description="{= ${ea>currency} + ' ' + ${i18n>eaPerMile} }" />
+										<Input value="{ea>mileageRate}" type="Number" core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+											description="{parts: ['i18n>eaPerMile', 'ea>currency'], formatter: 'formatMessage'}" />
 										<Input value="{ea>hotelDailyLimit}" type="Number" description="{ea>currency}" />
 										<Input value="{ea>mealDailyLimit}" type="Number" description="{ea>currency}" />
 										<Input value="{ea>claimNumberStart}" />

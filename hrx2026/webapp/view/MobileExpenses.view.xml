@@ -189,7 +189,7 @@
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard hrxMbExEdit">
 								<HBox renderType="Bare" class="hrxMbRowB">
-									<Text text="{= ${ex>milesCount} ? ${ex>milesCount} + ' miles · ' + ${ex>rateText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
+									<Text text="{= ${ex>milesCount} ? ${ex>milesText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
 									<Text text="{ex>amountText}" class="hrxMbExAmount"/>
 								</HBox>
 								<Label text="{i18n>exTripDate}" required="true" class="hrxMbLabel"/>
