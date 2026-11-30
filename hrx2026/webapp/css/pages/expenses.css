@@ -4,15 +4,32 @@
    issues, the sticky bar along the bottom); the approval page reuses the same parts.
    ═════════════════════════════════════════════════════════════════════════════ */
 
-/* Keep secondary text readable and keep emphasized button text above the
-   WCAG AA contrast threshold against the HRX brand background. */
+/* Use readable secondary text and a dedicated high-contrast hover token for
+   emphasized buttons. Their foregrounds are set for each state below. */
 .hrxExpenses {
 	--txt-3: var(--txt-2);
 	--ice-deep: var(--sapLinkColor, #006D94);
+	--sapButton_Emphasized_Hover_Background: #006D94;
+	--sapButton_Emphasized_Hover_BorderColor: #006D94;
+	--sapButton_Emphasized_Hover_TextColor: var(--surface);
 }
 
 .hrxExpenses .hrxExPrimary .sapMBtnInner {
 	color: var(--ink);
+}
+
+.hrxExpenses .hrxExPrimary .sapMBtnInner:hover {
+	background: var(--sapButton_Emphasized_Hover_Background);
+	border-color: var(--sapButton_Emphasized_Hover_BorderColor);
+	color: var(--sapButton_Emphasized_Hover_TextColor);
+}
+
+.hrxExpenses .hrxExPrimary .sapMBtnInner:active,
+.hrxExpenses .hrxExPrimary .sapMBtnInner.sapMBtnActive,
+.hrxExpenses .hrxExPrimary.sapMBtnActive .sapMBtnInner {
+	background: var(--sapButton_Emphasized_Active_Background);
+	border-color: var(--sapButton_Emphasized_Active_BorderColor);
+	color: var(--sapButton_Emphasized_Active_TextColor);
 }
 
 .hrxExpenses .hrxExBody {
