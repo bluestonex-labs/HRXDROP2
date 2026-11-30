@@ -787,6 +787,21 @@ sap.ui.define([
 			return oControl.getBindingContext("ex").getObject();
 		},
 
+		/** Backs up the UI5 change event when the live preview refreshes the model. */
+		_roundOnBlur: function (oControl, fnChange) {
+			if (oControl.data("hrxRoundOnBlur")) {
+				return;
+			}
+			oControl.data("hrxRoundOnBlur", true);
+			oControl.attachBrowserEvent("focusout", function () {
+				var sValue = oControl.getValue();
+				var vAmount = this._amountOrNull(sValue);
+				if (vAmount !== null && String(vAmount) !== sValue) {
+					fnChange.call(this, { getSource: function () { return oControl; } });
+				}
+			}, this);
+		},
+
 		/** @returns {number|null} a typed amount as a number, or null when there is none */
 		_numberOrNull: function (vValue) {
 			return vValue === "" || vValue === null || vValue === undefined || isNaN(Number(vValue)) ? null : Number(vValue);
@@ -834,8 +849,21 @@ sap.ui.define([
 			var oItem = this._itemOf(oControl);
 			var sText = oControl.getValue();
 
+			this._roundOnBlur(oControl, this.onItemAmountChange);
 			oItem.grossAmount = sText;
 			this._changed("item", oItem.ID, { grossAmount: this._amountOrNull(sText) });
+			this._decorate();
+		},
+
+		/** Leaves the field on the rounded pennies the claim was saved with. */
+		onItemAmountChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oItem = this._itemOf(oControl);
+			var vAmount = this._amountOrNull(oControl.getValue());
+
+			oItem.grossAmount = vAmount;
+			oControl.setValue(vAmount === null ? "" : String(vAmount));
+			this._changed("item", oItem.ID, { grossAmount: vAmount });
 			this._decorate();
 		},
 
@@ -1179,8 +1207,9 @@ sap.ui.define([
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sText = oControl.getValue();
 
+			this._roundOnBlur(oControl, this.onMileageFieldChange);
 			oMileage.milesCount = sText;
-			this._changed("mileage", oMileage.ID, { milesCount: this._numberOrNull(sText) });
+			this._changed("mileage", oMileage.ID, { milesCount: this._amountOrNull(sText) });
 			this._decorate();
 		},
 
@@ -1189,7 +1218,14 @@ sap.ui.define([
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
+			if (sField === "milesCount") {
+				// Miles are saved to two decimals, so the amount and the service agree
+				vValue = this._amountOrNull(vValue);
+			}
 			oMileage[sField] = vValue;
+			if (sField === "milesCount") {
+				oControl.setValue(vValue === null ? "" : String(vValue));
+			}
 
 			var oChanges = {};
 			oChanges[sField] = vValue;

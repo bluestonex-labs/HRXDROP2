@@ -303,6 +303,8 @@
 								<customData>
 									<core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true" />
 								</customData>
+								<!-- Names the reason box for screen readers: the row is a fixed grid, so the label is hidden -->
+								<core:InvisibleText id="exItemReasonLabel" text="{i18n>exReason}" />
 
 								<!-- A receipt still being read -->
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxExReading">
@@ -317,7 +319,9 @@
 										<Text text="{ex>aiText}" visible="{= !!${ex>aiText} }" class="hrxExAi" />
 									</VBox>
 									<Input
+										id="exItemReason"
 										value="{ex>reasonForTrip}"
+										ariaLabelledBy="exItemReasonLabel"
 										placeholder="{i18n>exReasonPlaceholder}"
 										editable="{= !${exView>/readOnly} }"
 										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }"
@@ -393,8 +397,8 @@
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
 											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" labelFor="exItemAmount" />
-											<Input id="exItemAmount" value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }"
-												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange">
+											<Input id="exItemAmount" value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" editable="{= !${exView>/readOnly} }"
+												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 												<customData><core:CustomData key="field" value="grossAmount" /></customData>
 											</Input>
 										</VBox>
@@ -476,8 +480,8 @@
 											<Input value="{ex>originalAmount}" type="Number" placeholder="{i18n>exForeignAmount}" visible="{= !!${ex>paidCurrency} &amp;&amp; ${ex>paidCurrency} !== ${ex>/claim/currency} }"
 												editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
 										</VBox>
-										<Input value="{ex>grossAmount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange">
+										<Input value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 											<customData><core:CustomData key="field" value="grossAmount" /></customData>
 										</Input>
 										<VBox renderType="Bare" class="hrxExAmount">
@@ -538,8 +542,8 @@
 											<core:Item key="Electric" text="{i18n>exEngineElectric}" />
 											<customData><core:CustomData key="field" value="engineType" /></customData>
 										</Select>
-										<Input value="{ex>milesCount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageMilesLiveChange">
+										<Input value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageMilesLiveChange" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 										</Input>
 										<Text text="{ex>rateText}" />
