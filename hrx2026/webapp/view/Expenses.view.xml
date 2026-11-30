@@ -318,11 +318,13 @@
 										<Text text="{ex>subText}" class="hrxExLineSub" />
 										<Text text="{ex>aiText}" visible="{= !!${ex>aiText} }" class="hrxExAi" />
 									</VBox>
+									<Text text="{ex>reasonForTrip}" visible="{= !!${exView>/readOnly} }" wrapping="true" class="hrxExReasonText" />
 									<Input
 										id="exItemReason"
 										value="{ex>reasonForTrip}"
 										ariaLabelledBy="exItemReasonLabel"
 										placeholder="{i18n>exReasonPlaceholder}"
+										visible="{= !${exView>/readOnly} }"
 										editable="{= !${exView>/readOnly} }"
 										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }"
 										liveChange=".onItemFieldChange">
