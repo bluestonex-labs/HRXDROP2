@@ -1072,7 +1072,9 @@ sap.ui.define([
 				}.bind(this)).catch(function (oError) {
 					oClaim.items.splice(oClaim.items.indexOf(oPlaceholder), 1);
 					this._decorate();
-					MessageBox.warning(this._text("exReadError", [oFile.name, oError.message]));
+					// The service's message usually ends with a full stop; the text adds its own
+					var sReason = String(oError.message || "").replace(/\.\s*$/, "");
+					MessageBox.warning(this._text("exReadError", [oFile.name, sReason]));
 				}.bind(this));
 			}.bind(this));
 		},
