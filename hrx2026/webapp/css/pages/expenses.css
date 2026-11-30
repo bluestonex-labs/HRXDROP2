@@ -1224,6 +1224,20 @@
 	}
 }
 
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExKv {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+		align-items: start;
+	}
+
+	.hrxExpenses .hrxExClaimPeriod .sapMInputBase {
+		width: 100% !important;
+		max-width: 210px;
+		min-width: 0;
+	}
+}
+
 /* ═════════════════════════════════════════════════════════════════════════════
    Expenses on a phone (view/MobileExpenses.view.xml). The cards, buttons, pills and
    action bar are the phone screens' own (css/pages/mobile.css); these are the few

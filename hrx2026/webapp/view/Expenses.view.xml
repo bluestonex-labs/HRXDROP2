@@ -220,7 +220,7 @@
 									<Text text="{ex>/claim/countryName}"
 										visible="{= !!${exView>/readOnly} || ${ex>/claim/items}.length > 0 || ${ex>/claim/mileageClaims}.length > 0 }" />
 								</HBox>
-								<HBox renderType="Bare" class="hrxExKv">
+								<HBox renderType="Bare" class="hrxExKv hrxExClaimPeriod">
 									<Label text="{i18n>exClaimPeriod}" required="true" />
 									<DatePicker
 										value="{ex>/claim/claimPeriod}"
