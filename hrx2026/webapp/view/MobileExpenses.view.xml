@@ -158,7 +158,7 @@
 									<Input value="{ex>originalAmount}" type="Number" editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange"
 										visible="{= ${ex>paidCurrency} !== ${ex>/claim/currency} }"/>
 									<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" class="hrxMbLabel"/>
-									<Input value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange">
+									<Input value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onItemAmountLiveChange">
 										<customData><core:CustomData key="field" value="grossAmount"/></customData>
 									</Input>
 									<Label text="{i18n>exTaxType}" class="hrxMbLabel"/>
@@ -214,7 +214,7 @@
 									<customData><core:CustomData key="field" value="engineType"/></customData>
 								</Select>
 								<Label text="{i18n>exMiles}" required="true" class="hrxMbLabel"/>
-								<Input value="{ex>milesCount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
+								<Input value="{ex>milesCount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onMileageMilesLiveChange">
 									<customData><core:CustomData key="field" value="milesCount"/></customData>
 								</Input>
 								<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveMileage" visible="{= !${exView>/readOnly} }"

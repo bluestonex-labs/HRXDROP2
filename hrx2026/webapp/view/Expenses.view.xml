@@ -394,7 +394,7 @@
 										<VBox renderType="Bare" class="hrxExF">
 											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" labelFor="exItemAmount" />
 											<Input id="exItemAmount" value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }"
-												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange">
 												<customData><core:CustomData key="field" value="grossAmount" /></customData>
 											</Input>
 										</VBox>
@@ -477,7 +477,7 @@
 												editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
 										</VBox>
 										<Input value="{ex>grossAmount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange">
 											<customData><core:CustomData key="field" value="grossAmount" /></customData>
 										</Input>
 										<VBox renderType="Bare" class="hrxExAmount">
@@ -539,7 +539,7 @@
 											<customData><core:CustomData key="field" value="engineType" /></customData>
 										</Select>
 										<Input value="{ex>milesCount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageMilesLiveChange">
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 										</Input>
 										<Text text="{ex>rateText}" />

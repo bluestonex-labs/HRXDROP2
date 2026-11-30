@@ -792,6 +792,12 @@ sap.ui.define([
 			return vValue === "" || vValue === null || vValue === undefined || isNaN(Number(vValue)) ? null : Number(vValue);
 		},
 
+		/** @returns {number|null} a typed amount in pennies, or null when there is none */
+		_amountOrNull: function (vValue) {
+			var fAmount = this._numberOrNull(vValue);
+			return fAmount === null ? null : ExpenseClaims.round2(fAmount);
+		},
+
 		onAddItem: function () {
 			var oClaim = this._model().getProperty("/claim");
 			this._queueWrite(function () {
@@ -818,16 +824,26 @@ sap.ui.define([
 			return sValue === "" ? null : sValue;
 		},
 
+		/**
+		 * Keeps the amount's own text while it is typed: "1.0" stays "1.0", so the
+		 * next digit lands after it. The split and total are worked out from that
+		 * text, and the number written to the claim is rounded to pennies.
+		 */
+		onItemAmountLiveChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oItem = this._itemOf(oControl);
+			var sText = oControl.getValue();
+
+			oItem.grossAmount = sText;
+			this._changed("item", oItem.ID, { grossAmount: this._amountOrNull(sText) });
+			this._decorate();
+		},
+
 		onItemFieldChange: function (oEvent) {
 			var oControl = oEvent.getSource();
 			var oItem = this._itemOf(oControl);
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
-			if (sField === "grossAmount") {
-				// Rounded to pennies, so the page and the service split the same amount
-				vValue = this._numberOrNull(vValue);
-				vValue = vValue === null ? null : ExpenseClaims.round2(vValue);
-			}
 			oItem[sField] = vValue;
 
 			var oChanges = {};
@@ -1154,14 +1170,25 @@ sap.ui.define([
 			}.bind(this)).catch(this._showError.bind(this));
 		},
 
+		/**
+		 * The same as an item's amount: the miles keep the text that was typed, and
+		 * the number written to the claim is worked out from it.
+		 */
+		onMileageMilesLiveChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oMileage = oControl.getBindingContext("ex").getObject();
+			var sText = oControl.getValue();
+
+			oMileage.milesCount = sText;
+			this._changed("mileage", oMileage.ID, { milesCount: this._numberOrNull(sText) });
+			this._decorate();
+		},
+
 		onMileageFieldChange: function (oEvent) {
 			var oControl = oEvent.getSource();
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
-			if (sField === "milesCount") {
-				vValue = this._numberOrNull(vValue);
-			}
 			oMileage[sField] = vValue;
 
 			var oChanges = {};
