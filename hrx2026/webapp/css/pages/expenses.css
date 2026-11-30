@@ -891,6 +891,13 @@
 	color: var(--ink);
 }
 
+.hrxExpenses .sapMText.hrxExReasonText {
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--ink);
+}
+
 .hrxExpenses .sapMText.hrxExLineSub {
 	font-size: 12px;
 	color: var(--txt-2);
@@ -1221,6 +1228,77 @@
 	}
 	.hrxExpenses .hrxExBar {
 		flex-wrap: wrap;
+	}
+}
+
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExKv {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+		align-items: start;
+	}
+
+	.hrxExpenses .hrxExClaimPeriod .sapMInputBase {
+		width: 100% !important;
+		max-width: 210px;
+		min-width: 0;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExCardHeadRow {
+		align-items: flex-start;
+		flex-wrap: wrap;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExHeadButtons {
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		max-width: 100%;
+		min-width: 0;
+		width: 100%;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 10px 12px;
+		padding: 12px;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > * {
+		min-width: 0;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .sapMText.hrxExLineName {
+		word-break: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .sapMText.hrxExReasonText {
+		overflow-wrap: anywhere;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBar {
+		bottom: 0;
+		align-items: stretch;
+		flex-direction: column;
+		gap: 8px;
+		margin: auto -12px 0;
+		padding: 12px;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarTotal {
+		flex-wrap: wrap;
+		white-space: normal;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions {
+		flex-direction: column;
+		gap: 6px;
+		margin-left: 0;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtn,
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtnInner {
+		width: 100%;
 	}
 }
 

@@ -15,7 +15,6 @@ sap.ui.define([
 	var oIsoDate = DateFormat.getDateInstance({ pattern: "yyyy-MM-dd" });
 	var oMonth = DateFormat.getDateInstance({ pattern: "MMMM yyyy" });
 
-	var COUNTRY_NAMES = { UK: "United Kingdom", IN: "India" };
 
 	// While the launchpad is still updating after a deploy, the page loads again this often
 	var UPDATING_RETRY_MS = 20000;
@@ -68,8 +67,8 @@ sap.ui.define([
 				hist: { from: "", to: "", status: "All", country: "ALL", query: "" },
 				historyStatuses: [{ key: "All", text: this._text("exStatusAll") }].concat(
 					["Submitted", "FirstApproved", "Approved", "Returned", "Rejected"].map(function (sKey) {
-						return { key: sKey, text: ExpenseClaims.STATUS[sKey].text };
-					}))
+						return { key: sKey, text: ExpenseClaims.statusOf(sKey, this._bundle()).text };
+					}.bind(this)))
 			}), "eaView");
 			this.getView().setModel(new JSONModel({
 				awaiting: [],
@@ -120,8 +119,17 @@ sap.ui.define([
 			}
 		},
 
+		_bundle: function () {
+			return this.getOwnerComponent().getModel("i18n").getResourceBundle();
+		},
+
 		_text: function (sKey, aArgs) {
-			return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey, aArgs);
+			return this._bundle().getText(sKey, aArgs);
+		},
+
+		/** @returns {string} the claim country's name, e.g. United Kingdom for UK */
+		_countryName: function (sCountry) {
+			return ExpenseClaims.countryName(sCountry, this._bundle());
 		},
 
 		_model: function () {
@@ -249,7 +257,7 @@ sap.ui.define([
 					return Object.assign({}, oClaim, {
 						employeeName: oClaim.employeeName || oClaim.createdBy,
 						employeeNumber: ExpenseClaims.employeeNumberText(oClaim.employeeNumber),
-						countryName: COUNTRY_NAMES[oClaim.country] || oClaim.country,
+						countryName: this._countryName(oClaim.country),
 						submittedText: displayDateTime(oClaim.submittedAt),
 						statusText: oClaim.status === "FirstApproved" ? this._text("eaSecondLevel") : this._text("eaFirstLevel"),
 						deciderText: oRow.mine ? this._text("eaDeciderYou") : oRow.decider || this._text("eaDeciderNone"),
@@ -445,10 +453,10 @@ sap.ui.define([
 		_loadHistory: function () {
 			return ExpenseService.history().then(function (aClaims) {
 				this._model().setProperty("/history", aClaims.map(function (oClaim) {
-					var oStatus = ExpenseClaims.statusOf(oClaim.status);
+					var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 					return Object.assign({}, oClaim, {
 						employeeName: oClaim.employeeName || oClaim.createdBy,
-						countryName: COUNTRY_NAMES[oClaim.country] || oClaim.country,
+						countryName: this._countryName(oClaim.country),
 						submittedText: displayDateTime(oClaim.submittedAt),
 						statusText: oStatus.text,
 						statusState: oStatus.state,
@@ -518,8 +526,8 @@ sap.ui.define([
 				fromDate: oFilters.from || null,
 				toDate: oFilters.to || null
 			} : { scope: "approvals" }).then(function (oPdf) {
-				saveFile(oPdf, bHistory ? "expense-claim-history.pdf" : "expense-approvals.pdf");
-			}).catch(function (oError) {
+				saveFile(oPdf, this._text(bHistory ? "eaPdfHistoryFile" : "eaPdfApprovalsFile"));
+			}.bind(this)).catch(function (oError) {
 				MessageBox.error(oError.message);
 			}).finally(function () {
 				oViewModel.setProperty("/busy", false);
@@ -535,10 +543,10 @@ sap.ui.define([
 				}));
 				this._model().setProperty("/policies", aAnswers[0].map(function (oPolicy) {
 					return Object.assign({}, oPolicy, {
-						countryName: COUNTRY_NAMES[oPolicy.country] || oPolicy.country,
+						countryName: this._countryName(oPolicy.country),
 						currency: ExpenseClaims.CURRENCY_OF_COUNTRY[oPolicy.country]
 					});
-				}));
+				}.bind(this)));
 				var aEmployees = aAnswers[2].filter(function (oEmployee) {
 					return oEmployee.email && oEmployee.IsActive !== "N";
 				}).map(function (oEmployee) {
@@ -566,11 +574,11 @@ sap.ui.define([
 				};
 				this._model().setProperty("/approvers", aAnswers[1].map(function (oRow) {
 					return Object.assign({}, oRow, {
-						countryName: COUNTRY_NAMES[oRow.country] || oRow.country,
+						countryName: this._countryName(oRow.country),
 						firstApprover: fnShown(oRow.firstApprover),
 						secondApprover: fnShown(oRow.secondApprover)
 					});
-				}));
+				}.bind(this)));
 				this._model().setProperty("/employees", aEmployees.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
 				}));

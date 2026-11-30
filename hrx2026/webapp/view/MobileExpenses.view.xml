@@ -129,8 +129,8 @@
 
 								<!-- The whole line, to edit: tap the type to open it -->
 								<VBox renderType="Bare" visible="{= !!${ex>open} &amp;&amp; !${ex>reading} }" class="hrxMbExEdit">
-									<Label text="{i18n>exReason}" required="true" class="hrxMbLabel"/>
-									<Input value="{ex>reasonForTrip}" placeholder="{i18n>exReasonPlaceholder}" editable="{= !${exView>/readOnly} }"
+									<Label text="{i18n>exReason}" labelFor="exItemReason" required="true" class="hrxMbLabel"/>
+									<Input id="exItemReason" value="{ex>reasonForTrip}" placeholder="{i18n>exReasonPlaceholder}" editable="{= !${exView>/readOnly} }"
 										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
 										<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 									</Input>
@@ -158,7 +158,7 @@
 									<Input value="{ex>originalAmount}" type="Number" editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange"
 										visible="{= ${ex>paidCurrency} !== ${ex>/claim/currency} }"/>
 									<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" class="hrxMbLabel"/>
-									<Input value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange">
+									<Input value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 										<customData><core:CustomData key="field" value="grossAmount"/></customData>
 									</Input>
 									<Label text="{i18n>exTaxType}" class="hrxMbLabel"/>
@@ -189,7 +189,7 @@
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard hrxMbExEdit">
 								<HBox renderType="Bare" class="hrxMbRowB">
-									<Text text="{= ${ex>milesCount} ? ${ex>milesCount} + ' miles · ' + ${ex>rateText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
+									<Text text="{= ${ex>milesCount} ? ${ex>milesText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
 									<Text text="{ex>amountText}" class="hrxMbExAmount"/>
 								</HBox>
 								<Label text="{i18n>exTripDate}" required="true" class="hrxMbLabel"/>
@@ -201,8 +201,8 @@
 								<Input value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="destination"/></customData>
 								</Input>
-								<Label text="{i18n>exReason}" required="true" class="hrxMbLabel"/>
-								<Input value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
+								<Label text="{i18n>exReason}" labelFor="exMileageReason" required="true" class="hrxMbLabel"/>
+								<Input id="exMileageReason" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 								</Input>
 								<Label text="{i18n>exEngine}" class="hrxMbLabel"/>
@@ -214,7 +214,7 @@
 									<customData><core:CustomData key="field" value="engineType"/></customData>
 								</Select>
 								<Label text="{i18n>exMiles}" required="true" class="hrxMbLabel"/>
-								<Input value="{ex>milesCount}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
+								<Input value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" editable="{= !${exView>/readOnly} }" liveChange=".onMileageMilesLiveChange" change=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="milesCount"/></customData>
 								</Input>
 								<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveMileage" visible="{= !${exView>/readOnly} }"
