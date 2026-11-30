@@ -39,6 +39,11 @@ sap.ui.define([
 	// A closed month can still be corrected during the first few working days of the next one.
 	var GRACE_WORKING_DAYS = 3;
 
+	// HR admins can still read the work descriptions on closed months for this many
+	// months back (this month and the three before it), on anyone's timesheet. They
+	// stay read only - only an open month can be changed, and only on their own.
+	var ADMIN_COMMENT_MONTHS = 3;
+
 	// How long after the last change a booking is saved without pressing Save.
 	// Browser storage keys (plus the user's email): the projects they've added to their
 	// timesheet, and the ones they've removed from it (hidden, their hours kept)
@@ -564,6 +569,9 @@ sap.ui.define([
 		_buildDays: function (aDates, bCommentRequired) {
 			var mNonWorkingDates = this._oNonWorkingDates || {};
 			var iDayMinutes = this._iDayMinutes;
+			var oToday = new Date();
+			var sAdminCommentsFrom = this.getModel("tsView").getProperty("/isAdmin") ?
+				this._isoDate(new Date(oToday.getFullYear(), oToday.getMonth() - ADMIN_COMMENT_MONTHS, 1)) : "";
 
 			return DAYS.map(function (oDay, iIndex) {
 				var oDate = aDates[iIndex];
@@ -591,7 +599,9 @@ sap.ui.define([
 					// bookable: the timesheet's owner could book this day. editable: and it
 					// is the user's own timesheet (someone else's is shown, but locked).
 					bookable: bBookable,
-					editable: bBookable && !this.getModel("tsView").getProperty("/readOnly")
+					editable: bBookable && !this.getModel("tsView").getProperty("/readOnly"),
+					// An HR admin can still open the description on a closed day, read only.
+					commentReadable: !!sAdminCommentsFrom && sIsoDate >= sAdminCommentsFrom
 				};
 			}, this);
 		},
