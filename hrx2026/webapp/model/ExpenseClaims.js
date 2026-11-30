@@ -14,17 +14,31 @@ sap.ui.define([], function () {
 	 * a preview while the claim is being typed.
 	 */
 
-	// The service's statuses, as the design names them, and the colour of their pill
+	// The service's statuses: the i18n key of the name the design gives them, and the
+	// colour of their pill
 	var STATUS = {
-		Draft: { text: "Draft", state: "None" },
-		Submitted: { text: "Submitted", state: "Information" },
-		FirstApproved: { text: "Awaiting 2nd approval", state: "Information" },
-		Approved: { text: "Approved", state: "Success" },
-		Returned: { text: "Returned for rework", state: "Warning" },
-		Rejected: { text: "Rejected", state: "Error" }
+		Draft: { textKey: "exStatusDraft", state: "None" },
+		Submitted: { textKey: "exStatusSubmitted", state: "Information" },
+		FirstApproved: { textKey: "exStatusFirstApproved", state: "Information" },
+		Approved: { textKey: "exStatusApproved", state: "Success" },
+		Returned: { textKey: "exStatusReturned", state: "Warning" },
+		Rejected: { textKey: "exStatusRejected", state: "Error" }
 	};
 
 	var CURRENCY_OF_COUNTRY = { UK: "GBP", IN: "INR" };
+
+	// The i18n key of each claim country's name
+	var COUNTRY_NAME_KEYS = { UK: "exCountryUK", IN: "exCountryIN" };
+
+	/**
+	 * @param {string} sCountry the claim country, UK or IN
+	 * @param {sap.base.i18n.ResourceBundle} oBundle the app's i18n resource bundle
+	 * @returns {string} its name, e.g. United Kingdom; the code itself for any other country
+	 */
+	function countryName(sCountry, oBundle) {
+		var sKey = COUNTRY_NAME_KEYS[sCountry];
+		return sKey && oBundle ? oBundle.getText(sKey) : sCountry;
+	}
 
 	// The phone's pills are coloured by their own keys (css/pages/mobile.css hrxMbPill)
 	var PILL_OF_STATE = { None: "neu", Information: "info", Success: "ok", Warning: "warn", Error: "crit" };
@@ -41,8 +55,10 @@ sap.ui.define([], function () {
 		return !!oItem && typeof oItem.notes === "string" && oItem.notes.indexOf(SCREENSHOT_NOTE) === 0;
 	}
 
+	// Rounds to 2 decimals the same way the service does (round2 in ExpenseService
+	// srv/lib/calc.js), so the page and the saved claim agree to the penny
 	function round2(fValue) {
-		return Math.round((Number(fValue) + Number.EPSILON) * 100) / 100;
+		return parseFloat((Number(fValue) || 0).toFixed(2));
 	}
 
 	function isBlank(vValue) {
@@ -67,15 +83,20 @@ sap.ui.define([], function () {
 	}
 
 	/**
-	 * Splits a tax-inclusive gross amount into net and tax.
+	 * Splits a tax-inclusive gross amount into net and tax, exactly as the service
+	 * does when it saves the claim (splitVAT in ExpenseService srv/lib/calc.js):
+	 * the net is rounded first and the tax is what is left, so the page shows the
+	 * same pennies the service stores (e.g. £83.67 at 20% → net 69.73, tax 13.94).
 	 * @param {number} fGross the amount paid, tax included
 	 * @param {number} fRate the tax rate as a fraction, e.g. 0.2
 	 * @returns {{gross: number, net: number, tax: number}} the split
 	 */
 	function taxSplit(fGross, fRate) {
 		var fRounded = round2(fGross || 0);
-		var fTax = fRate > 0 ? round2(fRounded * fRate / (1 + fRate)) : 0;
-		return { gross: fRounded, net: round2(fRounded - fTax), tax: fTax };
+		var fUsedRate = fRate > 0 ? fRate : 0;
+		var fNet = round2(fRounded / (1 + fUsedRate));
+		var fTax = round2(fRounded - fNet);
+		return { gross: fRounded, net: fNet, tax: fTax };
 	}
 
 	/**
@@ -129,7 +150,8 @@ sap.ui.define([], function () {
 	 *  need "fyi"  fine to submit; the approver will see it
 	 * @param {object} oItem the item (with the page's own scanConfidence, detectedType
 	 *   and dismissed list, when it has them)
-	 * @param {object} oContext { items, policy, types (code → type), currency }
+	 * @param {object} oContext { items, policy, types (code → type), currency, bundle }
+	 *   bundle is the app's i18n resource bundle; every text a check shows comes from it
 	 * @returns {{checks: object[], you: object[], fyi: object[], state: string}} the checks;
 	 *   state is "none" (nothing typed yet), "input" (something to fix) or "ok"
 	 */
@@ -142,8 +164,10 @@ sap.ui.define([], function () {
 			return { checks: [], you: [], fyi: [], state: "none" };
 		}
 
+		var oBundle = oContext.bundle;
 		var bHasReason = !isBlank(oItem.reasonForTrip);
 		var oType = oContext.types[oItem.expenseType_code] || {};
+		var sTypeName = oType.description || oBundle.getText("exCheckThisType");
 		var oPolicy = oContext.policy || {};
 
 		function addCheck(oCheck) {
@@ -154,7 +178,10 @@ sap.ui.define([], function () {
 		}
 
 		// Daily limits (the service's FOOD and HOTEL rules): a warning, never a block
-		var mLimits = { FOOD: { limit: oPolicy.mealDailyLimit, label: "meal" }, HOTEL: { limit: oPolicy.hotelDailyLimit, label: "hotel" } };
+		var mLimits = {
+			FOOD: { limit: oPolicy.mealDailyLimit, overKey: "exCheckOverMealLimit", withinKey: "exCheckWithinMealLimit" },
+			HOTEL: { limit: oPolicy.hotelDailyLimit, overKey: "exCheckOverHotelLimit", withinKey: "exCheckWithinHotelLimit" }
+		};
 		var oLimit = mLimits[oItem.expenseType_code];
 		if (oLimit && Number(oLimit.limit) > 0) {
 			var fDayTotal = round2((oContext.items || []).filter(function (oOther) {
@@ -162,34 +189,41 @@ sap.ui.define([], function () {
 			}).reduce(function (fSum, oOther) {
 				return fSum + (Number(oOther.grossAmount) || 0);
 			}, 0));
-			var sDayText = money(fDayTotal, oContext.currency) + " of " + money(oLimit.limit, oContext.currency) + " daily limit";
+			var sDayTotal = money(fDayTotal, oContext.currency);
+			var sDayLimit = money(oLimit.limit, oContext.currency);
 			if (fDayTotal > Number(oLimit.limit)) {
 				aChecks.push({
 					status: "flag",
 					need: bHasReason ? "fyi" : "you",
-					label: "Over daily " + oLimit.label + " limit",
-					detail: sDayText + (bHasReason ? "" : " — explain why in Reason"),
+					label: oBundle.getText(oLimit.overKey),
+					detail: oBundle.getText(bHasReason ? "exCheckDayTotal" : "exCheckDayTotalExplain", [sDayTotal, sDayLimit]),
 					fix: bHasReason ? null : "reason",
-					fixText: "Add a reason"
+					fixText: oBundle.getText("exCheckAddReason")
 				});
 			} else {
-				aChecks.push({ status: "ok", label: "Within daily " + oLimit.label + " limit", detail: sDayText });
+				aChecks.push({
+					status: "ok",
+					label: oBundle.getText(oLimit.withinKey),
+					detail: oBundle.getText("exCheckDayTotal", [sDayTotal, sDayLimit])
+				});
 			}
 		}
 
 		// What the receipt reading said
 		if (oItem.detectedType && oItem.detectedType !== oItem.expenseType_code) {
+			var sDetectedName = (oContext.types[oItem.detectedType] || {}).description || oItem.detectedType;
 			addCheck({
-				key: "mismatch", status: "flag", need: "you", label: "Type differs from the receipt",
-				detail: "The receipt reads as “" + ((oContext.types[oItem.detectedType] || {}).description || oItem.detectedType) + "”",
-				fix: "use-detected", fixText: "Use that type", dismissText: "Keep mine"
+				key: "mismatch", status: "flag", need: "you", label: oBundle.getText("exCheckTypeMismatch"),
+				detail: oBundle.getText("exCheckTypeMismatchDetail", [sDetectedName]),
+				fix: "use-detected", fixText: oBundle.getText("exCheckUseDetected"), dismissText: oBundle.getText("exCheckKeepMine")
 			});
 		}
 		if (oItem.scanConfidence !== null && oItem.scanConfidence !== undefined && oItem.scanConfidence < LOW_CONFIDENCE) {
+			var iPercent = Math.round(oItem.scanConfidence * 100);
 			addCheck({
-				key: "lowconf", status: "flag", need: "you", label: "Check the values we read",
-				detail: "Read with " + Math.round(oItem.scanConfidence * 100) + "% confidence — check the date, amount and type",
-				dismissText: "Looks right"
+				key: "lowconf", status: "flag", need: "you", label: oBundle.getText("exCheckLowConfidence"),
+				detail: oBundle.getText("exCheckLowConfidenceDetail", [iPercent]),
+				dismissText: oBundle.getText("exCheckLooksRight")
 			});
 		}
 
@@ -200,42 +234,49 @@ sap.ui.define([], function () {
 		});
 		if (bDuplicate) {
 			addCheck({
-				key: "dup", status: "flag", need: "you", label: "Possible duplicate",
-				detail: "Same date, type and amount as another item in this claim", dismissText: "Not a duplicate"
+				key: "dup", status: "flag", need: "you", label: oBundle.getText("exCheckDuplicate"),
+				detail: oBundle.getText("exCheckDuplicateDetail"), dismissText: oBundle.getText("exCheckNotDuplicate")
 			});
 		}
 
 		// No future dates (blocking on the service)
 		if (oItem.expenseDate && oItem.expenseDate > todayIso()) {
-			aChecks.push({ status: "block", need: "you", label: "Date in the future", detail: "Check the expense date", fix: "edit", fixText: "Fix the date" });
+			aChecks.push({
+				status: "block", need: "you", label: oBundle.getText("exCheckFutureDate"),
+				detail: oBundle.getText("exCheckFutureDateDetail"), fix: "edit", fixText: oBundle.getText("exCheckFixDate")
+			});
 		}
 
 		// A banking app screenshot shows the payment, not the tax: ask for the receipt
 		if (isFromScreenshot(oItem)) {
 			addCheck({
-				key: "shot", status: "flag", need: "you", label: "Bank screenshot only",
-				detail: "Not a VAT receipt. Add an itemised receipt if you can",
-				fix: "attach", fixText: "Attach receipt", dismissText: "Keep the screenshot"
+				key: "shot", status: "flag", need: "you", label: oBundle.getText("exCheckScreenshot"),
+				detail: oBundle.getText("exCheckScreenshotDetail"),
+				fix: "attach", fixText: oBundle.getText("exCheckAttachReceipt"), dismissText: oBundle.getText("exCheckKeepScreenshot")
 			});
 		}
 
 		// Receipt: required for most types (blocking on the service)
 		if (oItem.receiptAttached) {
-			aChecks.push({ status: "ok", label: "Receipt attached", detail: oItem.receiptFileName || "" });
+			aChecks.push({ status: "ok", label: oBundle.getText("exCheckReceiptAttached"), detail: oItem.receiptFileName || "" });
 		} else if (oType.requiresReceipt) {
 			aChecks.push({
-				status: "block", need: "you", label: "Receipt required",
-				detail: (oType.description || "This type") + " always needs a receipt", fix: "attach", fixText: "Attach receipt"
+				status: "block", need: "you", label: oBundle.getText("exCheckReceiptRequired"),
+				detail: oBundle.getText("exCheckReceiptRequiredDetail", [sTypeName]),
+				fix: "attach", fixText: oBundle.getText("exCheckAttachReceipt")
 			});
 		} else {
-			aChecks.push({ status: "info", label: "No receipt needed", detail: (oType.description || "This type") + " can go without one" });
+			aChecks.push({
+				status: "info", label: oBundle.getText("exCheckNoReceiptNeeded"),
+				detail: oBundle.getText("exCheckNoReceiptNeededDetail", [sTypeName])
+			});
 		}
 
 		// Spending abroad carries no reclaimable tax
 		if (oItem.originalCurrency && oItem.originalCurrency !== oContext.currency) {
 			aChecks.push({
-				status: "info", label: "No tax to reclaim",
-				detail: "Paid in " + oItem.originalCurrency + ": foreign tax can’t be reclaimed"
+				status: "info", label: oBundle.getText("exCheckNoTax"),
+				detail: oBundle.getText("exCheckNoTaxDetail", [oItem.originalCurrency])
 			});
 		}
 
@@ -359,6 +400,7 @@ sap.ui.define([], function () {
 	return {
 		STATUS: STATUS,
 		CURRENCY_OF_COUNTRY: CURRENCY_OF_COUNTRY,
+		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
@@ -383,9 +425,19 @@ sap.ui.define([], function () {
 			return PILL_OF_STATE[sState] || "neu";
 		},
 
-		/** @returns {{text: string, state: string}} the status as shown, and its pill colour */
-		statusOf: function (sStatus) {
-			return STATUS[sStatus] || { text: sStatus || "", state: "None" };
+		/**
+		 * @param {string} sStatus the service's status, e.g. FirstApproved
+		 * @param {sap.base.i18n.ResourceBundle} [oBundle] the app's i18n resource bundle;
+		 *   without it the status key itself is shown
+		 * @returns {{text: string, state: string}} the status as shown, and its pill colour
+		 */
+		statusOf: function (sStatus, oBundle) {
+			var oStatus = STATUS[sStatus];
+			if (!oStatus) {
+				return { text: sStatus || "", state: "None" };
+			}
+			var sText = oBundle ? oBundle.getText(oStatus.textKey) : sStatus;
+			return { text: sText, state: oStatus.state };
 		},
 
 		/**

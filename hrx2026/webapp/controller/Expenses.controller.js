@@ -25,17 +25,16 @@ sap.ui.define([
 
 	// Currencies a receipt can be paid in. The claim is always in the site's currency;
 	// anything else is converted at that day's rate by the service.
+	// Each with the i18n key of its name.
 	var CURRENCIES = [
-		{ code: "GBP", text: "GBP — British pound" },
-		{ code: "INR", text: "INR — Indian rupee" },
-		{ code: "EUR", text: "EUR — Euro" },
-		{ code: "USD", text: "USD — US dollar" },
-		{ code: "PLN", text: "PLN — Polish złoty" },
-		{ code: "CHF", text: "CHF — Swiss franc" },
-		{ code: "AED", text: "AED — UAE dirham" }
+		{ code: "GBP", textKey: "exCurrencyGBP" },
+		{ code: "INR", textKey: "exCurrencyINR" },
+		{ code: "EUR", textKey: "exCurrencyEUR" },
+		{ code: "USD", textKey: "exCurrencyUSD" },
+		{ code: "PLN", textKey: "exCurrencyPLN" },
+		{ code: "CHF", textKey: "exCurrencyCHF" },
+		{ code: "AED", textKey: "exCurrencyAED" }
 	];
-
-	var COUNTRY_NAMES = { UK: "United Kingdom", IN: "India" };
 
 	function displayDate(sIso) {
 		var oDate = sIso ? oIsoDate.parse(String(sIso).slice(0, 10)) : null;
@@ -85,8 +84,8 @@ sap.ui.define([
 				savedText: "",
 				filters: { from: "", to: "", status: "All", query: "" },
 				statusOptions: [{ key: "All", text: this._text("exStatusAll") }].concat(Object.keys(ExpenseClaims.STATUS).map(function (sKey) {
-					return { key: sKey, text: ExpenseClaims.STATUS[sKey].text };
-				}))
+					return { key: sKey, text: ExpenseClaims.statusOf(sKey, this._bundle()).text };
+				}.bind(this)))
 			}), "exView");
 			this.getView().setModel(new JSONModel({
 				claims: [],
@@ -94,7 +93,9 @@ sap.ui.define([
 				listHint: "",
 				summary: { byType: [], attentionRows: [] },
 				types: [],
-				currencies: CURRENCIES,
+				currencies: CURRENCIES.map(function (oCurrency) {
+					return { code: oCurrency.code, text: this._text(oCurrency.textKey) };
+				}.bind(this)),
 				claim: null
 			}), "ex");
 
@@ -163,8 +164,12 @@ sap.ui.define([
 			}
 		},
 
+		_bundle: function () {
+			return this.getOwnerComponent().getModel("i18n").getResourceBundle();
+		},
+
 		_text: function (sKey, aArgs) {
-			return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey, aArgs);
+			return this._bundle().getText(sKey, aArgs);
 		},
 
 		_model: function () {
@@ -243,7 +248,8 @@ sap.ui.define([
 				items: oClaim.items || [],
 				policy: this._mPolicies[oClaim.country] || {},
 				types: this._mTypes,
-				currency: oClaim.currency
+				currency: oClaim.currency,
+				bundle: this._bundle()
 			};
 		},
 
@@ -277,7 +283,7 @@ sap.ui.define([
 
 			var aRows = aShown.map(function (oClaim) {
 				var oTotals = ExpenseClaims.claimTotals(oClaim, this._taxRateFor(oClaim.country));
-				var oStatus = ExpenseClaims.statusOf(oClaim.status);
+				var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 				return {
 					ID: oClaim.ID,
 					numberText: oClaim.claimNumber || this._text("exUnsaved"),
@@ -583,12 +589,12 @@ sap.ui.define([
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
 			var bShowErrors = this._viewModel().getProperty("/showErrors");
-			var oStatus = ExpenseClaims.statusOf(oClaim.status);
+			var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 
 			oClaim.statusText = oStatus.text;
 			oClaim.statusState = oStatus.state;
 			oClaim.statusPill = ExpenseClaims.pillOf(oStatus.state);
-			oClaim.countryName = COUNTRY_NAMES[oClaim.country] || oClaim.country;
+			oClaim.countryName = ExpenseClaims.countryName(oClaim.country, this._bundle());
 			oClaim.employeeName = oClaim.employeeName || this._oMe.fullName;
 			oClaim.employeeNumber = oClaim.employeeNumber || this._oMe.employeeNumber;
 			oClaim.employeeNumberText = ExpenseClaims.employeeNumberText(oClaim.employeeNumber);
@@ -668,7 +674,8 @@ sap.ui.define([
 				var fAmount = ExpenseClaims.round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
 				oMileage.rateText = ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
 				oMileage.amountText = ExpenseClaims.money(fAmount, oClaim.currency);
-			});
+				oMileage.milesText = this._text("exMilesAtRate", [oMileage.milesCount, oMileage.rateText]);
+			}.bind(this));
 
 			var oTotals = ExpenseClaims.claimTotals(oClaim, fnTaxRate);
 			var oReady = ExpenseClaims.readiness(oClaim, oContext);
@@ -780,9 +787,30 @@ sap.ui.define([
 			return oControl.getBindingContext("ex").getObject();
 		},
 
+		/** Backs up the UI5 change event when the live preview refreshes the model. */
+		_roundOnBlur: function (oControl, fnChange) {
+			if (oControl.data("hrxRoundOnBlur")) {
+				return;
+			}
+			oControl.data("hrxRoundOnBlur", true);
+			oControl.attachBrowserEvent("focusout", function () {
+				var sValue = oControl.getValue();
+				var vAmount = this._amountOrNull(sValue);
+				if (vAmount !== null && String(vAmount) !== sValue) {
+					fnChange.call(this, { getSource: function () { return oControl; } });
+				}
+			}, this);
+		},
+
 		/** @returns {number|null} a typed amount as a number, or null when there is none */
 		_numberOrNull: function (vValue) {
 			return vValue === "" || vValue === null || vValue === undefined || isNaN(Number(vValue)) ? null : Number(vValue);
+		},
+
+		/** @returns {number|null} a typed amount in pennies, or null when there is none */
+		_amountOrNull: function (vValue) {
+			var fAmount = this._numberOrNull(vValue);
+			return fAmount === null ? null : ExpenseClaims.round2(fAmount);
 		},
 
 		onAddItem: function () {
@@ -811,14 +839,39 @@ sap.ui.define([
 			return sValue === "" ? null : sValue;
 		},
 
+		/**
+		 * Keeps the amount's own text while it is typed: "1.0" stays "1.0", so the
+		 * next digit lands after it. The split and total are worked out from that
+		 * text, and the number written to the claim is rounded to pennies.
+		 */
+		onItemAmountLiveChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oItem = this._itemOf(oControl);
+			var sText = oControl.getValue();
+
+			this._roundOnBlur(oControl, this.onItemAmountChange);
+			oItem.grossAmount = sText;
+			this._changed("item", oItem.ID, { grossAmount: this._amountOrNull(sText) });
+			this._decorate();
+		},
+
+		/** Leaves the field on the rounded pennies the claim was saved with. */
+		onItemAmountChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oItem = this._itemOf(oControl);
+			var vAmount = this._amountOrNull(oControl.getValue());
+
+			oItem.grossAmount = vAmount;
+			oControl.setValue(vAmount === null ? "" : String(vAmount));
+			this._changed("item", oItem.ID, { grossAmount: vAmount });
+			this._decorate();
+		},
+
 		onItemFieldChange: function (oEvent) {
 			var oControl = oEvent.getSource();
 			var oItem = this._itemOf(oControl);
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
-			if (sField === "grossAmount") {
-				vValue = this._numberOrNull(vValue);
-			}
 			oItem[sField] = vValue;
 
 			var oChanges = {};
@@ -1072,7 +1125,9 @@ sap.ui.define([
 				}.bind(this)).catch(function (oError) {
 					oClaim.items.splice(oClaim.items.indexOf(oPlaceholder), 1);
 					this._decorate();
-					MessageBox.warning(this._text("exReadError", [oFile.name, oError.message]));
+					// The service's message usually ends with a full stop; the text adds its own
+					var sReason = String(oError.message || "").replace(/\.\s*$/, "");
+					MessageBox.warning(this._text("exReadError", [oFile.name, sReason]));
 				}.bind(this));
 			}.bind(this));
 		},
@@ -1143,15 +1198,34 @@ sap.ui.define([
 			}.bind(this)).catch(this._showError.bind(this));
 		},
 
+		/**
+		 * The same as an item's amount: the miles keep the text that was typed, and
+		 * the number written to the claim is worked out from it.
+		 */
+		onMileageMilesLiveChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oMileage = oControl.getBindingContext("ex").getObject();
+			var sText = oControl.getValue();
+
+			this._roundOnBlur(oControl, this.onMileageFieldChange);
+			oMileage.milesCount = sText;
+			this._changed("mileage", oMileage.ID, { milesCount: this._amountOrNull(sText) });
+			this._decorate();
+		},
+
 		onMileageFieldChange: function (oEvent) {
 			var oControl = oEvent.getSource();
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
 			if (sField === "milesCount") {
-				vValue = this._numberOrNull(vValue);
+				// Miles are saved to two decimals, so the amount and the service agree
+				vValue = this._amountOrNull(vValue);
 			}
 			oMileage[sField] = vValue;
+			if (sField === "milesCount") {
+				oControl.setValue(vValue === null ? "" : String(vValue));
+			}
 
 			var oChanges = {};
 			oChanges[sField] = vValue;

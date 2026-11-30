@@ -303,6 +303,8 @@
 								<customData>
 									<core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true" />
 								</customData>
+								<!-- Names the reason box for screen readers: the row is a fixed grid, so the label is hidden -->
+								<core:InvisibleText id="exItemReasonLabel" text="{i18n>exReason}" />
 
 								<!-- A receipt still being read -->
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxExReading">
@@ -317,7 +319,9 @@
 										<Text text="{ex>aiText}" visible="{= !!${ex>aiText} }" class="hrxExAi" />
 									</VBox>
 									<Input
+										id="exItemReason"
 										value="{ex>reasonForTrip}"
+										ariaLabelledBy="exItemReasonLabel"
 										placeholder="{i18n>exReasonPlaceholder}"
 										editable="{= !${exView>/readOnly} }"
 										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }"
@@ -359,15 +363,15 @@
 								<VBox renderType="Bare" visible="{= !!${ex>open} &amp;&amp; !${ex>reading} }" class="hrxExEdit">
 									<HBox renderType="Bare" wrap="Wrap" class="hrxExFields">
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exDate}" required="true" />
-											<DatePicker value="{ex>expenseDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }"
+											<Label text="{i18n>exDate}" required="true" labelFor="exItemDate" />
+											<DatePicker id="exItemDate" value="{ex>expenseDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }"
 												valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>expenseDate} ? 'Error' : 'None' }" change=".onItemFieldChange">
 												<customData><core:CustomData key="field" value="expenseDate" /></customData>
 											</DatePicker>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exType}" required="true" />
-											<Select selectedKey="{ex>expenseType_code}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
+											<Label text="{i18n>exType}" required="true" labelFor="exItemType" />
+											<Select id="exItemType" selectedKey="{ex>expenseType_code}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 												valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>expenseType_code} ? 'Error' : 'None' }"
 												items="{path: 'ex>/types', templateShareable: false}" change=".onItemFieldChange">
 												<core:Item key="{ex>code}" text="{ex>description}" />
@@ -375,32 +379,32 @@
 											</Select>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exDestination}" />
-											<Input value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange">
+											<Label text="{i18n>exDestination}" labelFor="exItemDestination" />
+											<Input id="exItemDestination" value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange">
 												<customData><core:CustomData key="field" value="destination" /></customData>
 											</Input>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exPaidIn}" />
-											<Select selectedKey="{ex>paidCurrency}" editable="{= !${exView>/readOnly} }" width="100%"
+											<Label text="{i18n>exPaidIn}" labelFor="exItemPaidIn" />
+											<Select id="exItemPaidIn" selectedKey="{ex>paidCurrency}" editable="{= !${exView>/readOnly} }" width="100%"
 												items="{path: 'ex>/currencies', templateShareable: false}" change=".onItemCurrencyChange">
 												<core:Item key="{ex>code}" text="{ex>text}" />
 											</Select>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF" visible="{= ${ex>paidCurrency} !== ${ex>/claim/currency} }">
-											<Label text="{= ${i18n>exForeignAmount} + ' (' + ${ex>paidCurrency} + ')' }" required="true" />
-											<Input value="{ex>originalAmount}" type="Number" editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
+											<Label text="{= ${i18n>exForeignAmount} + ' (' + ${ex>paidCurrency} + ')' }" required="true" labelFor="exItemForeignAmount" />
+											<Input id="exItemForeignAmount" value="{ex>originalAmount}" type="Number" editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" />
-											<Input value="{ex>grossAmount}" type="Number" editable="{= !${exView>/readOnly} }"
-												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" labelFor="exItemAmount" />
+											<Input id="exItemAmount" value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" editable="{= !${exView>/readOnly} }"
+												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 												<customData><core:CustomData key="field" value="grossAmount" /></customData>
 											</Input>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exTaxType}" />
-											<Select selectedKey="{ex>vatType}" editable="{= !${exView>/readOnly} }" width="100%"
+											<Label text="{i18n>exTaxType}" labelFor="exItemTaxType" />
+											<Select id="exItemTaxType" selectedKey="{ex>vatType}" editable="{= !${exView>/readOnly} }" width="100%"
 												items="{path: 'ex>/claim/taxTypes', templateShareable: false}" change=".onItemFieldChange">
 												<core:Item key="{ex>code}" text="{ex>text}" />
 												<customData><core:CustomData key="field" value="vatType" /></customData>
@@ -476,8 +480,8 @@
 											<Input value="{ex>originalAmount}" type="Number" placeholder="{i18n>exForeignAmount}" visible="{= !!${ex>paidCurrency} &amp;&amp; ${ex>paidCurrency} !== ${ex>/claim/currency} }"
 												editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
 										</VBox>
-										<Input value="{ex>grossAmount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+										<Input value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 											<customData><core:CustomData key="field" value="grossAmount" /></customData>
 										</Input>
 										<VBox renderType="Bare" class="hrxExAmount">
@@ -538,8 +542,8 @@
 											<core:Item key="Electric" text="{i18n>exEngineElectric}" />
 											<customData><core:CustomData key="field" value="engineType" /></customData>
 										</Select>
-										<Input value="{ex>milesCount}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
+										<Input value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
+											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageMilesLiveChange" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 										</Input>
 										<Text text="{ex>rateText}" />

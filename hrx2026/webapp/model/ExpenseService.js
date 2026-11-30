@@ -1,4 +1,6 @@
-sap.ui.define([], function () {
+sap.ui.define([
+	"sap/base/i18n/ResourceBundle"
+], function (ResourceBundle) {
 	"use strict";
 
 	/*
@@ -118,9 +120,12 @@ sap.ui.define([], function () {
 							return send(sUrl, oInit, bRetried, iTries);
 						});
 					}
-					var oNotReady = new Error("Expenses is being updated. Try again in a few minutes.");
-					oNotReady.status = 503;
-					throw oNotReady;
+					// The app's own i18n texts (the same bundle as the i18n model in manifest.json)
+					return ResourceBundle.create({ bundleName: "bsx.hrx.hrx2026.i18n.i18n", async: true }).then(function (oBundle) {
+						var oNotReady = new Error(oBundle.getText("exServiceUpdating"));
+						oNotReady.status = 503;
+						throw oNotReady;
+					});
 				}
 				if (!oResponse.ok) {
 					throw errorFrom(oResponse, sBody);
