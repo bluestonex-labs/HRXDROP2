@@ -1,6 +1,7 @@
 # Deploy to the live system (org bsx-demo, space dev):
 #   mbt build, then cf deploy mta_archives/<archive>.mtar -e demo.mtaext
-# Points the hrxservice destination at demo's HRX service instead of TDD's.
+# Points the hrxservice and expenseservice destinations at demo's services instead of
+# TDD's. The ExpenseService MTA (expense-management-xsuaa) must be deployed to demo first.
 _schema-version: "3.2"
 ID: HRX2026.demo
 extends: HRX2026
@@ -25,5 +26,14 @@ modules:
           TokenServiceInstanceName: bsx-hrx-xsuaa
           TokenServiceKeyName: bsx-hrx-xsuaa-key
           sap.cloud.service: hrx2026
+        # The expense service on demo (ExpenseService MTA, same space). xs-app.json
+        # routes /expense/* and /approval/* here.
+        - Name: expenseservice
+          Authentication: OAuth2UserTokenExchange
+          URL: https://bsx-demo-dev-expense-management-srv.cfapps.eu10.hana.ondemand.com
+          TokenServiceInstanceName: expense-management-xsuaa
+          TokenServiceKeyName: expense-management-xsuaa-key
+          sap.cloud.service: hrx2026
+          HTML5.Timeout: 60000
         # update, not ignore: an earlier demo deploy left hrxservice pointing at TDD
         existing_destinations_policy: update
