@@ -288,7 +288,7 @@
 								<ColumnListItem>
 									<cells>
 										<Text text="{ea>countryName}" class="hrxExStrong" />
-										<Input value="{ea>mileageRate}" type="Number" description="{= ${ea>currency} + ' / mile' }" />
+										<Input value="{ea>mileageRate}" type="Number" description="{= ${ea>currency} + ' ' + ${i18n>eaPerMile} }" />
 										<Input value="{ea>hotelDailyLimit}" type="Number" description="{ea>currency}" />
 										<Input value="{ea>mealDailyLimit}" type="Number" description="{ea>currency}" />
 										<Input value="{ea>claimNumberStart}" />

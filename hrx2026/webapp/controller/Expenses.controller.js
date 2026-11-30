@@ -25,17 +25,19 @@ sap.ui.define([
 
 	// Currencies a receipt can be paid in. The claim is always in the site's currency;
 	// anything else is converted at that day's rate by the service.
+	// Each with the i18n key of its name.
 	var CURRENCIES = [
-		{ code: "GBP", text: "GBP — British pound" },
-		{ code: "INR", text: "INR — Indian rupee" },
-		{ code: "EUR", text: "EUR — Euro" },
-		{ code: "USD", text: "USD — US dollar" },
-		{ code: "PLN", text: "PLN — Polish złoty" },
-		{ code: "CHF", text: "CHF — Swiss franc" },
-		{ code: "AED", text: "AED — UAE dirham" }
+		{ code: "GBP", textKey: "exCurrencyGBP" },
+		{ code: "INR", textKey: "exCurrencyINR" },
+		{ code: "EUR", textKey: "exCurrencyEUR" },
+		{ code: "USD", textKey: "exCurrencyUSD" },
+		{ code: "PLN", textKey: "exCurrencyPLN" },
+		{ code: "CHF", textKey: "exCurrencyCHF" },
+		{ code: "AED", textKey: "exCurrencyAED" }
 	];
 
-	var COUNTRY_NAMES = { UK: "United Kingdom", IN: "India" };
+	// The i18n key of each claim country's name
+	var COUNTRY_NAME_KEYS = { UK: "exCountryUK", IN: "exCountryIN" };
 
 	function displayDate(sIso) {
 		var oDate = sIso ? oIsoDate.parse(String(sIso).slice(0, 10)) : null;
@@ -85,8 +87,8 @@ sap.ui.define([
 				savedText: "",
 				filters: { from: "", to: "", status: "All", query: "" },
 				statusOptions: [{ key: "All", text: this._text("exStatusAll") }].concat(Object.keys(ExpenseClaims.STATUS).map(function (sKey) {
-					return { key: sKey, text: ExpenseClaims.STATUS[sKey].text };
-				}))
+					return { key: sKey, text: ExpenseClaims.statusOf(sKey, this._bundle()).text };
+				}.bind(this)))
 			}), "exView");
 			this.getView().setModel(new JSONModel({
 				claims: [],
@@ -94,7 +96,9 @@ sap.ui.define([
 				listHint: "",
 				summary: { byType: [], attentionRows: [] },
 				types: [],
-				currencies: CURRENCIES,
+				currencies: CURRENCIES.map(function (oCurrency) {
+					return { code: oCurrency.code, text: this._text(oCurrency.textKey) };
+				}.bind(this)),
 				claim: null
 			}), "ex");
 
@@ -163,8 +167,12 @@ sap.ui.define([
 			}
 		},
 
+		_bundle: function () {
+			return this.getOwnerComponent().getModel("i18n").getResourceBundle();
+		},
+
 		_text: function (sKey, aArgs) {
-			return this.getOwnerComponent().getModel("i18n").getResourceBundle().getText(sKey, aArgs);
+			return this._bundle().getText(sKey, aArgs);
 		},
 
 		_model: function () {
@@ -243,7 +251,8 @@ sap.ui.define([
 				items: oClaim.items || [],
 				policy: this._mPolicies[oClaim.country] || {},
 				types: this._mTypes,
-				currency: oClaim.currency
+				currency: oClaim.currency,
+				bundle: this._bundle()
 			};
 		},
 
@@ -277,7 +286,7 @@ sap.ui.define([
 
 			var aRows = aShown.map(function (oClaim) {
 				var oTotals = ExpenseClaims.claimTotals(oClaim, this._taxRateFor(oClaim.country));
-				var oStatus = ExpenseClaims.statusOf(oClaim.status);
+				var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 				return {
 					ID: oClaim.ID,
 					numberText: oClaim.claimNumber || this._text("exUnsaved"),
@@ -583,12 +592,13 @@ sap.ui.define([
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
 			var bShowErrors = this._viewModel().getProperty("/showErrors");
-			var oStatus = ExpenseClaims.statusOf(oClaim.status);
+			var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 
 			oClaim.statusText = oStatus.text;
 			oClaim.statusState = oStatus.state;
 			oClaim.statusPill = ExpenseClaims.pillOf(oStatus.state);
-			oClaim.countryName = COUNTRY_NAMES[oClaim.country] || oClaim.country;
+			var sCountryKey = COUNTRY_NAME_KEYS[oClaim.country];
+			oClaim.countryName = sCountryKey ? this._text(sCountryKey) : oClaim.country;
 			oClaim.employeeName = oClaim.employeeName || this._oMe.fullName;
 			oClaim.employeeNumber = oClaim.employeeNumber || this._oMe.employeeNumber;
 			oClaim.employeeNumberText = ExpenseClaims.employeeNumberText(oClaim.employeeNumber);
