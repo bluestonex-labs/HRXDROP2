@@ -41,8 +41,10 @@ sap.ui.define([], function () {
 		return !!oItem && typeof oItem.notes === "string" && oItem.notes.indexOf(SCREENSHOT_NOTE) === 0;
 	}
 
+	// Rounds to 2 decimals the same way the service does (round2 in ExpenseService
+	// srv/lib/calc.js), so the page and the saved claim agree to the penny
 	function round2(fValue) {
-		return Math.round((Number(fValue) + Number.EPSILON) * 100) / 100;
+		return parseFloat((Number(fValue) || 0).toFixed(2));
 	}
 
 	function isBlank(vValue) {
@@ -67,15 +69,20 @@ sap.ui.define([], function () {
 	}
 
 	/**
-	 * Splits a tax-inclusive gross amount into net and tax.
+	 * Splits a tax-inclusive gross amount into net and tax, exactly as the service
+	 * does when it saves the claim (splitVAT in ExpenseService srv/lib/calc.js):
+	 * the net is rounded first and the tax is what is left, so the page shows the
+	 * same pennies the service stores (e.g. £83.67 at 20% → net 69.73, tax 13.94).
 	 * @param {number} fGross the amount paid, tax included
 	 * @param {number} fRate the tax rate as a fraction, e.g. 0.2
 	 * @returns {{gross: number, net: number, tax: number}} the split
 	 */
 	function taxSplit(fGross, fRate) {
 		var fRounded = round2(fGross || 0);
-		var fTax = fRate > 0 ? round2(fRounded * fRate / (1 + fRate)) : 0;
-		return { gross: fRounded, net: round2(fRounded - fTax), tax: fTax };
+		var fUsedRate = fRate > 0 ? fRate : 0;
+		var fNet = round2(fRounded / (1 + fUsedRate));
+		var fTax = round2(fRounded - fNet);
+		return { gross: fRounded, net: fNet, tax: fTax };
 	}
 
 	/**
