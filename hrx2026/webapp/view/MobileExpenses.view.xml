@@ -129,8 +129,8 @@
 
 								<!-- The whole line, to edit: tap the type to open it -->
 								<VBox renderType="Bare" visible="{= !!${ex>open} &amp;&amp; !${ex>reading} }" class="hrxMbExEdit">
-									<Label text="{i18n>exReason}" required="true" class="hrxMbLabel"/>
-									<Input value="{ex>reasonForTrip}" placeholder="{i18n>exReasonPlaceholder}" editable="{= !${exView>/readOnly} }"
+									<Label text="{i18n>exReason}" labelFor="exItemReason" required="true" class="hrxMbLabel"/>
+									<Input id="exItemReason" value="{ex>reasonForTrip}" placeholder="{i18n>exReasonPlaceholder}" editable="{= !${exView>/readOnly} }"
 										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
 										<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 									</Input>
@@ -201,8 +201,8 @@
 								<Input value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="destination"/></customData>
 								</Input>
-								<Label text="{i18n>exReason}" required="true" class="hrxMbLabel"/>
-								<Input value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
+								<Label text="{i18n>exReason}" labelFor="exMileageReason" required="true" class="hrxMbLabel"/>
+								<Input id="exMileageReason" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 								</Input>
 								<Label text="{i18n>exEngine}" class="hrxMbLabel"/>
