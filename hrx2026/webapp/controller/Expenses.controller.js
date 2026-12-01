@@ -679,12 +679,13 @@ sap.ui.define([
 				});
 				if (oChecks.state === "none" && !aMissing.length) {
 					oItem.stateText = "";
-				} else if (oChecks.you.length || (aMissing.length && bShowErrors)) {
+				} else if (oChecks.you.length) {
 					oItem.stateText = this._text("exStateFix", [oChecks.you.length + (aMissing.length ? 1 : 0)]);
 					oItem.stateState = "Warning";
 				} else if (aMissing.length) {
-					oItem.stateText = this._text("exStateIncomplete");
-					oItem.stateState = "None";
+					// Say what is missing ("Add a reason"), not that the line is incomplete
+					oItem.stateText = this._missingFieldsText(aMissing);
+					oItem.stateState = bShowErrors ? "Warning" : "None";
 				} else {
 					oItem.stateText = this._text("exStateOk");
 					oItem.stateState = "Success";
@@ -964,6 +965,23 @@ sap.ui.define([
 				oClaim.items.splice(oClaim.items.indexOf(oItem), 1);
 				this._decorate();
 			}.bind(this)).catch(this._showError.bind(this));
+		},
+
+		/**
+		 * What an item still needs, as the pill says it.
+		 * @param {string[]} aMissing the fields from ExpenseClaims.missingItemFields (date, type, reason, gross)
+		 * @returns {string} e.g. "Add a reason", or "Add reason · type" for several
+		 */
+		_missingFieldsText: function (aMissing) {
+			var mSingle = { date: "exStateAddDate", type: "exStateAddType", reason: "exStateAddReason", gross: "exStateAddAmount" };
+			var mName = { date: "exStateFieldDate", type: "exStateFieldType", reason: "exStateFieldReason", gross: "exStateFieldAmount" };
+			if (aMissing.length === 1) {
+				return this._text(mSingle[aMissing[0]]);
+			}
+			var aNames = aMissing.map(function (sField) {
+				return this._text(mName[sField]);
+			}.bind(this));
+			return this._text("exStateAddMany", [aNames.join(" · ")]);
 		},
 
 		/** The chevron on an issue row: opens or closes the line the issue belongs to. */
