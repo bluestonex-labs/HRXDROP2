@@ -113,18 +113,21 @@
 								<core:Icon src="sap-icon://tabler/circle-check" class="hrxExKpiGlyph" />
 								<Text text="{i18n>exKpiApproved}" class="hrxExKpiLabel" />
 								<Text text="{ex>/summary/approvedText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/approvedMore}" visible="{= !!${ex>/summary/approvedMore} }" class="hrxExKpiMore" />
 								<Text text="{ex>/summary/approvedSub}" class="hrxExKpiSub" />
 							</VBox>
 							<VBox renderType="Bare" class="hrxExKpi">
 								<core:Icon src="sap-icon://tabler/hourglass" class="hrxExKpiGlyph" />
 								<Text text="{i18n>exKpiPending}" class="hrxExKpiLabel" />
 								<Text text="{ex>/summary/pendingText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/pendingMore}" visible="{= !!${ex>/summary/pendingMore} }" class="hrxExKpiMore" />
 								<Text text="{ex>/summary/pendingSub}" class="hrxExKpiSub" />
 							</VBox>
 							<VBox renderType="Bare" class="hrxExKpi">
 								<core:Icon src="sap-icon://tabler/receipt-tax" class="hrxExKpiGlyph" />
 								<Text text="{ex>/summary/taxLabel}" class="hrxExKpiLabel" />
 								<Text text="{ex>/summary/taxText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/taxMore}" visible="{= !!${ex>/summary/taxMore} }" class="hrxExKpiMore" />
 								<Text text="{i18n>exKpiTaxSub}" class="hrxExKpiSub" />
 							</VBox>
 							<VBox renderType="Bare" class="hrxExKpi">

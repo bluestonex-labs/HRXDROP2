@@ -25,10 +25,12 @@
 							<VBox renderType="Bare" class="hrxMbKpi hrxMbKpiOk">
 								<Text text="{i18n>exKpiApproved}" class="hrxMbKpiLabel"/>
 								<Text text="{ex>/summary/approvedText}" class="hrxMbKpiNum hrxMbExKpiMoney"/>
+								<Text text="{ex>/summary/approvedMore}" visible="{= !!${ex>/summary/approvedMore} }" class="hrxMbExKpiMore"/>
 							</VBox>
 							<VBox renderType="Bare" class="hrxMbKpi">
 								<Text text="{i18n>exKpiPending}" class="hrxMbKpiLabel"/>
 								<Text text="{ex>/summary/pendingText}" class="hrxMbKpiNum hrxMbExKpiMoney"/>
+								<Text text="{ex>/summary/pendingMore}" visible="{= !!${ex>/summary/pendingMore} }" class="hrxMbExKpiMore"/>
 							</VBox>
 						</HBox>
 
