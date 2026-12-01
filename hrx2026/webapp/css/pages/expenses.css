@@ -138,6 +138,31 @@
 	margin-right: 5px;
 }
 
+/* On the phone the theme's ring is switched off by hiding every button's inner ::before
+   (css/pages/mobile.css, content: none !important), so the icon cannot be drawn there. The
+   phone draws it on the button's own icon element instead: the UI5 icon's glyph is dropped
+   and the element itself becomes the masked box (16px, as the phone's other icons). */
+.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
+	display: none;
+}
+
+.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
+	display: inline-block;
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	font-size: 0;
+	line-height: 0;
+	background: currentColor;
+	-webkit-mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
+	mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
+}
+
+.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon::before {
+	content: none;
+}
+
 .hrxIcon-back { --hrx-proto-icon: url("../../img/icons/proto-back.svg"); }
 .hrxIcon-check { --hrx-proto-icon: url("../../img/icons/proto-check.svg"); }
 .hrxIcon-chevd { --hrx-proto-icon: url("../../img/icons/proto-chevd.svg"); }

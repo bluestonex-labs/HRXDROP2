@@ -19,7 +19,7 @@
 					<!-- ═════════ My claims ═════════ -->
 					<VBox renderType="Bare" visible="{= ${exView>/panel} !== 'claim' }" class="hrxMbExStack">
 						<Button text="{i18n>exPhotographReceipt}" icon="sap-icon://camera" press=".onPhotographNewClaim" class="hrxMbBtn hrxMbBtnPrimary"/>
-						<Button text="{i18n>exNewClaimNoReceipt}" icon="sap-icon://add" press=".onCreateClaim" class="hrxMbBtn hrxMbBtnGhost"/>
+						<Button text="{i18n>exNewClaimNoReceipt}" icon="sap-icon://add" press=".onCreateClaim" class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost"/>
 
 						<HBox renderType="Bare" class="hrxMbKpis">
 							<VBox renderType="Bare" class="hrxMbKpi hrxMbKpiOk">
@@ -60,7 +60,7 @@
 					<!-- ═════════ One claim ═════════ -->
 					<VBox renderType="Bare" visible="{= ${exView>/panel} === 'claim' }" class="hrxMbExStack">
 						<HBox renderType="Bare" class="hrxMbRowB hrxMbExHead">
-							<Button icon="sap-icon://nav-back" tooltip="{i18n>exBack}" press=".onBack" class="hrxMbIconBtn"/>
+							<Button icon="sap-icon://nav-back" tooltip="{i18n>exBack}" press=".onBack" class="hrxIcon-back hrxMbIconBtn"/>
 							<VBox renderType="Bare" class="hrxMbExHeadText">
 								<Text text="{= ${ex>/claim/claimNumber} || ${i18n>exNewClaim} }" class="hrxMbReqTitle"/>
 								<Text text="{exView>/savedText}" visible="{= !${exView>/readOnly} }" class="hrxMbReqSub"/>
@@ -90,8 +90,8 @@
 						<VBox renderType="Bare" visible="{= !${exView>/readOnly} }" class="hrxMbExStack hrxMbExStackTight">
 							<Button text="{i18n>exPhotographReceipt}" icon="sap-icon://camera" press=".onPhotographReceipt" class="hrxMbBtn hrxMbBtnPrimary"/>
 							<HBox renderType="Bare" class="hrxMbExButtons">
-								<Button text="{i18n>exFromPhotos}" icon="sap-icon://attachment" press=".onPickReceipts" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
-								<Button text="{i18n>exAddItem}" icon="sap-icon://add" press=".onAddItem" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+								<Button text="{i18n>exFromPhotos}" icon="sap-icon://attachment" press=".onPickReceipts" class="hrxIcon-clip hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+								<Button text="{i18n>exAddItem}" icon="sap-icon://add" press=".onAddItem" class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 							</HBox>
 						</VBox>
 
@@ -174,9 +174,9 @@
 										<Button text="{i18n>exAttachReceipt}" icon="sap-icon://camera" press=".onAttachReceipt"
 											visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 										<Button text="{i18n>exViewReceipt}" icon="sap-icon://show" press=".onOpenReceipt"
-											visible="{= !!${ex>receiptAttached} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+											visible="{= !!${ex>receiptAttached} }" class="hrxIcon-eye hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 										<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveItem"
-											visible="{= !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+											visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 									</HBox>
 								</VBox>
 							</VBox>
@@ -186,7 +186,7 @@
 						<HBox renderType="Bare" class="hrxMbRowB">
 							<Text text="{= ${i18n>exMileage} + ' · ' + ${ex>/claim/mileageHint} }" class="hrxMbSectionTitle"/>
 							<Button text="{i18n>exAddMileage}" icon="sap-icon://add" press=".onAddMileage" visible="{= !${exView>/readOnly} }"
-								class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+								class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 						</HBox>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard hrxMbExEdit">
@@ -220,7 +220,7 @@
 									<customData><core:CustomData key="field" value="milesCount"/></customData>
 								</Input>
 								<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveMileage" visible="{= !${exView>/readOnly} }"
-									class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+									class="hrxIcon-trash hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 							</VBox>
 						</VBox>
 					</VBox>
@@ -236,7 +236,7 @@
 						<Button text="{i18n>exDeleteDraft}" press=".onDeleteClaim" visible="{= ${ex>/claim/status} === 'Draft' }"
 							class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 					</HBox>
-					<Button text="{i18n>exApply}" icon="sap-icon://accept" press=".onApply" class="hrxMbBtn hrxMbBtnPrimary"/>
+					<Button text="{i18n>exApply}" icon="sap-icon://accept" press=".onApply" class="hrxIcon-check hrxMbBtn hrxMbBtnPrimary"/>
 				</VBox>
 			</VBox>
 		</content>
