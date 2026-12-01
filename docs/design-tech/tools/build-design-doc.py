@@ -180,7 +180,7 @@ def build():
         ["Service", "HRXService (bluestonex-labs/HRXService, fork davida012/HRXService), branch `dev`, commit `" + SERVICE_COMMIT + "`\nCAP project `bsx-hrx`, MTA `bsx-hrx`"],
         ["Expense service", "ExpenseService (bluestonex-labs/ExpenseService), branch `main`, commit `" + EXPENSE_COMMIT + "`\nCAP project, MTA `expense-management`"],
         ["Design reference", "\"HRX Drop 2 - 15.10.26.html\" (docs/handoff-design-15-10-26/design)"],
-        ["Diagram", "docs/design-tech/hrx-architecture.drawio (and .png)"],
+        ["Diagram", "docs/design-tech/hrx-architecture.html (rendered to .png)"],
         ["How facts were checked", "Every name, field, route and setting below was read from the code and configuration "
                                    "at the commits above, and the app was run against a local copy of the service with test data."],
     ], [4.0, 12.6])
@@ -398,7 +398,7 @@ def build():
     paragraph = document.add_paragraph()
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
     paragraph.add_run().add_picture(DIAGRAM, width=Cm(16.6))
-    para(document, "Figure 1 — HRX architecture (docs/design-tech/hrx-architecture.drawio).", size=8.5, colour=TXT2,
+    para(document, "Figure 1 — HRX architecture (docs/design-tech/hrx-architecture.html).", size=8.5, colour=TXT2,
          align=WD_ALIGN_PARAGRAPH.CENTER)
     heading(document, "6.1  How a request travels", 2)
     bullets(document, [
