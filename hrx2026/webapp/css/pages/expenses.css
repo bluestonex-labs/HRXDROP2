@@ -110,6 +110,48 @@
 	border-radius: var(--radius-s);
 }
 
+/* The prototype's own icons on buttons. img/icons/proto-*.svg are copied from the
+   prototype by tools/extract-proto-icons.js. A button with a hrxIcon-<name> class keeps its
+   UI5 icon (for screen readers and layout) but hides the icon-font glyph and draws the
+   prototype's icon instead, as a mask, so it takes the colour of the button's text. */
+.sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
+	display: none;
+}
+
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
+	content: "";
+	flex-shrink: 0;
+	width: 14px;
+	height: 14px;
+	background: currentColor;
+	-webkit-mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
+	mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
+}
+
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner:has(.sapMBtnContent)::before {
+	margin-right: 5px;
+}
+
+.hrxIcon-back { --hrx-proto-icon: url("../../img/icons/proto-back.svg"); }
+.hrxIcon-check { --hrx-proto-icon: url("../../img/icons/proto-check.svg"); }
+.hrxIcon-chevd { --hrx-proto-icon: url("../../img/icons/proto-chevd.svg"); }
+.hrxIcon-clip { --hrx-proto-icon: url("../../img/icons/proto-clip.svg"); }
+.hrxIcon-eye { --hrx-proto-icon: url("../../img/icons/proto-eye.svg"); }
+.hrxIcon-phone { --hrx-proto-icon: url("../../img/icons/proto-phone.svg"); }
+.hrxIcon-plus { --hrx-proto-icon: url("../../img/icons/proto-plus.svg"); }
+.hrxIcon-trash { --hrx-proto-icon: url("../../img/icons/proto-trash.svg"); }
+
+/* The details chevron points up while the line is open, as the prototype's does */
+.hrxExLine[data-open="yes"] .hrxIcon-chevd .sapMBtnInner::before {
+	transform: rotate(180deg);
+}
+
 /* The design's button icons (.btn svg) are small line icons, and a ghost button's
    icon is drawn in the label's colour rather than the theme's blue. The icon font's
    glyphs fill their box, so 12px reads as the design's 14px line icon. */
