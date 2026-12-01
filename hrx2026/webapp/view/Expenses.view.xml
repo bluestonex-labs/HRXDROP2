@@ -189,7 +189,7 @@
 				<!-- ═════════ One claim ═════════ -->
 				<VBox renderType="Bare" visible="{= ${exView>/panel} === 'claim' }" class="hrxExClaim">
 					<HBox renderType="Bare" class="hrxExHeadRow">
-						<Button text="{i18n>exBack}" icon="sap-icon://arrow-left" press=".onBack" type="Transparent" class="hrxExGhost hrxExSmall" />
+						<Button text="{i18n>exBack}" icon="sap-icon://arrow-left" press=".onBack" type="Transparent" class="hrxIcon-back hrxExGhost hrxExSmall" />
 						<Text text="{= ${ex>/claim/claimNumber} ? ${i18n>exClaimTitle} + ' ' + ${ex>/claim/claimNumber} : ${i18n>exNewClaim} }" class="hrxExTitle" />
 						<ObjectStatus text="{ex>/claim/statusText}" state="{ex>/claim/statusState}" class="hrxExPill" />
 					</HBox>
@@ -278,9 +278,9 @@
 										</customData>
 									</Button>
 								</HBox>
-								<Button text="{i18n>exFromScreenshotButton}" icon="sap-icon://iphone" press=".onPickScreenshots" visible="{= !${exView>/readOnly} }" class="hrxExGhost" />
-								<Button text="{i18n>exAddFromReceipt}" icon="sap-icon://attachment" press=".onPickReceipts" visible="{= !${exView>/readOnly} }" class="hrxExGhost" />
-								<Button text="{i18n>exAddItem}" icon="sap-icon://add" type="Emphasized" press=".onAddItem" visible="{= !${exView>/readOnly} }" class="hrxExPrimary" />
+								<Button text="{i18n>exFromScreenshotButton}" icon="sap-icon://iphone" press=".onPickScreenshots" visible="{= !${exView>/readOnly} }" class="hrxIcon-phone hrxExGhost" />
+								<Button text="{i18n>exAddFromReceipt}" icon="sap-icon://attachment" press=".onPickReceipts" visible="{= !${exView>/readOnly} }" class="hrxIcon-clip hrxExGhost" />
+								<Button text="{i18n>exAddItem}" icon="sap-icon://add" type="Emphasized" press=".onAddItem" visible="{= !${exView>/readOnly} }" class="hrxIcon-plus hrxExPrimary" />
 							</HBox>
 						</HBox>
 
@@ -342,14 +342,14 @@
 									<!-- The design's paperclip: blue once a receipt is on the line (opens it),
 									     grey while there is none (attaches one) -->
 									<HBox renderType="Bare" class="hrxExActs">
-										<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} }" press=".onAttachReceipt" type="Transparent" class="hrxExIconBtn" />
-										<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxExIconBtn hrxExIconBtnOn" />
+										<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
+										<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
 										<Text text="—" visible="{= !${ex>receiptAttached} &amp;&amp; !!${exView>/readOnly} }" />
 									</HBox>
 									<ObjectStatus text="{ex>stateText}" state="{ex>stateState}" visible="{= !!${ex>stateText} }" class="hrxExPill" />
 									<HBox renderType="Bare" class="hrxExActs">
-										<Button icon="{= ${ex>open} ? 'sap-icon://slim-arrow-up' : 'sap-icon://slim-arrow-down' }" tooltip="{i18n>exDetails}" press=".onToggleItem" type="Transparent" class="hrxExIconBtn" />
-										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveItem" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxExIconBtn hrxExIconBtnDel" />
+										<Button icon="{= ${ex>open} ? 'sap-icon://slim-arrow-up' : 'sap-icon://slim-arrow-down' }" tooltip="{i18n>exDetails}" press=".onToggleItem" type="Transparent" class="hrxIcon-chevd hrxExIconBtn" />
+										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveItem" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 									</HBox>
 								</HBox>
 
@@ -498,9 +498,9 @@
 										</VBox>
 										<ObjectStatus text="{ex>stateText}" state="{ex>stateState}" visible="{= !!${ex>stateText} }" class="hrxExPill" />
 										<HBox renderType="Bare" class="hrxExActs">
-											<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} &amp;&amp; !${ex>reading} }" press=".onAttachReceipt" type="Transparent" class="hrxExIconBtn" />
-											<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxExIconBtn hrxExIconBtnOn" />
-											<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveItem" type="Transparent" visible="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" class="hrxExIconBtn hrxExIconBtnDel" />
+											<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} &amp;&amp; !${ex>reading} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
+											<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
+											<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveItem" type="Transparent" visible="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 										</HBox>
 									</cells>
 								</ColumnListItem>
@@ -515,7 +515,7 @@
 								<Title text="{i18n>exMileage}" level="H3" class="hrxExCardTitle" />
 								<Text text="{ex>/claim/mileageHint}" class="hrxExCardHint" />
 							</VBox>
-							<Button text="{i18n>exAddMileage}" icon="sap-icon://add" type="Emphasized" press=".onAddMileage" visible="{= !${exView>/readOnly} }" class="hrxExPrimary" />
+							<Button text="{i18n>exAddMileage}" icon="sap-icon://add" type="Emphasized" press=".onAddMileage" visible="{= !${exView>/readOnly} }" class="hrxIcon-plus hrxExPrimary" />
 						</HBox>
 						<Table items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
@@ -556,7 +556,7 @@
 										</Input>
 										<Text text="{ex>rateText}" />
 										<Text text="{ex>amountText}" />
-										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" />
+										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash" />
 									</cells>
 								</ColumnListItem>
 							</items>
@@ -581,7 +581,7 @@
 						</HBox>
 						<HBox renderType="Bare" class="hrxExBarActions">
 							<Button text="{i18n>exDeleteDraft}" press=".onDeleteClaim" visible="{= ${ex>/claim/status} === 'Draft' }" type="Transparent" class="hrxExGhost" />
-							<Button text="{i18n>exApply}" icon="sap-icon://accept" type="Emphasized" press=".onApply" class="hrxExPrimary" />
+							<Button text="{i18n>exApply}" icon="sap-icon://accept" type="Emphasized" press=".onApply" class="hrxIcon-check hrxExPrimary" />
 						</HBox>
 					</HBox>
 				</VBox>
