@@ -295,7 +295,7 @@
 						<VBox renderType="Bare" visible="{= ${exView>/itemMode} !== 'grid' }">
 						<HBox renderType="Bare" class="hrxExLineHead" visible="{= ${ex>/claim/items}.length > 0 }">
 							<Text text="{i18n>exColItem}" />
-							<Text text="{i18n>exColReason}" />
+							<Label text="{i18n>exColReason}" required="true" />
 							<Text text="{i18n>exColAmount}" textAlign="End" />
 							<Text text="{i18n>exColReceipt}" />
 							<Text text="{i18n>exColState}" />
@@ -519,14 +519,14 @@
 						</HBox>
 						<Table items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
-								<Column width="15%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
-								<Column width="18%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
-								<Column width="22%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
-								<Column width="12%" minScreenWidth="Tablet" demandPopin="true"><Text id="exMileEngineLabel" text="{i18n>exColEngineType}" /></Column>
-								<Column width="10%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
-								<Column width="9%" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColRatePerMile}" /></Column>
-								<Column width="10%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
-								<Column width="4%" />
+								<Column width="14%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
+								<Column width="14.5%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
+								<Column width="30%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
+								<Column width="11%" minScreenWidth="Tablet" demandPopin="true"><Text id="exMileEngineLabel" text="{i18n>exColEngineType}" /></Column>
+								<Column width="8.5%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
+								<Column width="8.5%" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColRatePerMile}" /></Column>
+								<Column width="8.5%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
+								<Column width="5%" />
 							</columns>
 							<items>
 								<ColumnListItem>
@@ -555,7 +555,7 @@
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 										</Input>
 										<Text text="{ex>rateText}" />
-										<Text text="{ex>amountText}" class="hrxExStrong" />
+										<Text text="{ex>amountText}" />
 										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" />
 									</cells>
 								</ColumnListItem>

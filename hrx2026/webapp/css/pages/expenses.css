@@ -114,8 +114,10 @@
    icon is drawn in the label's colour rather than the theme's blue. The icon font's
    glyphs fill their box, so 12px reads as the design's 14px line icon. */
 .hrxExpenses .sapMBtn .sapMBtnIcon {
+	box-sizing: content-box;
 	font-size: 12px;
-	width: auto;
+	width: 14px;
+	padding-right: 5px;
 }
 
 .hrxExpenses .hrxExGhost .sapMBtnIcon {
@@ -829,7 +831,8 @@
 	background: var(--frost);
 }
 
-.hrxExpenses .hrxExLineHead > .sapMText {
+.hrxExpenses .hrxExLineHead > .sapMText,
+.hrxExpenses .hrxExLineHead > .sapMLabel {
 	font-size: 10px;
 	line-height: 12px;
 	font-weight: 600;
@@ -1201,11 +1204,46 @@
 	white-space: nowrap;
 }
 
+/* The pill's icon, drawn in the pill's own colour (the design's 15px line icon) */
+.hrxExpenses .hrxExReadyPill[data-state="fix"] {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.hrxExpenses .hrxExReadyPill[data-state="fix"]::before {
+	content: "";
+	flex-shrink: 0;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask: url("../../img/icons/expenses-warning.svg") center / 15px 15px no-repeat;
+	mask: url("../../img/icons/expenses-warning.svg") center / 15px 15px no-repeat;
+}
+
 .hrxExpenses .hrxExReadyPill[data-state="fix"] { background: var(--amber-soft); color: #92400E; }
 .hrxExpenses .hrxExReadyPill[data-state="ok"] { background: var(--mint-soft); color: #0F7B4F; }
 .hrxExpenses .hrxExReadyPill[data-state="info"] { background: #E6F4FB; color: var(--ice-deep); }
 .hrxExpenses .hrxExReadyPill[data-state="wait"],
 .hrxExpenses .hrxExReadyPill[data-state="idle"] { background: var(--frost); color: var(--txt-2); font-weight: 600; }
+
+/* Show next, beside the pill, is the design's .btn.sm: 28px, 10.5px text */
+.hrxExpenses .hrxExReady > .sapMBtn {
+	height: auto;
+	padding: 0;
+}
+
+.hrxExpenses .hrxExReady > .sapMBtn .sapMBtnInner {
+	box-sizing: border-box;
+	height: 28px;
+	min-height: 0;
+	padding: 0 12px;
+}
+
+.hrxExpenses .hrxExReady > .sapMBtn .sapMBtnContent {
+	font-size: 10.5px;
+	line-height: 26px;
+}
 
 .hrxExpenses .hrxExBarActions {
 	display: flex;
@@ -1642,9 +1680,18 @@
 	font-weight: 700;
 }
 
+.hrxExpenses .hrxExLineHead .sapMLabelRequired .sapMLabelColonAndRequired::after,
 .hrxExpenses .hrxExTable .sapMListTblHeaderCell .sapMLabelRequired .sapMLabelColonAndRequired::after {
 	font-size: 10px;
 	font-weight: 600;
+}
+
+.hrxExpenses .hrxExMileTable .sapMListTblRow:hover {
+	background: rgba(38, 170, 226, .04);
+}
+
+.hrxExpenses .hrxExMileTable .sapMListTblRow .sapMText.hrxExStrong {
+	font-weight: 400;
 }
 
 /* An empty table's one row (the design's .tbl-empty): grey, centred, 26px padding */
