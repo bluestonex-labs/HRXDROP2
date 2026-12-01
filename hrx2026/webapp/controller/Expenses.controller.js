@@ -966,6 +966,14 @@ sap.ui.define([
 			}.bind(this)).catch(this._showError.bind(this));
 		},
 
+		/** The chevron on an issue row: opens or closes the line the issue belongs to. */
+		onToggleIssueItem: function (oEvent) {
+			var sItemPath = oEvent.getSource().getBindingContext("ex").getPath().replace(/\/issues\/\d+$/, "");
+			var oItem = this._model().getProperty(sItemPath);
+			oItem.open = !oItem.open;
+			this._model().refresh(true);
+		},
+
 		onIssueFix: function (oEvent) {
 			var oIssue = oEvent.getSource().getBindingContext("ex").getObject();
 			var sItemPath = oEvent.getSource().getBindingContext("ex").getPath().replace(/\/issues\/\d+$/, "");

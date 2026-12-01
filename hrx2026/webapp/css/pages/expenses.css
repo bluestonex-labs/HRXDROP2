@@ -163,6 +163,56 @@
 	content: none;
 }
 
+/* Phone: an issue row without a fix button is one tappable row, chevron at the right end,
+   pointing up while the line is open */
+.hrxApp .hrxPhone .sapMBtn.hrxMbIssueRow {
+	width: calc(100% + 24px);
+	height: auto;
+	margin: -10px -12px 0;
+	padding: 0;
+	cursor: pointer;
+}
+
+.hrxApp .hrxPhone .hrxMbIssueRow .sapMBtnInner {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: none;
+	border-radius: var(--radius-s);
+	background: transparent;
+	box-shadow: none;
+	color: var(--ink);
+	text-align: left;
+}
+
+.hrxApp .hrxPhone .hrxMbIssueRow .sapMBtnContent {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 400;
+	letter-spacing: 0;
+	line-height: 1.4;
+	text-transform: none;
+	white-space: normal;
+	text-align: left;
+}
+
+.hrxApp .hrxPhone .hrxMbIssueRow:active .sapMBtnInner {
+	background: rgba(0, 0, 0, .06);
+}
+
+.hrxApp .hrxPhone .hrxMbExCard[data-open="yes"] .hrxMbIssueRow .sapMBtnIcon {
+	transform: rotate(180deg);
+}
+
 .hrxIcon-back { --hrx-proto-icon: url("../../img/icons/proto-back.svg"); }
 .hrxIcon-check { --hrx-proto-icon: url("../../img/icons/proto-check.svg"); }
 .hrxIcon-chevd { --hrx-proto-icon: url("../../img/icons/proto-chevd.svg"); }

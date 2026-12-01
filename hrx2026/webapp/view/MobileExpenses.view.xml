@@ -98,6 +98,7 @@
 						<Text text="{ex>/claim/itemsHint}" class="hrxMbSectionTitle"/>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/items', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard">
+								<customData><core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxMbExReading">
 									<BusyIndicator size="14px"/>
 									<Text text="{= ${i18n>exReading} + ' ' + ${ex>receiptFileName} + '…' }"/>
@@ -121,7 +122,10 @@
 								<VBox items="{path: 'ex>issues', templateShareable: false}" renderType="Bare" visible="{= !${ex>reading} }">
 									<VBox renderType="Bare" class="hrxMbExIssue">
 										<customData><core:CustomData key="need" value="{ex>need}" writeToDom="true"/></customData>
-										<Text text="{= ${ex>label} + ' — ' + ${ex>detail} }"/>
+										<Text text="{= ${ex>label} + ' — ' + ${ex>detail} }" visible="{= !!${ex>fix} || !!${exView>/readOnly} }"/>
+										<!-- An issue without a fix button: tap the row to open the line and check the values -->
+										<Button text="{= ${ex>label} + ' — ' + ${ex>detail} }" icon="sap-icon://slim-arrow-down" iconFirst="false" press=".onToggleIssueItem"
+											visible="{= !${ex>fix} &amp;&amp; !${exView>/readOnly} }" type="Transparent" class="hrxIcon-chevd hrxMbIssueRow"/>
 										<HBox renderType="Bare" class="hrxMbExButtons">
 											<Button text="{ex>fixText}" visible="{= !!${ex>fix} &amp;&amp; !${exView>/readOnly} }" press=".onIssueFix" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 											<Button text="{ex>dismissText}" visible="{= !!${ex>dismissText} &amp;&amp; !${exView>/readOnly} }" press=".onIssueDismiss" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
