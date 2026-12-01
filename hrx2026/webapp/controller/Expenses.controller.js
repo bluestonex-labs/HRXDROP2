@@ -316,10 +316,10 @@ sap.ui.define([
 		/* ═════════════ Summary ═════════════ */
 
 		/**
-		 * Amounts kept per currency, as text: the home currency first, others only when
-		 * there are any (a UK and an India claim can't be added together).
+		 * Amounts kept per currency, as a list of texts: the home currency first, others only
+		 * when there are any (a UK and an India claim can't be added together).
 		 * @param {object} oSums currency → amount, e.g. { GBP: 55.1, INR: 10391.57 }
-		 * @returns {string} e.g. "£55.10 · ₹10,391.57"
+		 * @returns {string[]} e.g. ["£55.10", "₹10,391.57"]
 		 */
 		_moneyByCurrency: function (oSums) {
 			var sHome = ExpenseClaims.CURRENCY_OF_COUNTRY[this._sCountry];
@@ -335,7 +335,23 @@ sap.ui.define([
 			if (aTexts.length > 1 && !(Number(oSums[sHome]) > 0)) {
 				aTexts.shift();
 			}
-			return aTexts.join(" \u00b7 ");
+			return aTexts;
+		},
+
+		/**
+		 * The first currency is the big number on a card; every other currency gets its own
+		 * smaller line below it ("+ ₹10,391.57").
+		 * @param {object} oSums currency → amount
+		 * @returns {{main: string, more: string}} the big number and the extra lines, one per line
+		 */
+		_moneyForCard: function (oSums) {
+			var aTexts = this._moneyByCurrency(oSums);
+			return {
+				main: aTexts[0],
+				more: aTexts.slice(1).map(function (sText) {
+					return "+ " + sText;
+				}).join("\n")
+			};
 		},
 
 		_buildSummary: function () {
@@ -407,19 +423,26 @@ sap.ui.define([
 				return fnShare(b) - fnShare(a);
 			});
 
+			var oApproved = this._moneyForCard(oSummary.approved);
+			var oPending = this._moneyForCard(oSummary.pending);
+			var oTax = this._moneyForCard(oSummary.tax);
+
 			this._model().setProperty("/summary", {
-				approvedText: this._moneyByCurrency(oSummary.approved),
+				approvedText: oApproved.main,
+				approvedMore: oApproved.more,
 				approvedSub: this._text(oSummary.nApproved === 1 ? "exOneClaim" : "exClaims", [oSummary.nApproved]),
-				pendingText: this._moneyByCurrency(oSummary.pending),
+				pendingText: oPending.main,
+				pendingMore: oPending.more,
 				pendingSub: this._text(oSummary.nPending === 1 ? "exOneClaim" : "exClaims", [oSummary.nPending]),
 				taxLabel: this._text(this._sCountry === "IN" ? "exKpiGst" : "exKpiVat"),
-				taxText: this._moneyByCurrency(oSummary.tax),
+				taxText: oTax.main,
+				taxMore: oTax.more,
 				attention: oSummary.attentionRows.length,
 				attentionRows: oSummary.attentionRows,
 				byType: aTypes.map(function (sType) {
 					return {
 						type: sType,
-						amountText: this._moneyByCurrency(oSummary.byType[sType]),
+						amountText: this._moneyByCurrency(oSummary.byType[sType]).join("\n"),
 						percent: Math.round(fnShare(sType) * 100)
 					};
 				}.bind(this))

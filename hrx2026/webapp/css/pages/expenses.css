@@ -536,6 +536,16 @@
 	margin-top: 4px;
 }
 
+/* Other currencies: one smaller line each, below the big number */
+.hrxExpenses .sapMText.hrxExKpiMore {
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--txt-2);
+	margin-top: 2px;
+	white-space: pre-line;
+}
+
 .hrxExpenses .sapMText.hrxExKpiSub {
 	font-size: 12px;
 	color: var(--txt-3);
@@ -564,6 +574,12 @@
 	font-size: 13px;
 	line-height: 15px;
 	color: var(--ink);
+	white-space: pre-line;
+}
+
+/* One amount per currency, one per line, lined up on the right */
+.hrxExpenses .hrxExBarLabel > .sapMText.hrxExStrong {
+	text-align: right;
 }
 
 .hrxExpenses .hrxExBarTrack {
@@ -1355,6 +1371,15 @@
 	white-space: normal;
 	overflow-wrap: normal;
 	word-break: keep-all;
+}
+
+/* Other currencies on a tile: one smaller line each, below the big number */
+.hrxApp .hrxPhone .sapMText.hrxMbExKpiMore {
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--txt-2);
+	white-space: pre-line;
 }
 
 /* Expenses has two tiles, side by side and the same width */
