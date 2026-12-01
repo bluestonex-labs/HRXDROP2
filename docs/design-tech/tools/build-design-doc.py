@@ -30,8 +30,9 @@ HRX_LOGO = os.path.join(ROOT, "docs", "branding", "hrx-logo.png")
 BSX_LOGO = os.path.join(ROOT, "docs", "branding", "bluestonex-logo.png")
 DIAGRAM = os.path.join(ROOT, "docs", "design-tech", "hrx-architecture.png")
 
-VERSION = "1.0"
-DATE = "20 October 2026"
+VERSION = "1.1"
+DATE = "1 December 2026"
+EXPENSE_COMMIT = "247573d"
 APP_COMMIT = os.environ.get("HRX_APP_COMMIT", "")
 SERVICE_COMMIT = "104775e"
 
@@ -174,14 +175,21 @@ def build():
     document.add_paragraph("Document control", style="HRX Front Heading")
     add_table(document, ["Item", "Value"], [
         ["Document", "HRX — Design & Technical Document, version " + VERSION + ", " + DATE],
-        ["App", "github.com/davida012/HRXDROP2, branch `wip/design-15-10-26-1to1`" + (", commit `" + APP_COMMIT + "`" if APP_COMMIT else "") +
+        ["App", "github.com/bluestonex-labs/HRXDROP2, branch `main`" + (", commit `" + APP_COMMIT + "`" if APP_COMMIT else "") +
          "\nSAPUI5 app in `hrx2026/` (namespace `bsx.hrx.hrx2026`), MTA `HRX2026`"],
         ["Service", "HRXService (bluestonex-labs/HRXService, fork davida012/HRXService), branch `dev`, commit `" + SERVICE_COMMIT + "`\nCAP project `bsx-hrx`, MTA `bsx-hrx`"],
+        ["Expense service", "ExpenseService (bluestonex-labs/ExpenseService), branch `main`, commit `" + EXPENSE_COMMIT + "`\nCAP project, MTA `expense-management`"],
         ["Design reference", "\"HRX Drop 2 - 15.10.26.html\" (docs/handoff-design-15-10-26/design)"],
         ["Diagram", "docs/design-tech/hrx-architecture.drawio (and .png)"],
         ["How facts were checked", "Every name, field, route and setting below was read from the code and configuration "
                                    "at the commits above, and the app was run against a local copy of the service with test data."],
     ], [4.0, 12.6])
+    document.add_paragraph("Version history", style="HRX Front Heading")
+    add_table(document, ["Version", "Date", "Change"], [
+        ["1.0", "20 October 2026", "First issue: HRX Drop 2 as built."],
+        ["1.1", "1 December 2026", "Expenses added: the Expenses and Expense approvals pages, the phone Expenses screen, the "
+                                   "expense service and its destination, expense roles, deployment and a known issue."],
+    ], [2.0, 3.6, 11.0])
     para(document, "**Typography.** This document is set in Raleway, the app's own typeface. The font is embedded in the .docx; "
                    "if a copy shows another font, install Raleway (Google Fonts, SIL Open Font Licence).", size=9, colour=TXT2)
 
@@ -223,6 +231,9 @@ def build():
         ["Master data", "Resources (employees and contractors, targets, working week, pictures), clients (contacts, support users, "
                         "service levels, licensed components, application services, logos) and projects (resourcing, billing, "
                         "areas, client contacts, attachments)."],
+        ["Expenses", "Expense claims with items, mileage and receipts (optionally read by AI), submitted for one- or two-level "
+                     "approval by country; an approvals page with dashboard, history and settings for approvers and admins. "
+                     "The data lives in a separate expense service (section 7.8)."],
         ["People", "Everybody's picture and every client's logo wherever they appear, with initials as the fallback."],
     ], [3.0, 13.6])
 
@@ -244,6 +255,11 @@ def build():
     ], [2.4, 4.4, 6.2, 3.6])
     para(document, "The rail shows the Admin only pages to managers only, and each of those pages shows an employee who opens "
                    "its link directly the notice \"This area is only available to managers and administrators\" instead of its contents.")
+    para(document, "**Expense roles** are separate and are enforced by the expense service: **Employee** (own claims), "
+                   "**Approver** (also Employee) and **Admin** (also Employee), from the expense service's xs-security.json, assigned "
+                   "through role collections in BTP. Who approves which level for which country is not a role: it is set in the "
+                   "Approval Workflow table (Expense approvals › Settings). The rail shows Expense approvals only when the user can "
+                   "approve or administer (App.controller.js, ExpenseService.canApprove / canAdminister).")
     note(document, "**These roles only shape the UI.** The service checks that a caller is signed in, not what they may do: an "
                    "employee who calls the service directly could do anything a manager can. See risk R3 in section 13.",
          fill=AMBER_SOFT, border=AMBER)
@@ -273,7 +289,13 @@ def build():
          "Management), Acknowledge."],
         ["App Explorer\n(explorer)", "Tiles for the HRX apps (model/apps.json).", "Open a page. My Bonus and Manage Bonus have no "
          "service yet and say so."],
-        ["Expenses", "Placeholder in the rail (\"Soon\") for a separate app still to come.", "—"],
+        ["Expenses\n(expenses)", "The signed-in user's expense claims (service: /expense).", "Tabs My claims and Summary (spend by "
+         "type). Create a claim; add items (Lines or Grid mode), mileage and receipts; Add from receipt and From banking screenshot "
+         "(AI reading, when switched on); \"Needs your input\" for lines to complete; Apply for approval; Delete draft. A claim is "
+         "a CAP draft saved as it is typed (\"Saved just now\"); the claim number comes from its country (e.g. UKEXP…, INEXP…)."],
+        ["Expense approvals\n(expenseapprovals)", "For expense approvers and admins only (service: /approval).", "Dashboard: claims "
+         "waiting for a decision (Review: approve, return or reject), spend by category, claims by month, top claimants. History: "
+         "claim history and audit log. Settings (admins): approvers per country and level, and the expense policy."],
     ], [3.0, 4.0, 9.6])
     heading(document, "4.2  Admin only (managers)", 2)
     add_table(document, ["Page (route)", "Purpose", "Main actions"], [
@@ -299,12 +321,17 @@ def build():
         ["Missing timesheets\n(missingtimesheets)", "Who has not booked their time.", "Reached from App Explorer and the Admin tiles."],
         ["Admin\n(admin)", "A tile page of the admin apps (model/apps.json).", "Open a page."],
     ], [3.4, 3.8, 9.4])
-    heading(document, "4.3  Dialogs and pop-overs", 2)
+    heading(document, "4.3  Expenses on a phone", 2)
+    para(document, "On a phone the app uses its own screens (Component.js `_usePhoneTargets`), with a tab bar for Home, Timesheet, "
+                   "Leave and Expenses. **MobileExpenses** offers Photograph a receipt, From photos or files, New claim without a receipt, "
+                   "claim cards and, on a claim, Add item, Add mileage, Attach a receipt, Apply for approval and Delete draft. "
+                   "Expense approvals is desktop only: on a phone that route, like every page without a phone screen, opens the phone Home.")
+    heading(document, "4.4  Dialogs and pop-overs", 2)
     para(document, "Every dialog uses the shared modal (section 5.4). The main ones: Quick Leave date picker (HomeDatePopover), "
                    "Pending approvals and Decline (Home); Add project(s), Delete project(s), Comment and Week picker (My Timesheet); "
                    "Edit leave, Half day, Cancel leave, Leave date picker (My Leave); Team leave request pop-over, Reject, Select "
                    "resource(s) (Team Calendar); Record sickness, Follow-up message, Dismiss trigger (Sickness); Upload document, "
-                   "Unpublish (Documents); Add resource, Filter, Book leave, Decline leave (Manage Resources); Add client, Support "
+                   "Unpublish (Documents); expense journey and claim review (ExpenseJourneyDialog, ExpenseReviewDialog); Add resource, Filter, Book leave, Decline leave (Manage Resources); Add client, Support "
                    "user, SLA, Component, Application service, Confirm delete (Manage Clients); Add project, Assignment, Client "
                    "contacts, Confirm (Manage Projects); the profile pop-over and notifications (rail).")
 
@@ -379,8 +406,8 @@ def build():
         "XSUAA (`HRX2026-xsuaa-service`, xsappname `hrx2026`).",
         "**2 · The app.** The app router serves the app's files from the HTML5 Application Repository "
         "(`HRX2026-html5-app-host-service`, plan app-host); SAPUI5 itself comes from ui5.sap.com through the `ui5` destination.",
-        "**3 · Calls.** The app calls `/hrx/*` (OData V4) and `/browser/*` (pictures). `xs-app.json` routes them to the "
-        "destinations `hrxservice` and `dms_service`.",
+        "**3 · Calls.** The app calls `/hrx/*` (OData V4), `/browser/*` (pictures) and, for Expenses, `/expense/*` and "
+        "`/approval/*` (OData V4). `xs-app.json` routes them to the destinations `hrxservice`, `dms_service` and `expenseservice`.",
         "**4 · Service.** The `hrxservice` destination (OAuth2UserTokenExchange) exchanges the user's token for one issued by the "
         "service's own XSUAA instance `bsx-hrx-xsuaa`, so the CAP service knows who is calling. The service reads and writes its "
         "HANA HDI container, stores files in SAP Document Management and sends email through Microsoft 365.",
@@ -396,6 +423,8 @@ def build():
          "The pages still speak the older xsjs/OData V2 shapes; these adapters answer them in the browser from /hrx (section 7.2)"],
         ["Domain helpers", "model/HrxTime.js, TeamLeave.js, SicknessPolicy.js, SicknessService.js, DocumentService.js, "
                            "TimesheetReport*.js, NotificationService.js, Reminders.js, Mail.js", "Calculations and service calls per area"],
+        ["Expenses", "model/ExpenseService.js, model/ExpenseClaims.js", "Calls to /expense and /approval with a CSRF token; "
+         "claim statuses, money, tax split and the same blocking checks the service applies (preview only; the service recalculates)"],
         ["Feature flags", "model/HrxServices.js", "Reads /hrx/$metadata once and switches features on when the service has "
          "them; otherwise the page shows a \"Service needed\" note"],
     ], [2.6, 5.4, 8.6])
@@ -496,6 +525,8 @@ def build():
         ["hrxservice", "HRX2026 mta.yaml (instance-level, destination content module)", "/hrx/* → https://bsx-tdd-tdd-bsx-hrx-srv"
          ".cfapps.eu10.hana.ondemand.com", "OAuth2UserTokenExchange with bsx-hrx-xsuaa (key bsx-hrx-xsuaa-key)"],
         ["dms_service", "Subaccount (not in either MTA)", "/browser/* → SAP Document Management (pictures, logos, files)", "As configured in the subaccount"],
+        ["expenseservice", "HRX2026 mta.yaml (instance-level)", "/expense/*, /approval/* → https://bsx-tdd-tdd-expense-management-srv"
+         ".cfapps.eu10.hana.ondemand.com (timeout 60 s)", "OAuth2UserTokenExchange with expense-management-xsuaa (key expense-management-xsuaa-key)"],
         ["ui5", "HRX2026 mta.yaml (destination service init data)", "/resources/*, /test-resources/* → https://ui5.sap.com", "None"],
         ["bsxorgappsservices", "Subaccount", "/services/* → the older XSA backend; only the V2 model's $metadata is still "
          "loaded (manifest dataSource mainService)", "None (xs-app.json)"],
@@ -528,6 +559,25 @@ def build():
         "**Leave emails** (new request to the manager; decision to the requester): older code in srv/hrx-services.js that "
         "builds its own nodemailer transport with a sign-in written in the code and ignores HRX_MAIL_DRY_RUN (risk R2).",
     ])
+
+    heading(document, "7.8  The expense service (CAP)", 2)
+    para(document, "Repository bluestonex-labs/ExpenseService, MTA `expense-management`, app `expense-management-srv` (Node.js, CAP, "
+                   "OData V4, HANA HDI container `expense-management-db`). It holds the claims, items, mileage and receipts, the "
+                   "approval workflow and the expense policy per country (UK in GBP, India in INR). HRX is its user interface.")
+    add_table(document, ["Item", "Value"], [
+        ["Services", "`/expense` (ExpenseService: the signed-in employee's claims, items, mileage, reference data) and `/approval` "
+                     "(approving, dashboard, history, settings); both `@requires: 'authenticated-user'`, with role checks inside"],
+        ["Roles", "XSUAA `expense-management` (xsappname): Employee; Approver (+Employee); Admin (+Employee). No role collections are "
+                  "defined in the code; they are created and assigned in the BTP cockpit under the launchpad's identity trust"],
+        ["Approval", "Who approves which level for which country comes from the Approval Workflow table, not from a role; a claim "
+                     "goes Draft → Submitted → FirstApproved → Approved, or Returned / Rejected"],
+        ["Validation", "Drafts may be incomplete; submitting checks every required field and answers with a field-specific message; "
+                       "policy limits and possible duplicates are warnings for the approver"],
+        ["Receipts and AI", "Receipts are stored with the claim lines; reading a receipt uses SAP AI Core (`expense-management-aicore`) "
+                            "and can be switched off with RECEIPT_SCANNING_ENABLED"],
+        ["Email", "Claim emails in the HRX layout through the `hrx-mail` destination; on TDD, MAIL_ONLY_TO sends every email to one "
+                  "test address; HRX_APP_URL makes the email buttons open the right HRX"],
+    ], [3.2, 13.4])
 
     # ── 8 Data model ──
     heading(document, "8  Data model", 1)
@@ -593,6 +643,7 @@ def build():
         ["HRX2026_html_repo_host", "html5-apps-repo / app-host", "HRX2026-html5-app-host-service"],
         ["uaa_HRX2026", "xsuaa / application", "HRX2026-xsuaa-service, xs-security.json"],
         ["bsx-hrx-xsuaa", "org.cloudfoundry.existing-service", "The service's XSUAA, for the token exchange"],
+        ["expense-management-xsuaa", "org.cloudfoundry.existing-service", "The expense service's XSUAA, for the expenseservice token exchange"],
     ], [4.6, 4.6, 7.4])
     heading(document, "10.3  Build and deploy", 2)
     para(document, "Deploy the service first when both change (the app's destination needs bsx-hrx-xsuaa and the service URL). "
@@ -600,6 +651,9 @@ def build():
     note(document, "**Service** (HRXService checkout, branch to deploy):\n`mbt build`\n`cf deploy mta_archives/bsx-hrx_1.0.0.mtar --retries 1`\n\n"
                    "**App** (HRXDROP2 checkout):\n`npm run build`   (rimraf resources mta_archives && mbt build --mtar archive)\n"
                    "`cf deploy mta_archives/archive.mtar --retries 1`")
+    para(document, "**The expense service** (MTA expense-management) is deployed from ExpenseService `main` to TDD, before HRX2026 "
+                   "when both change (HRX2026 needs its XSUAA instance). TDD settings such as MAIL_ONLY_TO and HRX_APP_URL come from an "
+                   "extension file kept outside the repository. Expenses is not yet deployed to Demo.", size=9)
     para(document, "Before deploying, `cf target -o bsx-tdd -s TDD`. The dms_service, bsxorgappsservices and hrxservices "
                    "destinations live in the subaccount and are not created by either MTA.", size=9)
 
@@ -640,6 +694,8 @@ def build():
         ["I9", "Assign resource offers billing schemes by office and matches each to a BillingScheme record by name "
                "(model/BillingSchemes.js)", "Without records whose names contain \"UK\", \"India\", \"Internal\" and \"Custom\", "
          "that choice cannot be saved (the dialog says so)", "Check the BillingScheme records in the TDD service"],
+        ["I10", "Expenses: a numbered claim whose country is changed keeps its old number prefix (e.g. UKEXP… with INR)",
+         "Claim numbers no longer match the claim's country", "Open (suggested: lock the country once a number is assigned)"],
     ], [0.8, 6.0, 5.8, 4.0])
 
     # ── 13 Risks ──
@@ -670,6 +726,7 @@ def build():
         ["MTA", "Multi-target application: one deployable archive (.mtar) per repository"],
         ["XSUAA", "The SAP BTP authorisation service that issues the users' tokens"],
         ["Destination", "A named connection in the subaccount the app router uses to reach a service"],
+        ["Draft (CAP)", "An editable copy of a record; changes are saved to it straight away and \"activating\" it saves the record (expense claims)"],
         ["Financial year", "1 April – 31 March, as the sickness policy counts it"],
     ], [3.4, 13.2])
 
