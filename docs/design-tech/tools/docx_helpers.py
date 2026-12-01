@@ -382,7 +382,9 @@ def embed_fonts(docx_path, font_files):
 
 
 def find_raleway():
-    """The Raleway TTFs on this machine: {"embedRegular": path, ...}."""
+    """The Raleway TTFs on this machine: {"embedRegular": path, ...}. Where only Google
+    Fonts' variable Raleway is installed (Raleway-VariableFont_wght.ttf), static Regular,
+    Bold and Italic instances are cut from it with fontTools, into a temporary folder."""
     folders = [os.path.expanduser("~/.fonts"), os.path.expanduser("~/.local/share/fonts"), os.path.expanduser("~/Library/Fonts"),
                "/Library/Fonts", "/usr/share/fonts/truetype/raleway"]
     wanted = {"embedRegular": "Raleway-Regular.ttf", "embedBold": "Raleway-Bold.ttf", "embedItalic": "Raleway-Italic.ttf"}
@@ -392,4 +394,29 @@ def find_raleway():
             if os.path.exists(os.path.join(folder, name)):
                 found[element] = os.path.join(folder, name)
                 break
+    if len(found) == len(wanted):
+        return found
+    variable = {}
+    for name in ["Raleway-VariableFont_wght.ttf", "Raleway-Italic-VariableFont_wght.ttf"]:
+        for folder in folders:
+            if os.path.exists(os.path.join(folder, name)):
+                variable[name] = os.path.join(folder, name)
+                break
+    try:
+        from fontTools.ttLib import TTFont
+        from fontTools.varLib.instancer import instantiateVariableFont
+    except ImportError:
+        return found
+    import tempfile
+    target = os.path.join(tempfile.gettempdir(), "supportx-doc-fonts")
+    os.makedirs(target, exist_ok=True)
+    for element, source, weight in [("embedRegular", "Raleway-VariableFont_wght.ttf", 400),
+                                    ("embedBold", "Raleway-VariableFont_wght.ttf", 700),
+                                    ("embedItalic", "Raleway-Italic-VariableFont_wght.ttf", 400)]:
+        if element in found or source not in variable:
+            continue
+        path = os.path.join(target, wanted[element])
+        if not os.path.exists(path):
+            instantiateVariableFont(TTFont(variable[source]), {"wght": weight}, updateFontNames=False).save(path)
+        found[element] = path
     return found

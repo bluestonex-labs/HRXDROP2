@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- HRX architecture diagram (slide style). Render: headless Chrome, window 1600x808, device scale 2. -->
+<style>
+@font-face{font-family:Raleway;src:url("file:///Users/davidakilapa/Library/Fonts/Raleway-VariableFont_wght.ttf");font-weight:100 900;}
+:root{--ink:#33343A;--txt2:#6D6E72;--txt3:#9B9CA1;--ice:#26AAE2;--deep:#1888BC;--mag:#9B39B0;--mint:#1FAE72;--amber:#D97706;--frost:#F3F5F7;--line:#E3E6EA;--zone:#EAF6FC;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:808px;background:#fff;font-family:Raleway,sans-serif;color:var(--ink);position:relative;overflow:hidden}
+.page{position:absolute;inset:0;padding:28px 36px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;height:96px}
+.title{border-left:4px solid var(--ice);padding-left:14px}
+.title h1{font-size:40px;font-weight:800;letter-spacing:.5px;color:#4A4B50;line-height:1.05}
+.title h2{font-size:27px;font-weight:800;color:var(--deep);letter-spacing:.3px;margin-top:6px}
+.legend{font-size:11.5px;color:var(--txt2);display:grid;grid-template-columns:44px auto;row-gap:5px;align-items:center;margin-top:2px}
+.lg{height:0;width:36px}
+.lg.solid{border-top:2px solid var(--ink);position:relative}
+.lg.solid:after{content:"";position:absolute;right:-2px;top:-5px;border-left:7px solid var(--ink);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.lg.trust{border-top:2px dashed var(--mint)}
+.lg.box{height:12px;border:1.6px dashed var(--ice);border-radius:3px}
+.lg.risk{height:12px;border:1.6px dashed var(--mag);border-radius:3px}
+.lg.num{width:16px;height:16px;border-radius:50%;background:var(--mag);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.main{display:grid;grid-template-columns:230px 1fr 250px;column-gap:34px;height:430px;margin-top:6px}
+.zone{border-radius:12px;padding:12px 14px;background:#F7F8FA;position:relative}
+.zone.btp{background:var(--zone)}
+.zh{font-size:13.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;color:#3E3F44}
+.zone.btp>.zh{color:var(--deep)}
+.card{background:#fff;border:1.3px solid #D5DAE0;border-radius:8px;padding:9px 11px;display:flex;gap:9px;position:relative;margin-bottom:12px}
+.card.key{border:2px solid var(--deep)}
+.card.opt{border:1.6px dashed var(--ice)}
+.card.risk{border:1.6px dashed var(--mag)}
+.card.trust{border:1.6px dashed var(--mint)}
+.ic{flex:0 0 26px;height:26px;margin-top:1px}
+.ic svg{width:26px;height:26px;stroke:var(--deep);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:13.5px;font-weight:700;line-height:1.2}
+.card p{font-size:11px;color:var(--txt2);line-height:1.3;margin-top:2px}
+.card ul{font-size:10.8px;color:var(--txt2);line-height:1.35;margin:4px 0 0 13px}
+.card li::marker{color:var(--ice)}
+.pills{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.pill{font-size:10.3px;font-weight:600;border:1.2px solid #CBD2DA;border-radius:6px;padding:4px 7px;background:#fff;text-align:center}
+.pill.opt{border:1.3px dashed var(--ice)}
+.badge{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;background:var(--mag);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2.5px #fff}
+.btpgrid{display:grid;grid-template-columns:1fr 1.05fr 1.25fr;column-gap:30px;height:370px}
+.col{display:flex;flex-direction:column}
+.sub{font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--txt2);letter-spacing:.4px;margin:2px 0 7px}
+.dev{margin-top:16px;border-radius:12px;background:#F7F8FA;padding:10px 14px;height:104px}
+.devrow{display:grid;grid-template-columns:repeat(4,1fr);column-gap:42px}
+.devrow .card{margin:0}
+.calls{display:grid;grid-template-columns:repeat(3,1fr);column-gap:16px;margin-top:14px}
+.call{border-radius:10px;background:#F7F8FA;padding:10px 16px;height:92px}
+.call h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.call h4:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.call p{font-size:11.3px;color:var(--txt2);line-height:1.38;margin:5px 0 0 17px}
+svg#wires{position:absolute;inset:0;width:1600px;height:808px;pointer-events:none;z-index:5}
+.wl{font-size:10px;fill:#6D6E72;font-family:Raleway;font-weight:600}
+</style></head><body>
+<svg id="wires"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#33343A"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1FAE72"/></marker>
+</defs></svg>
+<div class="page">
+ <div class="head">
+  <div class="title"><h1>HRX — ARCHITECTURE</h1><h2>SAP BTP · HRX APP, HRX SERVICE &amp; EXPENSES</h2></div>
+  <div class="legend">
+   <span class="lg solid"></span><span>API / data flow</span>
+   <span class="lg trust"></span><span>Trust / SSO · token exchange</span>
+   <span class="lg box"></span><span>Optional</span>
+   <span class="lg risk"></span><span>Shared / known risk</span>
+   <span class="lg num">1</span><span>Request steps 1–6</span>
+  </div>
+ </div>
+
+ <div class="main">
+  <div class="zone"><div class="zh">People</div>
+   <div class="card" id="browser"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+    <div><h3>Web browser</h3><p>Employees, managers and admins · desktop pages incl. Expenses and Expense approvals</p></div><span class="badge">1</span></div>
+   <div class="card" id="phone"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+    <div><h3>Phone</h3><p>Phone Expenses screen: receipts, claims, mileage · approvals are desktop only</p></div></div>
+   <div class="card" id="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 13h5M8 16h8"/></svg></div>
+    <div><h3>HRX app · SAPUI5</h3><p>XML views and controllers, runs in the browser · OData V4 clients for /hrx, /expense, /approval</p></div></div>
+   <div class="card trust" id="ias"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div><h3>Identity (IAS)</h3><p>Corporate sign-in · trust to BTP (Custom IAS tenant)</p></div></div>
+  </div>
+
+  <div class="zone btp"><div class="zh">SAP Business Technology Platform · Cloud Foundry (TDD)</div>
+   <div class="btpgrid">
+    <div class="col"><div class="sub">HRX2026 MTA · the app</div>
+     <div class="card key" id="lp"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      <div><h3>SAP BTP launchpad</h3><p>Managed app router · routes in xs-app.json</p><ul><li>sign-in, user token</li><li>/hrx · /expense · /approval</li></ul></div><span class="badge">2</span></div>
+     <div class="card" id="h5"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></div>
+      <div><h3>HTML5 Application Repository</h3><p>The app's files (app-host)</p></div></div>
+     <div class="card trust" id="xsuaa"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg></div>
+      <div><h3>XSUAA</h3><p>App roles · token exchange for each service</p></div></div>
+    </div>
+    <div class="col"><div class="sub">Destinations</div>
+     <div class="card key" id="dest"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8"/></svg></div>
+      <div><h3>Destination service</h3><p>Resolves each route to a backend</p>
+       <ul><li><b>hrxservice</b> → /hrx</li><li><b>expenseservice</b> → /expense, /approval (token exchange)</li><li><b>dms_service</b> → pictures and logos</li><li><b>hrx-mail</b> → expense emails</li></ul></div><span class="badge">3</span></div>
+     <div class="card risk" id="dms"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></div>
+      <div><h3>SAP Document Management</h3><p>Files and pictures (CMIS) · instance shared with SAP Process Automation</p></div></div>
+    </div>
+    <div class="col"><div class="sub">Services</div>
+     <div class="card key" id="hrxsrv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg></div>
+      <div><h3>HRX service · bsx-hrx-srv</h3><p>Leave, timesheets, employees · OData V4 at /hrx · leave emails</p>
+       <div class="pills"><span class="pill">CAP on Cloud Foundry</span><span class="pill">HANA Cloud HDI</span></div></div><span class="badge">4</span></div>
+     <div class="card key" id="expsrv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div>
+      <div><h3>Expense service · expense-management-srv</h3><p>Claims, mileage, receipts, approvals · /expense and /approval · reads employees from /hrx</p>
+       <div class="pills"><span class="pill">CAP on Cloud Foundry</span><span class="pill">HANA Cloud HDI</span><span class="pill opt">AI Core · receipt reading</span></div></div><span class="badge">5</span></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="zone"><div class="zh">Outside BTP</div>
+   <div class="card key" id="m365"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+    <div><h3>Microsoft 365</h3><p>SMTP mail for leave and expense emails · on TDD expense mail goes only to the test address</p></div><span class="badge">6</span></div>
+   <div class="card opt" id="ai"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 10h4v4h-4z"/></svg></div>
+    <div><h3>AI model (via AI Core)</h3><p>Reads vendor, date and amount from receipts · optional, switched on in the service</p></div></div>
+  </div>
+ </div>
+
+ <div class="dev"><div class="zh">Development and delivery</div>
+  <div class="devrow">
+   <div class="card" id="d1"><div class="ic"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></div><div><h3>Local / BAS</h3><p>cds watch · fiori run · tests</p></div></div>
+   <div class="card" id="d2"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-12 1-12 4"/></svg></div><div><h3>GitHub</h3><p>HRXDROP2 · HRXService · ExpenseService (main)</p></div></div>
+   <div class="card" id="d3"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg></div><div><h3>mbt build</h3><p>One .mtar per MTA</p></div></div>
+   <div class="card key" id="d4"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3c4 2 6 6 6 10l-3 3H9l-3-3c0-4 2-8 6-10z"/><circle cx="12" cy="10" r="2"/><path d="M9 16l-2 5 5-2 5 2-2-5"/></svg></div><div><h3>Cloud Foundry deploy → TDD</h3><p>bsx-tdd / TDD · Demo only on approval</p></div></div>
+  </div></div>
+
+ <div class="calls">
+  <div class="call" style="--c:var(--ice)"><h4>Works well</h4><p>One launchpad sign-in for HRX and Expenses · each service checks the user's token · Expenses lives inside HRX on desktop and phone</p></div>
+  <div class="call" style="--c:var(--mag)"><h4>Watch-outs</h4><p>Expenses is on TDD, not on Demo yet · new routes can 404 for a few minutes after a deploy · the document store is shared with Process Automation</p></div>
+  <div class="call" style="--c:var(--ink)"><h4>Prerequisites</h4><p>Role collections assigned under the Custom IAS trust · expense-management-xsuaa in the space before the HRX deploy · hrx-mail destination for emails</p></div>
+ </div>
+</div>
+<script>
+const S=document.getElementById('wires'),NS='http://www.w3.org/2000/svg';
+function r(id){return document.getElementById(id).getBoundingClientRect()}
+function path(d,type,label,lx,ly){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');
+ p.setAttribute('stroke',type==='t'?'#1FAE72':'#33343A');p.setAttribute('stroke-width','1.5');if(type==='t')p.setAttribute('stroke-dasharray','5 4');
+ p.setAttribute('marker-end',type==='t'?'url(#g)':'url(#a)');if(type==='t')p.setAttribute('marker-start','url(#g)');S.appendChild(p);
+ if(label){const t=document.createElementNS(NS,'text');t.setAttribute('x',lx);t.setAttribute('y',ly);t.setAttribute('class','wl');t.textContent=label;S.appendChild(t)}}
+function h(a,b,type,label){const A=r(a),B=r(b);const y1=A.top+A.height/2,y2=B.top+B.height/2,x1=A.right,x2=B.left-1,mx=(x1+x2)/2;
+ path(Math.abs(y1-y2)<2?`M${x1},${y1}H${x2}`:`M${x1},${y1}H${mx}V${y2}H${x2}`,type,label,x1+4,y1-5)}
+function v(a,b,type,label){const A=r(a),B=r(b);const x=A.left+A.width/2;path(`M${x},${A.bottom}V${B.top-1}`,type,label,x+5,(A.bottom+B.top)/2+3)}
+h('browser','lp','one');
+h('lp','dest','one');
+v('lp','h5','one');
+v('h5','xsuaa','t');
+h('dest','hrxsrv','one');
+h('dest','expsrv','one');
+v('hrxsrv','expsrv','one','employees');
+h('expsrv','ai','one');
+h('hrxsrv','m365','one','SMTP');
+h('ias','xsuaa','t');
+v('dest','dms','one');
+h('d1','d2','one');h('d2','d3','one');h('d3','d4','one');
+</script>
+</body></html>
