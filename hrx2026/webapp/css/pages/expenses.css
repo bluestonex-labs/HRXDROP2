@@ -209,8 +209,59 @@
 	background: rgba(0, 0, 0, .06);
 }
 
-.hrxApp .hrxPhone .hrxMbExCard[data-open="yes"] .hrxMbIssueRow .sapMBtnIcon {
+.hrxApp .hrxPhone .hrxMbExCard[data-open="yes"] .hrxMbIssueRow .sapMBtnIcon,
+.hrxApp .hrxPhone .hrxMbExCard[data-open="yes"] .hrxMbItemToggle .sapMBtnIcon {
 	transform: rotate(180deg);
+}
+
+/* Phone: the chevron at the right end of an item card's header. The button's own box is
+   just the chevron (44px to tap), but its ::after is stretched over the whole header, so
+   a tap anywhere on the header opens or closes the card and the header shows a pressed
+   state. The header row is the positioned parent. */
+.hrxApp .hrxPhone .hrxMbExCard .hrxMbReqTop {
+	position: relative;
+	align-items: flex-start;
+}
+
+.hrxApp .hrxPhone .sapMBtn.hrxMbItemToggle,
+.hrxApp .hrxPhone .hrxMbItemToggle .sapMBtnInner {
+	position: static;
+}
+
+.hrxApp .hrxPhone .sapMBtn.hrxMbItemToggle {
+	flex-shrink: 0;
+	width: 32px;
+	height: auto;
+	margin-left: 4px;
+	padding: 0;
+}
+
+.hrxApp .hrxPhone .hrxMbItemToggle .sapMBtnInner {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	min-height: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--txt-2);
+}
+
+.hrxApp .hrxPhone .hrxMbItemToggle .sapMBtnInner::after {
+	content: "";
+	position: absolute;
+	top: -12px;
+	right: -16px;
+	bottom: -4px;
+	left: -16px;
+	border-radius: var(--radius-s);
+}
+
+.hrxApp .hrxPhone .hrxMbItemToggle .sapMBtnInner:active::after {
+	background: rgba(0, 0, 0, .05);
 }
 
 .hrxIcon-back { --hrx-proto-icon: url("../../img/icons/proto-back.svg"); }

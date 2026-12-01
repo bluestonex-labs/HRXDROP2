@@ -116,6 +116,8 @@
 											<customData><core:CustomData key="pill" value="{ex>statePill}" writeToDom="true"/></customData>
 										</Text>
 									</VBox>
+									<!-- The chevron says the card opens. Its pressed area covers the whole header (see expenses.css). -->
+									<Button icon="sap-icon://slim-arrow-down" tooltip="{i18n>exDetails}" press=".onToggleItem" type="Transparent" class="hrxIcon-chevd hrxMbItemToggle"/>
 								</HBox>
 
 								<!-- What to fix on this line -->
