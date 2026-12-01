@@ -363,6 +363,9 @@
 											<Button text="{ex>fixText}" visible="{= !!${ex>fix} &amp;&amp; !${exView>/readOnly} }" press=".onIssueFix" type="Transparent" class="hrxExGhost" />
 											<Button text="{ex>dismissText}" visible="{= !!${ex>dismissText} &amp;&amp; !${exView>/readOnly} }" press=".onIssueDismiss" type="Transparent" class="hrxExGhost" />
 										</HBox>
+										<!-- An issue without a fix button: the chevron opens the line to check the values -->
+										<Button icon="sap-icon://slim-arrow-down" tooltip="{i18n>exDetails}" press=".onToggleIssueItem" type="Transparent"
+											visible="{= !${ex>fix} &amp;&amp; !${exView>/readOnly} }" class="hrxIcon-chevd hrxExIconBtn" />
 									</HBox>
 								</VBox>
 
