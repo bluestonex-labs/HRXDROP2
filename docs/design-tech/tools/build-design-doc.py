@@ -570,7 +570,7 @@ def build():
         ["Roles", "XSUAA `expense-management` (xsappname): Employee; Approver (+Employee); Admin (+Employee). No role collections are "
                   "defined in the code; they are created and assigned in the BTP cockpit under the launchpad's identity trust"],
         ["Approval", "Who approves which level for which country comes from the Approval Workflow table, not from a role; a claim "
-                     "goes Draft → Submitted → FirstApproved → Approved, or Returned / Rejected"],
+                     "goes Draft → Submitted → Approved; UK claims have two levels (Submitted → FirstApproved → Approved); an approver can return a claim (Returned). Rejected is a legacy status"],
         ["Validation", "Drafts may be incomplete; submitting checks every required field and answers with a field-specific message; "
                        "policy limits and possible duplicates are warnings for the approver"],
         ["Receipts and AI", "Receipts are stored with the claim lines; reading a receipt uses SAP AI Core (`expense-management-aicore`) "
