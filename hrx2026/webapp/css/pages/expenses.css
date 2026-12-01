@@ -1205,20 +1205,30 @@
 }
 
 /* The pill's icon, drawn in the pill's own colour (the design's 15px line icon) */
-.hrxExpenses .hrxExReadyPill[data-state="fix"] {
+.hrxExpenses .hrxExReadyPill[data-state="fix"],
+.hrxExpenses .hrxExReadyPill[data-state="ok"] {
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
 }
 
-.hrxExpenses .hrxExReadyPill[data-state="fix"]::before {
+.hrxExpenses .hrxExReadyPill[data-state="fix"]::before,
+.hrxExpenses .hrxExReadyPill[data-state="ok"]::before {
 	content: "";
 	flex-shrink: 0;
 	width: 15px;
 	height: 15px;
 	background: currentColor;
+}
+
+.hrxExpenses .hrxExReadyPill[data-state="fix"]::before {
 	-webkit-mask: url("../../img/icons/expenses-warning.svg") center / 15px 15px no-repeat;
 	mask: url("../../img/icons/expenses-warning.svg") center / 15px 15px no-repeat;
+}
+
+.hrxExpenses .hrxExReadyPill[data-state="ok"]::before {
+	-webkit-mask: url("../../img/icons/expenses-ready.svg") center / 15px 15px no-repeat;
+	mask: url("../../img/icons/expenses-ready.svg") center / 15px 15px no-repeat;
 }
 
 .hrxExpenses .hrxExReadyPill[data-state="fix"] { background: var(--amber-soft); color: #92400E; }
