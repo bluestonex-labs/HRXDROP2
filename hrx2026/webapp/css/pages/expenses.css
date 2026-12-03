@@ -1885,7 +1885,11 @@
 /* A tab's hover, as the design's .tab:hover: ink text, no fill */
 .hrxExpenses .hrxExTab:not([data-on="yes"]):hover .sapMBtnInner {
 	background: none;
-	color: var(--ink) !important;
+	color: #33343a !important;
+}
+
+.hrxExpenses .hrxExTab:not([data-on="yes"]) .sapMBtnInner {
+	color: #33343a;
 }
 
 .hrxExpenses .hrxExTab[data-on="yes"]:hover .sapMBtnInner {
