@@ -648,7 +648,7 @@ sap.ui.define([
 				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
-				oItem.typeText = oType ? oType.description : this._text("exChooseType");
+				oItem.typeText = oType ? oType.description : this._text("exNewExpense");
 				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination].filter(Boolean).join(" · ");
 				oItem.grossText = ExpenseClaims.money(oItem.grossAmount, oClaim.currency);
 				oItem.netText = ExpenseClaims.money(oSplit.net, oClaim.currency);

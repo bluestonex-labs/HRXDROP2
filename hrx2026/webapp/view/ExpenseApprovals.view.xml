@@ -63,7 +63,7 @@
 					<Table items="{path: 'ea>/awaiting', templateShareable: false}" visible="{= ${ea>/awaiting}.length > 0 }" class="hrxExTable">
 						<columns>
 							<Column><Text text="{i18n>exColNumber}" /></Column>
-							<Column><Text text="{i18n>eaColEmployee}" /></Column>
+							<Column width="260px"><Text text="{i18n>eaColEmployee}" /></Column>
 							<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
 							<Column width="150px" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColSubmitted}" /></Column>
 							<Column><Text text="{i18n>eaColStage}" /></Column>
@@ -77,7 +77,7 @@
 								<cells>
 									<Text text="{ea>claimNumber}" class="hrxExStrong" />
 									<VBox renderType="Bare">
-										<Text text="{ea>employeeName}" />
+										<Text text="{ea>employeeName}" wrapping="false" />
 										<Text text="{ea>employeeNumber}" class="hrxExLineSub" visible="{= !!${ea>employeeNumber} }" />
 									</VBox>
 									<Text text="{ea>countryName}" />
@@ -246,7 +246,7 @@
 							itemPress=".onOpenJourney" class="hrxExTable">
 							<columns>
 								<Column><Text text="{i18n>exColNumber}" /></Column>
-								<Column><Text text="{i18n>eaColEmployee}" /></Column>
+								<Column width="260px"><Text text="{i18n>eaColEmployee}" /></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
 								<Column width="150px" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColSubmitted}" /></Column>
 								<Column><Text text="{i18n>exColStatus}" /></Column>
@@ -256,7 +256,7 @@
 								<ColumnListItem type="Active">
 									<cells>
 										<Text text="{ea>claimNumber}" class="hrxExStrong" />
-										<Text text="{ea>employeeName}" />
+										<Text text="{ea>employeeName}" wrapping="false" />
 										<Text text="{ea>countryName}" />
 										<Text text="{ea>submittedText}" wrapping="false" />
 										<ObjectStatus text="{ea>statusText}" state="{ea>statusState}" class="hrxExPill" />
