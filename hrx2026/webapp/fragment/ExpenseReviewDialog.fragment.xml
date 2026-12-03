@@ -4,7 +4,7 @@
 	     return it to the employee with a reason. -->
 	<Dialog
 		id="expenseReviewDialog"
-		title="{= ${i18n>eaReviewTitle} + ' ' + ${ea>/review/claimNumber} }"
+		title="{= ${ea>/review/claimNumber} ? ${i18n>eaReviewTitle} + ' ' + ${ea>/review/claimNumber} : ${i18n>eaReviewTitle} }"
 		contentWidth="960px"
 		resizable="false"
 		initialFocus="reviewClose"
@@ -12,6 +12,11 @@
 		class="hrxExpenses hrxExDialog">
 		<content>
 			<VBox renderType="Bare" class="hrxExDialogBody" busy="{eaView>/reviewBusy}" busyIndicatorDelay="0">
+				<VBox renderType="Bare" alignItems="Center" justifyContent="Center" visible="{eaView>/reviewBusy}">
+					<BusyIndicator size="2rem" />
+					<Text text="{i18n>eaReviewLoading}" />
+				</VBox>
+				<VBox renderType="Bare" visible="{= !${eaView>/reviewBusy} &amp;&amp; !!${ea>/review/ID} }">
 				<HBox renderType="Bare" class="hrxExReviewHead">
 					<VBox renderType="Bare" class="hrxExKv">
 						<Label text="{i18n>eaColEmployee}" />
@@ -101,6 +106,7 @@
 					visible="{= !${ea>/review/mine} &amp;&amp; !!${ea>/review/ID} }" class="hrxExDialogSection" />
 				<Label text="{i18n>eaComment}" labelFor="reviewComment" visible="{= !!${ea>/review/mine} }" class="hrxExDialogSection" />
 				<TextArea id="reviewComment" value="{eaView>/comment}" rows="3" width="100%" maxLength="500" placeholder="{i18n>eaCommentPlaceholder}" visible="{= !!${ea>/review/mine} }" />
+				</VBox>
 			</VBox>
 		</content>
 		<buttons>

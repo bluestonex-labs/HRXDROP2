@@ -72,6 +72,24 @@ sap.ui.define([], function () {
 	}
 
 	/**
+	 * @param {object[]} aRows expense or mileage rows
+	 * @param {string} sDateProperty the ISO date field used to sort
+	 * @returns {object[]} rows oldest first, with undated rows last and ties stable
+	 */
+	function sortRowsByDate(aRows, sDateProperty) {
+		return (aRows || []).map(function (oRow, iIndex) {
+			return { row: oRow, index: iIndex, date: oRow[sDateProperty] ? String(oRow[sDateProperty]).slice(0, 10) : "" };
+		}).sort(function (oA, oB) {
+			if (!oA.date && oB.date) { return 1; }
+			if (oA.date && !oB.date) { return -1; }
+			if (oA.date !== oB.date) { return oA.date.localeCompare(oB.date); }
+			return oA.index - oB.index;
+		}).map(function (oEntry) {
+			return oEntry.row;
+		});
+	}
+
+	/**
 	 * @param {number} fAmount an amount
 	 * @param {string} sCurrency GBP, INR, …
 	 * @returns {string} e.g. "£1,234.50"
@@ -361,7 +379,7 @@ sap.ui.define([], function () {
 
 		var fnLine = function (fReceiptAmount, fHomeAmount, sType, sNotes, fVatAmount) {
 			return {
-				expenseDate: oReading.expenseDate || todayIso(),
+				expenseDate: oReading.expenseDate || null,
 				expenseType_code: sType || null,
 				destination: oReading.vendor || "",
 				grossAmount: fHomeAmount === null || isNaN(fHomeAmount) ? null : round2(fHomeAmount),
@@ -414,6 +432,7 @@ sap.ui.define([], function () {
 		CURRENCY_OF_COUNTRY: CURRENCY_OF_COUNTRY,
 		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
+		sortRowsByDate: sortRowsByDate,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
 		todayIso: todayIso,

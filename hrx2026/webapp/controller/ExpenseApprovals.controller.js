@@ -274,6 +274,7 @@ sap.ui.define([
 			var oViewModel = this._viewModel();
 			oViewModel.setProperty("/comment", "");
 			oViewModel.setProperty("/reviewBusy", true);
+			this._model().setProperty("/review", null);
 
 			this._openDialog("_pReviewDialog", "bsx.hrx.hrx2026.fragment.ExpenseReviewDialog").then(function (oDialog) {
 				oDialog.open();
@@ -285,8 +286,13 @@ sap.ui.define([
 				oReview.deciderText = oRow.deciderText;
 				this._model().setProperty("/review", oReview);
 			}.bind(this)).catch(function (oError) {
+				this._model().setProperty("/review", null);
+				var oDialog = this.byId("expenseReviewDialog");
+				if (oDialog) {
+					oDialog.close();
+				}
 				MessageBox.error(oError.message);
-			}).finally(function () {
+			}.bind(this)).finally(function () {
 				oViewModel.setProperty("/reviewBusy", false);
 			});
 		},
@@ -308,7 +314,7 @@ sap.ui.define([
 				totalText: ExpenseClaims.money(oClaim.totalGross, oClaim.currency),
 				totalSub: this._text("exTotalSub", [ExpenseClaims.money(oClaim.totalNet, oClaim.currency), sTaxName, ExpenseClaims.money(oClaim.totalVAT, oClaim.currency)]),
 				flagsText: oClaim.policyFlags ? this._text("eaFlagsBanner", [oClaim.policyFlags]) : "",
-				items: oClaim.items.map(function (oItem) {
+				items: ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate").map(function (oItem) {
 					var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 					return Object.assign({}, oItem, {
 						dateText: displayDate(oItem.expenseDate),
@@ -319,7 +325,7 @@ sap.ui.define([
 						fxText: bForeign && oItem.originalAmount ? ExpenseClaims.money(oItem.originalAmount, oItem.originalCurrency) : ""
 					});
 				}.bind(this)),
-				mileageClaims: oClaim.mileageClaims.map(function (oMileage) {
+				mileageClaims: ExpenseClaims.sortRowsByDate(oClaim.mileageClaims, "tripDate").map(function (oMileage) {
 					return Object.assign({}, oMileage, {
 						dateText: displayDate(oMileage.tripDate),
 						milesText: String(Number(oMileage.milesCount) || 0),

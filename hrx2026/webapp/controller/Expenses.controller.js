@@ -619,6 +619,8 @@ sap.ui.define([
 			if (!oClaim) {
 				return;
 			}
+			oClaim.items = ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate");
+			oClaim.mileageClaims = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims, "tripDate");
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
 			var bShowErrors = this._viewModel().getProperty("/showErrors");
@@ -850,7 +852,7 @@ sap.ui.define([
 		onAddItem: function () {
 			var oClaim = this._model().getProperty("/claim");
 			this._queueWrite(function () {
-				return ExpenseService.addItem(oClaim.ID, { expenseDate: ExpenseClaims.todayIso(), vatType: "STD" });
+				return ExpenseService.addItem(oClaim.ID, { expenseDate: null, vatType: "STD" });
 			}).then(function (oItem) {
 				oItem.open = true;
 				oItem.dismissed = [];
@@ -1264,7 +1266,7 @@ sap.ui.define([
 			var oPolicy = this._mPolicies[oClaim.country] || {};
 			this._queueWrite(function () {
 				return ExpenseService.addMileage(oClaim.ID, {
-					tripDate: ExpenseClaims.todayIso(),
+					tripDate: null,
 					engineType: "Petrol",
 					ratePerMile: Number(oPolicy.mileageRate) || 0.25
 				});

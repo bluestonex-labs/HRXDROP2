@@ -30,6 +30,27 @@ sap.ui.define([
 
 	QUnit.module("ExpenseClaims: read receipt");
 
+	QUnit.module("ExpenseClaims: date order");
+
+	QUnit.test("rows sort by date ascending and undated rows stay last", function (assert) {
+		var aRows = [
+			{ ID: "late", expenseDate: "2026-12-03" },
+			{ ID: "empty", expenseDate: null },
+			{ ID: "early", expenseDate: "2026-12-01" },
+			{ ID: "same-day", expenseDate: "2026-12-01" }
+		];
+		var aSorted = ExpenseClaims.sortRowsByDate(aRows, "expenseDate");
+
+		assert.deepEqual(aSorted.map(function (oRow) { return oRow.ID; }), ["early", "same-day", "late", "empty"]);
+		assert.strictEqual(aRows[0].ID, "late", "the original array is unchanged");
+	});
+
+	QUnit.test("mileage rows sort by trip date with undated rows last", function (assert) {
+		var aRows = [{ ID: "later", tripDate: "2026-12-02" }, { ID: "new", tripDate: "" }, { ID: "earlier", tripDate: "2026-12-01" }];
+
+		assert.deepEqual(ExpenseClaims.sortRowsByDate(aRows, "tripDate").map(function (oRow) { return oRow.ID; }), ["earlier", "later", "new"]);
+	});
+
 	QUnit.test("a home-currency receipt becomes one line that carries the printed VAT", function (assert) {
 		var aLines = ExpenseClaims.linesFromReading({
 			expenseDate: "2026-12-01", vendor: "Cafe", grossAmount: 53.5, vatAmount: 8.92, matchedType: "FOOD",
