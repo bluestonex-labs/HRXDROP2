@@ -37,7 +37,7 @@ sap.ui.define([
 		oController._pWrites = Promise.resolve();
 		oController._bNewClaim = false;
 		oController._model = function () {
-			return { getProperty: function () { return { ID: "claim-1" }; } };
+			return { getProperty: function () { return { ID: "claim-1", HasActiveEntity: false }; } };
 		};
 		oController._viewModel = function () {
 			return { setProperty: function () {} };

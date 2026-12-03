@@ -585,9 +585,19 @@ sap.ui.define([
 					this._pWrites.then(function () {
 						return ExpenseService.discardDraft(oClaim.ID);
 					}).then(function () {
-						// Deleting the draft can also remove its active entity. A second DELETE
-						// races that cleanup and returns 404 for a claim reopened from the list.
-					}).then(function () {
+						// Drafts created for a new claim have no active entity to delete.
+						// Keep the active-claim DELETE for saved claims and older service rows
+						// that do not include HasActiveEntity.
+						if (this._bNewClaim || oClaim.HasActiveEntity === false) {
+							return null;
+					}
+						return ExpenseService.deleteClaim(oClaim.ID).catch(function (oError) {
+							if (oClaim.HasActiveEntity === undefined && oError.status === 404) {
+								return null;
+							}
+							throw oError;
+						});
+					}.bind(this)).then(function () {
 						MessageToast.show(this._text("exDeleted"));
 						this._backToList();
 					}.bind(this)).catch(this._showError.bind(this)).finally(function () {
