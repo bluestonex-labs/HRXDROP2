@@ -44,63 +44,24 @@
 					visible="{= !!${ea>/review/flagsText} }"
 					class="hrxExStrip" />
 
-				<Title text="{i18n>exItems}" level="H4" class="hrxExDialogSection" />
-				<Text text="{i18n>exNoItems}" visible="{= ${ea>/review/items}.length === 0 }" class="hrxExNoRows" />
-				<Table items="{path: 'ea>/review/items', templateShareable: false}" visible="{= ${ea>/review/items}.length > 0 }" class="hrxExTable">
-					<columns>
-						<Column width="12%"><Text text="{i18n>exDate}" /></Column>
-						<Column width="18%"><Text text="{i18n>exType}" /></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exReason}" /></Column>
-						<Column hAlign="End" width="12%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaNet}" /></Column>
-						<Column hAlign="End" width="11%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColTax}" /></Column>
-						<Column hAlign="End" width="12%"><Text text="{i18n>exColAmount}" /></Column>
-						<Column width="11%"><Text text="{i18n>exColReceipt}" /></Column>
-					</columns>
-					<items>
-						<ColumnListItem>
-							<cells>
-								<Text text="{ea>dateText}" />
-								<VBox renderType="Bare">
-									<Text text="{ea>typeText}" />
-									<Text text="{ea>destination}" class="hrxExLineSub" />
-								</VBox>
-								<Text text="{ea>reasonForTrip}" />
-								<Text text="{ea>netText}" />
-								<Text text="{ea>taxText}" />
-								<VBox renderType="Bare">
-									<Text text="{ea>grossText}" class="hrxExStrong" />
-									<Text text="{ea>fxText}" visible="{= !!${ea>fxText} }" class="hrxExLineSub" />
-								</VBox>
-								<HBox renderType="Bare">
-									<Link text="{i18n>eaViewReceipt}" press=".onOpenReviewReceipt" visible="{= !!${ea>receiptAttached} }" />
-									<Text text="{i18n>eaNoReceipt}" visible="{= !${ea>receiptAttached} }" class="hrxExLineSub" />
-								</HBox>
-							</cells>
-						</ColumnListItem>
-					</items>
-				</Table>
-
-				<Title text="{i18n>exMileage}" level="H4" class="hrxExDialogSection" visible="{= ${ea>/review/mileageClaims}.length > 0 }" />
-				<Table items="{path: 'ea>/review/mileageClaims', templateShareable: false}" visible="{= ${ea>/review/mileageClaims}.length > 0 }" class="hrxExTable">
-					<columns>
-						<Column width="14%"><Text text="{i18n>exTripDate}" /></Column>
-						<Column><Text text="{i18n>exDestination}" /></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exReason}" /></Column>
-						<Column hAlign="End" width="12%"><Text text="{i18n>exMiles}" /></Column>
-						<Column hAlign="End" width="12%"><Text text="{i18n>exColAmount}" /></Column>
-					</columns>
-					<items>
-						<ColumnListItem>
-							<cells>
-								<Text text="{ea>dateText}" />
-								<Text text="{ea>destination}" />
-								<Text text="{ea>reasonForTrip}" />
-								<Text text="{ea>milesText}" />
-								<Text text="{ea>amountText}" class="hrxExStrong" />
-							</cells>
-						</ColumnListItem>
-					</items>
-				</Table>
+				<Title text="{i18n>exTrips}" level="H4" class="hrxExDialogSection" />
+				<Text text="{i18n>exNoItems}" visible="{= ${ea>/review/items}.length === 0 &amp;&amp; ${ea>/review/mileageClaims}.length === 0 }" class="hrxExNoRows" />
+				<VBox items="{path: 'ea>/review/groups', templateShareable: false}" renderType="Bare">
+					<VBox renderType="Bare" class="hrxExDialogSection">
+						<Title text="{ea>title}" level="H5" />
+						<Text text="{ea>details}" visible="{= !!${ea>details} }" class="hrxExLineSub" />
+						<Title text="{i18n>exItems}" level="H5" visible="{= ${ea>items}.length > 0 }" />
+						<Table items="{path: 'ea>items', templateShareable: false}" visible="{= ${ea>items}.length > 0 }" class="hrxExTable">
+							<columns><Column width="12%"><Text text="{i18n>exDate}" /></Column><Column width="18%"><Text text="{i18n>exType}" /></Column><Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exDescription}" /></Column><Column hAlign="End" width="12%"><Text text="{i18n>eaNet}" /></Column><Column hAlign="End" width="11%"><Text text="{i18n>exColTax}" /></Column><Column hAlign="End" width="12%"><Text text="{i18n>exColAmount}" /></Column><Column width="11%"><Text text="{i18n>exColReceipt}" /></Column></columns>
+							<items><ColumnListItem><cells><Text text="{ea>dateText}" /><VBox renderType="Bare"><Text text="{ea>typeText}" /><Text text="{ea>destination}" class="hrxExLineSub" /></VBox><Text text="{ea>reasonForTrip}" /><Text text="{ea>netText}" /><Text text="{ea>taxText}" /><VBox renderType="Bare"><Text text="{ea>grossText}" class="hrxExStrong" /><Text text="{ea>fxText}" visible="{= !!${ea>fxText} }" class="hrxExLineSub" /></VBox><HBox renderType="Bare"><Link text="{i18n>eaViewReceipt}" press=".onOpenReviewReceipt" visible="{= !!${ea>receiptAttached} }" /><Text text="{i18n>eaNoReceipt}" visible="{= !${ea>receiptAttached} }" class="hrxExLineSub" /></HBox></cells></ColumnListItem></items>
+						</Table>
+						<Title text="{i18n>exMileage}" level="H5" visible="{= ${ea>mileageClaims}.length > 0 }" />
+						<Table items="{path: 'ea>mileageClaims', templateShareable: false}" visible="{= ${ea>mileageClaims}.length > 0 }" class="hrxExTable">
+							<columns><Column width="14%"><Text text="{i18n>exTripDate}" /></Column><Column><Text text="{i18n>exDestination}" /></Column><Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exReason}" /></Column><Column hAlign="End" width="12%"><Text text="{i18n>exMiles}" /></Column><Column hAlign="End" width="12%"><Text text="{i18n>exColAmount}" /></Column></columns>
+							<items><ColumnListItem><cells><Text text="{ea>dateText}" /><Text text="{ea>destination}" /><Text text="{ea>reasonForTrip}" /><Text text="{ea>milesText}" /><Text text="{ea>amountText}" class="hrxExStrong" /></cells></ColumnListItem></items>
+						</Table>
+					</VBox>
+				</VBox>
 
 				<MessageStrip text="{= ${i18n>eaNotYourStep}.replace('{0}', ${ea>/review/deciderText}) }" type="Information" showIcon="true"
 					visible="{= !${ea>/review/mine} &amp;&amp; !!${ea>/review/ID} }" class="hrxExDialogSection" />

@@ -469,6 +469,7 @@ sap.ui.define([
 			}).then(function (oDraft) {
 				oDraft.items = [];
 				oDraft.mileageClaims = [];
+				oDraft.trips = [];
 				this._showClaim(oDraft, false, true);
 				return oDraft;
 			}.bind(this)).finally(function () {
@@ -529,6 +530,7 @@ sap.ui.define([
 
 		_showClaim: function (oClaim, bReadOnly, bNew) {
 			var oViewModel = this._viewModel();
+			oClaim.trips = oClaim.trips || [];
 			this._bNewClaim = bNew;
 			this._mPendingChanges = {};
 			oClaim.items.forEach(function (oItem) {
@@ -621,6 +623,26 @@ sap.ui.define([
 			}
 			oClaim.items = ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate");
 			oClaim.mileageClaims = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims, "tripDate");
+			var mTrips = {};
+			oClaim.trips.forEach(function (oTrip) {
+				oTrip.title = oTrip.reason || this._text("exTripUntitled");
+				oTrip.dateText = [displayDate(oTrip.startDate), displayDate(oTrip.endDate)].filter(Boolean).join(" – ");
+				oTrip.reasonInvalid = !oTrip.reason;
+				oTrip.startInvalid = !oTrip.startDate;
+				oTrip.endInvalid = !oTrip.endDate;
+				mTrips[oTrip.ID] = oTrip;
+			}.bind(this));
+			oClaim.tripOptions = [{ ID: "", title: this._text("exTripUnassigned") }].concat(oClaim.trips);
+			oClaim.items.forEach(function (oItem) {
+				var oTrip = mTrips[oItem.trip_ID];
+				oItem.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
+				oItem.tripInvalid = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate || oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate;
+			}.bind(this));
+			oClaim.mileageClaims.forEach(function (oMileage) {
+				var oTrip = mTrips[oMileage.trip_ID];
+				oMileage.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
+				oMileage.tripInvalid = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate || oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate;
+			}.bind(this));
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
 			var bShowErrors = this._viewModel().getProperty("/showErrors");
@@ -660,8 +682,8 @@ sap.ui.define([
 				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
-				oItem.typeText = oType ? oType.description : this._text("exNewExpense");
-				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination].filter(Boolean).join(" · ");
+				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
+				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");
 				oItem.grossText = ExpenseClaims.money(oItem.grossAmount, oClaim.currency);
 				oItem.netText = ExpenseClaims.money(oSplit.net, oClaim.currency);
 				oItem.taxLineText = this._text("exTaxOf", [
@@ -793,6 +815,9 @@ sap.ui.define([
 					if (oChange.kind === "item") {
 						return ExpenseService.updateItem(oChange.id, oChange.fields);
 					}
+					if (oChange.kind === "trip") {
+						return ExpenseService.updateTrip(oChange.id, oChange.fields);
+					}
 					return ExpenseService.updateMileage(oChange.id, oChange.fields);
 				}).catch(this._showError.bind(this));
 			}.bind(this));
@@ -851,9 +876,11 @@ sap.ui.define([
 
 		onAddItem: function () {
 			var oClaim = this._model().getProperty("/claim");
-			this._queueWrite(function () {
-				return ExpenseService.addItem(oClaim.ID, { expenseDate: null, vatType: "STD" });
-			}).then(function (oItem) {
+			this._ensureTrip(oClaim).then(function (oTrip) {
+				return this._queueWrite(function () {
+					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID });
+				});
+			}.bind(this)).then(function (oItem) {
 				oItem.open = true;
 				oItem.dismissed = [];
 				oClaim.items.push(oItem);
@@ -866,6 +893,41 @@ sap.ui.define([
 					}
 				}.bind(this), 0);
 			}.bind(this)).catch(this._showError.bind(this));
+		},
+
+		_ensureTrip: function (oClaim) {
+			if (oClaim.trips.length) {
+				return Promise.resolve(oClaim.trips[0]);
+			}
+			return this._queueWrite(function () {
+				return ExpenseService.addTrip(oClaim.ID, { reason: "", startDate: null, endDate: null, rechargeable: false, projectCode: "", projectName: "" });
+			}).then(function (oTrip) {
+				oClaim.trips.push(oTrip);
+				this._decorate();
+				return oTrip;
+			}.bind(this));
+		},
+
+		onAddTrip: function () {
+			var oClaim = this._model().getProperty("/claim");
+			this._queueWrite(function () {
+				return ExpenseService.addTrip(oClaim.ID, { reason: "", startDate: null, endDate: null, rechargeable: false, projectCode: "", projectName: "" });
+			}).then(function (oTrip) {
+				oClaim.trips.push(oTrip);
+				this._decorate();
+			}.bind(this)).catch(this._showError.bind(this));
+		},
+
+		onTripFieldChange: function (oEvent) {
+			var oControl = oEvent.getSource();
+			var oTrip = oControl.getBindingContext("ex").getObject();
+			var sField = oControl.data("field");
+			var vValue = oControl.isA("sap.m.CheckBox") ? oControl.getSelected() : this._fieldValue(oControl);
+			oTrip[sField] = vValue;
+			var oChanges = {};
+			oChanges[sField] = vValue;
+			this._changed("trip", oTrip.ID, oChanges);
+			this._decorate();
 		},
 
 		/**
@@ -1043,6 +1105,20 @@ sap.ui.define([
 			var sFirst = this._oReadiness && this._oReadiness.firstToFix;
 			var oClaim = this._model().getProperty("/claim");
 			this._viewModel().setProperty("/showErrors", true);
+			if (sFirst && sFirst.indexOf("trip:") === 0) {
+				var sTripId = sFirst.slice(5);
+				var iTripIndex = oClaim.trips.findIndex(function (oTrip) { return oTrip.ID === sTripId; });
+				this._decorate();
+				setTimeout(function () {
+					var oDomRef = this.getView().getDomRef();
+					var sSelector = this.getView().getViewName().indexOf("MobileExpenses") >= 0
+						? ".hrxMbCard .hrxMbReqs > .hrxMbExCard" : ".hrxExTripRow";
+					var aTripRows = oDomRef && oDomRef.querySelectorAll(sSelector);
+					var oInvalidField = aTripRows && aTripRows[iTripIndex] && aTripRows[iTripIndex].querySelector("[aria-invalid='true']");
+					if (oInvalidField) { oInvalidField.focus(); }
+				}.bind(this), 0);
+				return;
+			}
 			var oItem = oClaim.items.find(function (oCandidate) {
 				return oCandidate.ID === sFirst;
 			});
@@ -1056,6 +1132,10 @@ sap.ui.define([
 				var aLines = oDomRef && oDomRef.querySelectorAll(".hrxExLineRow");
 				var oLine = aLines && aLines[iItemIndex];
 				var oInvalidField = oLine && oLine.querySelector("[aria-invalid='true']");
+				if (!oInvalidField && oDomRef) {
+					var aPhoneLines = oDomRef.querySelectorAll(".hrxMbReqTop");
+					oInvalidField = aPhoneLines[iItemIndex] && aPhoneLines[iItemIndex].querySelector("[aria-invalid='true']");
+				}
 				if (oInvalidField) {
 					oInvalidField.focus();
 				}
@@ -1187,7 +1267,7 @@ sap.ui.define([
 				fileForReading(oFile).then(function (oPrepared) {
 					return ExpenseService.readReceipt(oPrepared.base64, oPrepared.mimeType, oClaim.country);
 				}).then(function (oReading) {
-					// An itemised receipt becomes one line per printed line
+					// The receipt service currently returns one claim line by default.
 					var aLines = ExpenseClaims.linesFromReading(oReading, oClaim.currency, bScreenshot);
 					return this._queueWrite(function () {
 						return this._createReadLines(oClaim, aLines, oFile);
@@ -1224,8 +1304,10 @@ sap.ui.define([
 		_createReadLines: function (oClaim, aLines, oFile) {
 			var aItems = [];
 			var pCreated = Promise.resolve();
+			return this._ensureTrip(oClaim).then(function (oTrip) {
 			aLines.forEach(function (oLine) {
 				var oItem = Object.assign({}, oLine);
+				oItem.trip_ID = oTrip.ID;
 				delete oItem.scanConfidence;
 				delete oItem.detectedType;
 				pCreated = pCreated.then(function () {
@@ -1257,6 +1339,7 @@ sap.ui.define([
 				});
 				return aItems;
 			});
+		}.bind(this));
 		},
 
 		/* ═════════════ Mileage ═════════════ */
@@ -1264,13 +1347,16 @@ sap.ui.define([
 		onAddMileage: function () {
 			var oClaim = this._model().getProperty("/claim");
 			var oPolicy = this._mPolicies[oClaim.country] || {};
-			this._queueWrite(function () {
-				return ExpenseService.addMileage(oClaim.ID, {
+			this._ensureTrip(oClaim).then(function (oTrip) {
+				return this._queueWrite(function () {
+					return ExpenseService.addMileage(oClaim.ID, {
 					tripDate: null,
+					trip_ID: oTrip.ID,
 					engineType: "Petrol",
 					ratePerMile: Number(oPolicy.mileageRate) || 0.25
+					});
 				});
-			}).then(function (oMileage) {
+			}.bind(this)).then(function (oMileage) {
 				oClaim.mileageClaims.push(oMileage);
 				this._decorate();
 			}.bind(this)).catch(this._showError.bind(this));

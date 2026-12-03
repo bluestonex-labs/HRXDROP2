@@ -142,12 +142,11 @@ sap.ui.define([], function () {
 		return { net: round2(fNet), tax: round2(fTax), total: round2(fTotal) };
 	}
 
-	/** @returns {string[]} the fields an item still needs (date, type, reason, gross) */
+	/** @returns {string[]} the fields an item still needs (date, type, gross) */
 	function missingItemFields(oItem) {
 		var aMissing = [];
 		if (isBlank(oItem.expenseDate)) { aMissing.push("date"); }
 		if (isBlank(oItem.expenseType_code)) { aMissing.push("type"); }
-		if (isBlank(oItem.reasonForTrip)) { aMissing.push("reason"); }
 		if (!(Number(oItem.grossAmount) > 0)) { aMissing.push("gross"); }
 		return aMissing;
 	}
@@ -321,6 +320,15 @@ sap.ui.define([], function () {
 		var sFirst = null;
 		var aItems = oClaim.items || [];
 		var aMileage = oClaim.mileageClaims || [];
+		var aTrips = oClaim.trips || [];
+		var mTrips = {};
+		aTrips.forEach(function (oTrip) {
+			mTrips[oTrip.ID] = oTrip;
+			if (isBlank(oTrip.reason) || isBlank(oTrip.startDate) || isBlank(oTrip.endDate) || oTrip.startDate > oTrip.endDate) {
+				iToFix++;
+				sFirst = sFirst || "trip:" + oTrip.ID;
+			}
+		});
 
 		if (isBlank(oClaim.claimPeriod)) {
 			iToFix++;
@@ -332,7 +340,10 @@ sap.ui.define([], function () {
 				return;
 			}
 			var oChecks = itemChecks(oItem, oContext);
-			if (missingItemFields(oItem).length || oChecks.you.length) {
+			var oTrip = mTrips[oItem.trip_ID];
+			var bTripMismatch = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate ||
+				(oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate);
+			if (missingItemFields(oItem).length || oChecks.you.length || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oItem.ID;
 			}
@@ -341,7 +352,10 @@ sap.ui.define([], function () {
 			}
 		});
 		aMileage.forEach(function (oMileage) {
-			if (missingMileageFields(oMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso())) {
+			var oTrip = mTrips[oMileage.trip_ID];
+			var bTripMismatch = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate ||
+				(oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate);
+			if (missingMileageFields(oMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso()) || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oMileage.ID;
 			}
@@ -381,6 +395,7 @@ sap.ui.define([], function () {
 			return {
 				expenseDate: oReading.expenseDate || null,
 				expenseType_code: sType || null,
+				merchant: oReading.vendor || "",
 				destination: oReading.vendor || "",
 				grossAmount: fHomeAmount === null || isNaN(fHomeAmount) ? null : round2(fHomeAmount),
 				vatType: oReading.vatType || (bForeign ? "ZR" : "STD"),

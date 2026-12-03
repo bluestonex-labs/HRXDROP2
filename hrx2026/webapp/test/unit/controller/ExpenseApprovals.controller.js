@@ -59,4 +59,26 @@ sap.ui.define([
 			}, 0);
 		}, 0);
 	});
+
+	QUnit.test("groups approval lines and mileage under their trip and keeps legacy rows", function (assert) {
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._taxRateFor = function () { return function () { return 0; }; };
+		oController._text = function (sKey) { return sKey; };
+		oController._mTypes = { FOOD: { description: "Meals" } };
+		var oReview = oController._reviewModel({
+			ID: "claim-1", country: "UK", currency: "GBP", claimPeriod: "2026-12-03", totalGross: 12, totalNet: 12, totalVAT: 0,
+			trips: [{ ID: "trip-1", reason: "Client visit", startDate: "2026-12-03", endDate: "2026-12-03", rechargeable: true, projectCode: "P01", projectName: "Project" }],
+			items: [
+				{ ID: "item-1", trip_ID: "trip-1", expenseDate: "2026-12-03", expenseType_code: "FOOD", merchant: "Cafe North", grossAmount: 12, netAmount: 12, vatAmount: 0 },
+				{ ID: "legacy", expenseDate: "2026-12-03", expenseType_code: "FOOD", grossAmount: 0, netAmount: 0, vatAmount: 0 }
+			],
+			mileageClaims: [{ ID: "mile-1", trip_ID: "trip-1", tripDate: "2026-12-03", milesCount: 2, totalAmount: 1 }]
+		});
+
+		assert.strictEqual(oReview.groups.length, 2, "trip and legacy unassigned groups are present");
+		assert.strictEqual(oReview.groups[0].title, "Client visit", "trip reason labels the group");
+		assert.strictEqual(oReview.groups[0].items[0].typeText, "Cafe North", "merchant is the line title");
+		assert.strictEqual(oReview.groups[0].mileageClaims[0].ID, "mile-1", "mileage is grouped with its trip");
+		assert.strictEqual(oReview.groups[1].items[0].ID, "legacy", "legacy tripless approvals remain visible");
+	});
 });

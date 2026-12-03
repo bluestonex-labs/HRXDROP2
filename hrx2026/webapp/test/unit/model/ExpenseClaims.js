@@ -30,6 +30,30 @@ sap.ui.define([
 
 	QUnit.module("ExpenseClaims: read receipt");
 
+	QUnit.test("receipt merchant is stored and can be used as the line title", function (assert) {
+		var aLines = ExpenseClaims.linesFromReading({
+			vendor: "Cafe North", expenseDate: "2026-12-03", grossAmount: 12.5, matchedType: "FOOD", lineItems: []
+		}, "GBP", false);
+
+		assert.strictEqual(aLines[0].merchant, "Cafe North", "merchant name is retained on the item");
+	});
+
+	QUnit.test("line description is optional unless a policy warning asks for it", function (assert) {
+		var oItem = { ID: "missing-description", expenseDate: "2026-12-03", expenseType_code: "FOOD", grossAmount: 45 };
+		assert.deepEqual(ExpenseClaims.missingItemFields(oItem), [], "description is not a required line field");
+		var oContext = { items: [oItem], policy: { mealDailyLimit: 40 }, types: { FOOD: { description: "Meals" } }, currency: "GBP", bundle: BUNDLE };
+		var oLimitCheck = ExpenseClaims.itemChecks(oItem, oContext).checks[0];
+		assert.strictEqual(oLimitCheck.fix, "reason", "an over-limit warning still asks for a description");
+	});
+
+	QUnit.test("trip headers with missing required fields count as not ready", function (assert) {
+		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12-03", items: [], mileageClaims: [], trips: [{ ID: "trip-1" }] }, {
+			items: [], policy: {}, types: {}, currency: "GBP", bundle: BUNDLE
+		});
+		assert.strictEqual(oReady.toFix, 1, "one incomplete trip is counted");
+		assert.strictEqual(oReady.firstToFix, "trip:trip-1", "the first required trip field is focused");
+	});
+
 	QUnit.module("ExpenseClaims: date order");
 
 	QUnit.test("rows sort by date ascending and undated rows stay last", function (assert) {

@@ -257,6 +257,27 @@
 					<!-- Expense items -->
 					<VBox renderType="Bare" class="hrxExCard">
 						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
+							<Title text="{i18n>exTrips}" level="H3" class="hrxExCardTitle" />
+							<Button text="{i18n>exAddTrip}" icon="sap-icon://add" press=".onAddTrip" visible="{= !${exView>/readOnly} }" class="hrxExGhost" />
+						</HBox>
+						<VBox items="{path: 'ex>/claim/trips', templateShareable: false}" renderType="Bare">
+							<VBox class="hrxExTripRow" renderType="Bare">
+								<HBox renderType="Bare" wrap="Wrap" class="hrxExFields">
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripReason}" required="true"/><Input value="{ex>reason}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reason} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="reason"/></customData></Input></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripStart}" required="true"/><DatePicker value="{ex>startDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>startDate} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="startDate"/></customData></DatePicker></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripEnd}" required="true"/><DatePicker value="{ex>endDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>endDate} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="endDate"/></customData></DatePicker></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripRechargeable}"/><CheckBox text="{i18n>exTripRechargeable}" selected="{ex>rechargeable}" enabled="{= !${exView>/readOnly} }" select=".onTripFieldChange"><customData><core:CustomData key="field" value="rechargeable"/></customData></CheckBox></VBox>
+									<VBox class="hrxExF" renderType="Bare" visible="{ex>rechargeable}"><Label text="{i18n>exTripProjectCode}"/><Input value="{ex>projectCode}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectCode"/></customData></Input></VBox>
+									<VBox class="hrxExF" renderType="Bare" visible="{ex>rechargeable}"><Label text="{i18n>exTripProjectName}"/><Input value="{ex>projectName}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectName"/></customData></Input></VBox>
+								</HBox>
+							</VBox>
+						</VBox>
+						<Text text="{i18n>exNoTrips}" visible="{= ${ex>/claim/trips}.length === 0 }" class="hrxExNoRows" />
+					</VBox>
+
+					<!-- Expense items -->
+					<VBox renderType="Bare" class="hrxExCard">
+						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
 							<VBox renderType="Bare">
 								<Title text="{i18n>exItems}" level="H3" class="hrxExCardTitle" />
 								<Text text="{ex>/claim/itemsHint}" class="hrxExCardHint" />
@@ -295,7 +316,8 @@
 						<VBox renderType="Bare" visible="{= ${exView>/itemMode} !== 'grid' }">
 						<HBox renderType="Bare" class="hrxExLineHead" visible="{= ${ex>/claim/items}.length > 0 }">
 							<Text text="{i18n>exColItem}" />
-							<Label text="{i18n>exColReason}" required="true" />
+							<Label text="{i18n>exDescription}" />
+							<Text text="{i18n>exTrips}" />
 							<Text text="{i18n>exColAmount}" textAlign="End" />
 							<Text text="{i18n>exColReceipt}" />
 							<Text text="{i18n>exColState}" />
@@ -309,7 +331,7 @@
 									<core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true" />
 								</customData>
 								<!-- Names the reason box for screen readers: the row is a fixed grid, so the label is hidden -->
-								<core:InvisibleText id="exItemReasonLabel" text="{i18n>exReason}" />
+								<core:InvisibleText id="exItemReasonLabel" text="{i18n>exDescription}" />
 
 								<!-- A receipt still being read -->
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxExReading">
@@ -328,13 +350,17 @@
 										id="exItemReason"
 										value="{ex>reasonForTrip}"
 										ariaLabelledBy="exItemReasonLabel"
-										placeholder="{i18n>exReasonPlaceholder}"
+										placeholder="{i18n>exDescriptionPlaceholder}"
 										visible="{= !${exView>/readOnly} }"
 										editable="{= !${exView>/readOnly} }"
-										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }"
+										valueState="None"
 										liveChange=".onItemFieldChange">
 										<customData><core:CustomData key="field" value="reasonForTrip" /></customData>
 									</Input>
+									<Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onItemFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}">
+										<core:Item key="{ex>ID}" text="{ex>title}" />
+										<customData><core:CustomData key="field" value="trip_ID" /></customData>
+									</Select>
 									<VBox renderType="Bare" class="hrxExAmount">
 										<Text text="{ex>grossText}" class="hrxExStrong" />
 										<Text text="{ex>amountSubText}" class="hrxExAmountSub" />
@@ -394,6 +420,7 @@
 												<customData><core:CustomData key="field" value="destination" /></customData>
 											</Input>
 										</VBox>
+									<VBox renderType="Bare" class="hrxExF"><Label text="{i18n>exMerchant}"/><Input value="{ex>merchant}" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange"><customData><core:CustomData key="field" value="merchant" /></customData></Input></VBox>
 										<VBox renderType="Bare" class="hrxExF">
 											<Label text="{i18n>exPaidIn}" labelFor="exItemPaidIn" />
 											<Select id="exItemPaidIn" selectedKey="{ex>paidCurrency}" editable="{= !${exView>/readOnly} }" width="100%"
@@ -443,10 +470,12 @@
 							noDataText="{i18n>exNoItems}"
 							class="hrxExTable hrxExGrid">
 							<columns>
-								<Column width="12%"><Label id="exGridDateLabel" text="{i18n>exDate}" required="true" /></Column>
+										<Column width="12%"><Label id="exGridDateLabel" text="{i18n>exDate}" required="true" /></Column>
 								<Column width="15%"><Label id="exGridTypeLabel" text="{i18n>exType}" required="true" /></Column>
 								<Column width="10%"><Text id="exGridDestinationLabel" text="{i18n>exDestination}" /></Column>
-								<Column width="13%"><Label id="exGridReasonLabel" text="{i18n>exColReason}" required="true" /></Column>
+											<Column width="9%"><Text id="exGridMerchantLabel" text="{i18n>exMerchant}" /></Column>
+											<Column width="12%"><Label id="exGridReasonLabel" text="{i18n>exDescription}" /></Column>
+											<Column width="10%"><Text text="{i18n>exTrips}" /></Column>
 								<Column width="10%"><Text id="exGridTaxTypeLabel" text="{i18n>exTaxType}" /></Column>
 								<Column width="8%"><Text id="exGridCurrencyLabel" text="{i18n>exColCurrency}" /></Column>
 								<Column width="8%" hAlign="End"><Label id="exGridGrossLabel" text="{i18n>exColGross}" required="true" /></Column>
@@ -457,7 +486,7 @@
 							<items>
 								<ColumnListItem>
 									<cells>
-										<DatePicker ariaLabelledBy="exGridDateLabel" value="{ex>expenseDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
+											<DatePicker ariaLabelledBy="exGridDateLabel" value="{ex>expenseDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>expenseDate} ? 'Error' : 'None' }" change=".onItemFieldChange">
 											<customData><core:CustomData key="field" value="expenseDate" /></customData>
 										</DatePicker>
@@ -473,10 +502,12 @@
 										<Input ariaLabelledBy="exGridDestinationLabel" value="{ex>destination}" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" liveChange=".onItemFieldChange">
 											<customData><core:CustomData key="field" value="destination" /></customData>
 										</Input>
+											<Input ariaLabelledBy="exGridMerchantLabel" value="{ex>merchant}" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" liveChange=".onItemFieldChange"><customData><core:CustomData key="field" value="merchant" /></customData></Input>
 										<Input ariaLabelledBy="exGridReasonLabel" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }"
-											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+												valueState="None" liveChange=".onItemFieldChange">
 											<customData><core:CustomData key="field" value="reasonForTrip" /></customData>
 										</Input>
+											<Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onItemFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
 										<Select ariaLabelledBy="exGridTaxTypeLabel" selectedKey="{ex>vatType}" editable="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" width="100%"
 											items="{path: 'ex>/claim/taxTypes', templateShareable: false}" change=".onItemFieldChange">
 											<core:Item key="{ex>code}" text="{ex>text}" />
@@ -524,7 +555,8 @@
 							<columns>
 								<Column width="14%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
 								<Column width="14.5%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
-								<Column width="30%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
+										<Column width="20%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
+										<Column width="10%"><Text text="{i18n>exTrips}" /></Column>
 								<Column width="11%" minScreenWidth="Tablet" demandPopin="true"><Text id="exMileEngineLabel" text="{i18n>exColEngineType}" /></Column>
 								<Column width="8.5%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
 								<Column width="8.5%" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColRatePerMile}" /></Column>
@@ -546,6 +578,7 @@
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="reasonForTrip" /></customData>
 										</Input>
+										<Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
 										<Select ariaLabelledBy="exMileEngineLabel" selectedKey="{ex>engineType}" editable="{= !${exView>/readOnly} }" width="100%" change=".onMileageFieldChange">
 											<core:Item key="Petrol" text="{i18n>exEnginePetrol}" />
 											<core:Item key="Diesel" text="{i18n>exEngineDiesel}" />
