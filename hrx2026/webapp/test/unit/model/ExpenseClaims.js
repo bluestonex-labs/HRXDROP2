@@ -1,0 +1,74 @@
+/*global QUnit*/
+
+sap.ui.define([
+	"bsx/hrx/hrx2026/model/ExpenseClaims"
+], function (ExpenseClaims) {
+	"use strict";
+
+	var BUNDLE = {
+		getText: function (sKey) {
+			return sKey;
+		}
+	};
+
+	function mealItem(sId, sDate, fGross) {
+		return { ID: sId, expenseType_code: "FOOD", expenseDate: sDate, grossAmount: fGross, reasonForTrip: "Team lunch" };
+	}
+
+	function limitRows(oItem, aItems) {
+		var oContext = {
+			items: aItems,
+			policy: { mealDailyLimit: 40 },
+			types: { FOOD: { description: "Meals" } },
+			currency: "GBP",
+			bundle: BUNDLE
+		};
+		return ExpenseClaims.itemChecks(oItem, oContext).checks.filter(function (oCheck) {
+			return oCheck.label === "exCheckOverMealLimit" || oCheck.label === "exCheckWithinMealLimit";
+		});
+	}
+
+	QUnit.module("ExpenseClaims: read receipt");
+
+	QUnit.test("a home-currency receipt becomes one line that carries the printed VAT", function (assert) {
+		var aLines = ExpenseClaims.linesFromReading({
+			expenseDate: "2026-12-01", vendor: "Cafe", grossAmount: 53.5, vatAmount: 8.92, matchedType: "FOOD",
+			confidence: 0.91, lineItems: []
+		}, "GBP", false);
+
+		assert.strictEqual(aLines.length, 1, "one line");
+		assert.strictEqual(aLines[0].grossAmount, 53.5, "the receipt total");
+		assert.strictEqual(aLines[0].vatAmount, 8.92, "the printed VAT is sent to the service");
+	});
+
+	QUnit.test("a foreign receipt, or a receipt without a VAT figure, sends no VAT", function (assert) {
+		var aForeign = ExpenseClaims.linesFromReading({
+			expenseDate: "2026-12-01", vendor: "Cafe", isForeign: true, currency: "EUR", fxRate: 0.85,
+			grossAmount: 20, homeAmount: 17, vatAmount: 3, matchedType: "FOOD", lineItems: []
+		}, "GBP", false);
+		var aNoVat = ExpenseClaims.linesFromReading({
+			expenseDate: "2026-12-01", vendor: "Cafe", grossAmount: 12, vatAmount: null, matchedType: "FOOD", lineItems: []
+		}, "GBP", false);
+
+		assert.strictEqual(aForeign[0].vatAmount, null, "foreign receipt");
+		assert.strictEqual(aNoVat[0].vatAmount, null, "no figure read");
+	});
+
+	QUnit.module("ExpenseClaims: daily limit");
+
+	QUnit.test("an overspent day is flagged on its first line only", function (assert) {
+		var aItems = [mealItem("a", "2026-12-01", 20), mealItem("b", "2026-12-01", 20), mealItem("c", "2026-12-01", 13.5)];
+
+		assert.deepEqual(limitRows(aItems[0], aItems).map(function (oRow) { return oRow.label; }), ["exCheckOverMealLimit"], "first line");
+		assert.strictEqual(limitRows(aItems[1], aItems).length, 0, "second line: no row");
+		assert.strictEqual(limitRows(aItems[2], aItems).length, 0, "third line: no row");
+	});
+
+	QUnit.test("a day within the limit shows the neutral row on every line", function (assert) {
+		var aItems = [mealItem("a", "2026-12-01", 10), mealItem("b", "2026-12-01", 10), mealItem("c", "2026-12-02", 45)];
+
+		assert.deepEqual(limitRows(aItems[0], aItems).map(function (oRow) { return oRow.label; }), ["exCheckWithinMealLimit"], "line of a day within the limit");
+		assert.deepEqual(limitRows(aItems[1], aItems).map(function (oRow) { return oRow.label; }), ["exCheckWithinMealLimit"], "second line of that day");
+		assert.deepEqual(limitRows(aItems[2], aItems).map(function (oRow) { return oRow.label; }), ["exCheckOverMealLimit"], "another day, over the limit on its own first line");
+	});
+});
