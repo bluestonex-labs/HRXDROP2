@@ -7,7 +7,10 @@
     <title>HRX</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- League Spartan comes from the design's own files (css/style.css, fonts/) -->
+    <!-- League Spartan comes from the design's own files (css/style.css, fonts/); preloaded so
+         the headings do not wait for the stylesheet to be read before the font is fetched -->
+    <link rel="preload" href="fonts/league-spartan-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/league-spartan-800.woff2" as="font" type="font/woff2" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap"
         rel="stylesheet">

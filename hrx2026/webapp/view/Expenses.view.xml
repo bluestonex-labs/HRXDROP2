@@ -153,7 +153,7 @@
 										<VBox renderType="Bare" class="hrxExBarRow">
 											<HBox renderType="Bare" class="hrxExBarLabel">
 												<Text text="{ex>type}" />
-												<Text text="{ex>amountText}" class="hrxExStrong" />
+												<Text text="{ex>amountText}" textAlign="End" class="hrxExStrong" />
 											</HBox>
 											<core:HTML content="{= '&lt;div class=&quot;hrxExBarTrack&quot;&gt;&lt;div class=&quot;hrxExBarFill&quot; style=&quot;width:' + ${ex>percent} + '%&quot;&gt;&lt;/div&gt;&lt;/div&gt;' }" />
 										</VBox>
@@ -301,7 +301,7 @@
 							<Text text="{i18n>exColState}" />
 							<Text text="" />
 						</HBox>
-						<Text text="{i18n>exNoItems}" visible="{= ${ex>/claim/items}.length === 0 }" class="hrxExNoRows" />
+						<Text text="{i18n>exNoItems}" visible="{= ${ex>/claim/items}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 
 						<VBox items="{path: 'ex>/claim/items', templateShareable: false}" renderType="Bare">
 							<VBox renderType="Bare" class="hrxExLine">
@@ -443,13 +443,13 @@
 							noDataText="{i18n>exNoItems}"
 							class="hrxExTable hrxExGrid">
 							<columns>
-								<Column width="12%"><Text id="exGridDateLabel" text="{i18n>exDate}" /></Column>
-								<Column width="15%"><Text id="exGridTypeLabel" text="{i18n>exType}" /></Column>
+								<Column width="12%"><Label id="exGridDateLabel" text="{i18n>exDate}" required="true" /></Column>
+								<Column width="15%"><Label id="exGridTypeLabel" text="{i18n>exType}" required="true" /></Column>
 								<Column width="10%"><Text id="exGridDestinationLabel" text="{i18n>exDestination}" /></Column>
-								<Column width="13%"><Text id="exGridReasonLabel" text="{i18n>exColReason}" /></Column>
+								<Column width="13%"><Label id="exGridReasonLabel" text="{i18n>exColReason}" required="true" /></Column>
 								<Column width="10%"><Text id="exGridTaxTypeLabel" text="{i18n>exTaxType}" /></Column>
 								<Column width="8%"><Text id="exGridCurrencyLabel" text="{i18n>exColCurrency}" /></Column>
-								<Column width="8%" hAlign="End"><Text id="exGridGrossLabel" text="{i18n>exColGross}" /></Column>
+								<Column width="8%" hAlign="End"><Label id="exGridGrossLabel" text="{i18n>exColGross}" required="true" /></Column>
 								<Column width="8%" hAlign="End"><Text text="{i18n>exColNetVat}" /></Column>
 								<Column width="9%"><Text text="{i18n>exColChecks}" /></Column>
 								<Column width="7%" />
@@ -559,7 +559,7 @@
 										</Input>
 										<Text text="{ex>rateText}" />
 										<Text text="{ex>amountText}" />
-										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash" />
+										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 									</cells>
 								</ColumnListItem>
 							</items>

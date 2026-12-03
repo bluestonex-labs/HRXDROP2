@@ -184,14 +184,19 @@ sap.ui.define([], function () {
 		};
 		var oLimit = mLimits[oItem.expenseType_code];
 		if (oLimit && Number(oLimit.limit) > 0) {
-			var fDayTotal = round2((oContext.items || []).filter(function (oOther) {
+			var aSameDay = (oContext.items || []).filter(function (oOther) {
 				return oOther.expenseType_code === oItem.expenseType_code && oOther.expenseDate === oItem.expenseDate;
-			}).reduce(function (fSum, oOther) {
+			});
+			var fDayTotal = round2(aSameDay.reduce(function (fSum, oOther) {
 				return fSum + (Number(oOther.grossAmount) || 0);
 			}, 0));
 			var sDayTotal = money(fDayTotal, oContext.currency);
 			var sDayLimit = money(oLimit.limit, oContext.currency);
-			if (fDayTotal > Number(oLimit.limit)) {
+			var bOverLimit = fDayTotal > Number(oLimit.limit);
+			// The limit is for the whole day, so only the first line of that type and day
+			// carries the flag. The other lines of that day get no row.
+			var bFirstOfDay = aSameDay.length === 0 || aSameDay[0].ID === oItem.ID;
+			if (bOverLimit && bFirstOfDay) {
 				aChecks.push({
 					status: "flag",
 					need: bHasReason ? "fyi" : "you",
@@ -200,7 +205,7 @@ sap.ui.define([], function () {
 					fix: bHasReason ? null : "reason",
 					fixText: oBundle.getText("exCheckAddReason")
 				});
-			} else {
+			} else if (!bOverLimit) {
 				aChecks.push({
 					status: "ok",
 					label: oBundle.getText(oLimit.withinKey),
@@ -327,11 +332,12 @@ sap.ui.define([], function () {
 	}
 
 	/**
-	 * The expense lines a read receipt becomes, as the old My Expenses app made them
-	 * (its model/scanLines.js):
-	 *  - an itemised receipt (several printed lines that add up to no more than what
-	 *    was charged) becomes one line per printed line, each with its own type;
-	 *  - anything else becomes one line at the receipt total.
+	 * The expense lines a read receipt becomes:
+	 *  - normally one line at the receipt total, with the receipt's own type, confidence
+	 *    and (on a home-currency receipt) the VAT printed on it;
+	 *  - when the service is set to itemise receipts and sends several printed lines that
+	 *    add up to no more than what was charged, one line per printed line, each with
+	 *    its own type (the service sends no printed lines by default).
 	 * The AI reads printed lines in the receipt's own currency; abroad they are
 	 * converted at the receipt's rate, so each line's amount and its original amount
 	 * agree (the service checks that when the claim is saved).
@@ -348,13 +354,19 @@ sap.ui.define([], function () {
 		var aPrinted = Array.isArray(oReading.lineItems) ? oReading.lineItems : [];
 		var bItemised = !bScreenshot && aPrinted.length > 1 && !oReading.lineItemsExceedTotal;
 
-		var fnLine = function (fReceiptAmount, fHomeAmount, sType, sNotes) {
+		// The VAT printed on a home-currency receipt, or null (foreign receipt, nothing read).
+		// The service keeps it when it matches its own calculation and works it out again otherwise.
+		var fPrintedVat = bForeign || oReading.vatAmount === null || oReading.vatAmount === undefined
+			? null : Number(oReading.vatAmount);
+
+		var fnLine = function (fReceiptAmount, fHomeAmount, sType, sNotes, fVatAmount) {
 			return {
 				expenseDate: oReading.expenseDate || todayIso(),
 				expenseType_code: sType || null,
 				destination: oReading.vendor || "",
 				grossAmount: fHomeAmount === null || isNaN(fHomeAmount) ? null : round2(fHomeAmount),
 				vatType: oReading.vatType || (bForeign ? "ZR" : "STD"),
+				vatAmount: fVatAmount === undefined || isNaN(fVatAmount) ? null : fVatAmount,
 				originalAmount: bForeign ? fReceiptAmount : null,
 				originalCurrency: bForeign ? oReading.currency : null,
 				fxRate: bForeign ? fRate : null,
@@ -368,7 +380,7 @@ sap.ui.define([], function () {
 		if (!bItemised) {
 			var fHome = Number(bForeign ? oReading.homeAmount : oReading.grossAmount);
 			var sNotes = bScreenshot ? [SCREENSHOT_NOTE, oReading.notes].filter(Boolean).join(" · ") : oReading.notes;
-			return [fnLine(bForeign ? Number(oReading.grossAmount) : null, fHome, oReading.matchedType, sNotes)];
+			return [fnLine(bForeign ? Number(oReading.grossAmount) : null, fHome, oReading.matchedType, sNotes, fPrintedVat)];
 		}
 		return aPrinted.map(function (oPrinted) {
 			var fAmount = Number(oPrinted.amount);

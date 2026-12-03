@@ -102,8 +102,12 @@
 	color: var(--ink);
 }
 
-.hrxExpenses .hrxExGhost.sapMBtn .sapMBtnInner:hover {
-	background: var(--frost);
+/* Hover, as the design's .btn.ghost:hover: the fill stays white, the border and the text
+   turn ice (never the theme's grey fill and SAP blue text) */
+.hrxExpenses .hrxExGhost.sapMBtn:hover .sapMBtnInner {
+	background: var(--surface);
+	border-color: var(--ice);
+	color: var(--ice-deep) !important; /* the theme's hover rule out-weighs any selector */
 }
 
 .hrxExpenses .hrxExPrimary .sapMBtnInner {
@@ -112,55 +116,50 @@
 
 /* The prototype's own icons on buttons. img/icons/proto-*.svg are copied from the
    prototype by tools/extract-proto-icons.js. A button with a hrxIcon-<name> class keeps its
-   UI5 icon (for screen readers and layout) but hides the icon-font glyph and draws the
-   prototype's icon instead, as a mask, so it takes the colour of the button's text. */
-.sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
-	display: none;
-}
-
+   UI5 icon (for screen readers and layout), drops the icon-font glyph and draws the
+   prototype's icon on that same icon element, as a mask, so it takes the colour of the
+   button's text. The icon is drawn on the icon element and not on the button's own
+   ::before, because the theme uses that ::before for the keyboard-focus ring
+   (position: absolute, a 2px border) and in the focus state it pulled the icon to the
+   top-left of the button. */
 .sapMBtn[class*="hrxIcon-"] .sapMBtnInner {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 }
 
-.sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
-	content: "";
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner .sapMBtnIcon {
+	display: inline-block;
+	box-sizing: border-box;
 	flex-shrink: 0;
 	width: 14px;
+	min-width: 0;
 	height: 14px;
+	margin: 0;
+	padding: 0;
+	font-size: 0;
+	line-height: 0;
 	background: currentColor;
 	-webkit-mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
 	mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
 }
 
-.sapMBtn[class*="hrxIcon-"] .sapMBtnInner:has(.sapMBtnContent)::before {
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner .sapMBtnIcon::before {
+	content: none;
+}
+
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner:has(.sapMBtnContent) .sapMBtnIcon {
 	margin-right: 5px;
+	color: inherit !important; /* the icon takes the label's colour, also on hover (the theme's hover rule out-weighs any selector) */
 }
 
-/* On the phone the theme's ring is switched off by hiding every button's inner ::before
-   (css/pages/mobile.css, content: none !important), so the icon cannot be drawn there. The
-   phone draws it on the button's own icon element instead: the UI5 icon's glyph is dropped
-   and the element itself becomes the masked box (16px, as the phone's other icons). */
-.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
-	display: none;
-}
-
+/* On the phone the icons are 16px, as the phone's other icons */
 .hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
-	display: inline-block;
-	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
 	margin: 0;
-	font-size: 0;
-	line-height: 0;
-	background: currentColor;
-	-webkit-mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
-	mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
-}
-
-.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon::before {
-	content: none;
+	-webkit-mask-size: 16px 16px;
+	mask-size: 16px 16px;
 }
 
 /* Phone: an issue row without a fix button is one tappable row, chevron at the right end,
@@ -274,7 +273,7 @@
 .hrxIcon-trash { --hrx-proto-icon: url("../../img/icons/proto-trash.svg"); }
 
 /* The details chevron points up while the line is open, as the prototype's does */
-.hrxExLine[data-open="yes"] .hrxIcon-chevd .sapMBtnInner::before {
+.hrxExLine[data-open="yes"] .hrxIcon-chevd .sapMBtnIcon {
 	transform: rotate(180deg);
 }
 
@@ -532,6 +531,8 @@
 }
 
 .hrxExpenses .hrxExTable .sapMListTblHeaderCell {
+	box-sizing: border-box;
+	height: 31px; /* the design's header row */
 	background: var(--frost);
 	font-size: 10px;
 	font-weight: 600;
@@ -1073,6 +1074,37 @@
 	background: var(--signal-soft);
 }
 
+/* The fields of an opened line and of the mileage and grid tables (the design's .xf and
+   table.xt fields): 9px corners, and every invalid one - text, amount, date, type - in the
+   same red border and soft red fill as the reason box */
+.hrxExpenses .hrxExEdit .sapMInputBaseContentWrapper,
+.hrxExpenses .hrxExEdit .sapMSlt,
+.hrxExpenses .hrxExTable .sapMInputBaseContentWrapper,
+.hrxExpenses .hrxExTable .sapMSlt {
+	box-sizing: border-box;
+	height: 33px; /* the design's 33px fields */
+	border-radius: 9px;
+}
+
+.hrxExpenses .hrxExEdit .sapMInputBaseInner,
+.hrxExpenses .hrxExTable .sapMInputBaseInner {
+	height: 31px;
+	line-height: 31px;
+}
+
+.hrxExpenses .hrxExEdit .sapMSltLabel,
+.hrxExpenses .hrxExTable .sapMSltLabel {
+	line-height: 31px;
+}
+
+.hrxExpenses .hrxExEdit .sapMInputBaseContentWrapperError,
+.hrxExpenses .hrxExTable .sapMInputBaseContentWrapperError,
+.hrxExpenses .hrxExEdit .sapMSlt.sapMSltError,
+.hrxExpenses .hrxExTable .sapMSlt.sapMSltError {
+	border-color: var(--signal);
+	background: var(--signal-soft);
+}
+
 .hrxExpenses .hrxExLineRow .sapMInputBaseReadonly .sapMInputBaseContentWrapper,
 .hrxExpenses .hrxExGeneral .sapMInputBaseReadonly .sapMInputBaseContentWrapper {
 	border-color: transparent;
@@ -1431,6 +1463,22 @@
 
 /* ── Approval dialogs ── */
 
+/* The review dialog's link and comment box in the app's own text (Raleway), a placeholder
+   that is not italic and no resize grip in the corner */
+.hrxExDialog .sapMLnk {
+	font-family: var(--sans);
+}
+
+.hrxExDialog .sapMTextArea .sapMTextAreaInner {
+	font-family: var(--sans);
+	resize: none;
+}
+
+.hrxExDialog .sapMTextArea .sapMTextAreaInner::placeholder {
+	font-family: var(--sans);
+	font-style: normal !important;
+}
+
 .hrxExDialog .hrxExDialogBody {
 	display: flex;
 	flex-direction: column;
@@ -1712,6 +1760,24 @@
 	justify-self: start;
 	align-self: center;
 	width: max-content;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/* The same in the grid's Checks column */
+.hrxExpenses .hrxExGrid .hrxExPill.sapMObjStatus,
+.hrxExpenses .hrxExGrid .hrxExPill.sapMObjStatus .sapMObjStatusText {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* A long status ("Add type · reason · amount") wraps inside its column, so the pill never
+   reaches the chevron button. The 14px gap between the columns stays. */
+.hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus,
+.hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus .sapMObjStatusText {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 /* Lines / Grid switch (the design's .seg): two small capsules in a grey track */
@@ -1802,7 +1868,29 @@
 .hrxExpenses .hrxExSeg .sapMBtn[data-on="yes"] .sapMBtnInner {
 	background: var(--surface);
 	color: var(--ice-deep);
-	box-shadow: 0 1px 3px rgba(14, 20, 24, .12);
+	box-shadow: 0 1px 2px rgba(51, 52, 58, .08);
+}
+
+/* Hover, as the design's .seg button:hover: the text turns ink, no blue, no fill */
+.hrxExpenses .hrxExSeg .sapMBtn:not([data-on="yes"]):hover .sapMBtnInner {
+	background: transparent;
+	color: var(--ink) !important;
+}
+
+.hrxExpenses .hrxExSeg .sapMBtn[data-on="yes"]:hover .sapMBtnInner {
+	background: var(--surface);
+	color: var(--ice-deep) !important;
+}
+
+/* A tab's hover, as the design's .tab:hover: ink text, no fill */
+.hrxExpenses .hrxExTab:not([data-on="yes"]):hover .sapMBtnInner {
+	background: none;
+	color: var(--ink) !important;
+}
+
+.hrxExpenses .hrxExTab[data-on="yes"]:hover .sapMBtnInner {
+	background: none;
+	color: var(--ice-deep) !important;
 }
 
 .hrxExpenses .hrxExHeadButtons {
@@ -1817,6 +1905,26 @@
 .hrxExpenses .hrxExGrid .sapMListTblCell {
 	padding: 8px 6px;
 	vertical-align: top;
+}
+
+/* The header row of the grid and the mileage table is the design's 31px row; the height
+   comes from the cell, not from its padding and label */
+.hrxExpenses .hrxExTable .sapMListTblHeaderCell {
+	padding-top: 0;
+	padding-bottom: 0;
+	vertical-align: middle;
+}
+
+.hrxExpenses .hrxExTable .sapMListTblHeader {
+	height: 31px;
+}
+
+.hrxExpenses .hrxExTable .sapMListTblHeaderCell > .sapMLabel,
+.hrxExpenses .hrxExTable .sapMListTblHeaderCell > .sapMText {
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	line-height: 13px;
 }
 
 .hrxExpenses .hrxExGrid .sapMInputBase,
@@ -1888,8 +1996,8 @@
    outer edges, left-aligned headings (Miles, Rate and Amount to the right), and the
    columns share the card's width, so nothing is cut off or scrolls sideways */
 .hrxExpenses .hrxExMileTable .sapMListTblHeaderCell {
-	height: auto;
-	padding: 9px 8px;
+	height: 31px;
+	padding: 0 8px;
 	white-space: nowrap;
 	border-bottom: none;
 }
