@@ -6,7 +6,8 @@
 		id="expenseReviewDialog"
 		title="{= ${i18n>eaReviewTitle} + ' ' + ${ea>/review/claimNumber} }"
 		contentWidth="960px"
-		resizable="true"
+		resizable="false"
+		initialFocus="reviewClose"
 		draggable="true"
 		class="hrxExpenses hrxExDialog">
 		<content>
@@ -105,7 +106,7 @@
 		<buttons>
 			<Button text="{i18n>eaApprove}" type="Accept" icon="sap-icon://accept" press=".onApprove" visible="{= !!${ea>/review/mine} }" />
 			<Button text="{i18n>eaReturn}" type="Reject" icon="sap-icon://undo" press=".onReturn" visible="{= !!${ea>/review/mine} }" />
-			<Button text="{i18n>eaClose}" press=".onCloseReview" />
+			<Button id="reviewClose" text="{i18n>eaClose}" press=".onCloseReview" />
 		</buttons>
 	</Dialog>
 </core:FragmentDefinition>

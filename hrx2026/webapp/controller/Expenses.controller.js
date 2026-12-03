@@ -585,8 +585,18 @@ sap.ui.define([
 					this._pWrites.then(function () {
 						return ExpenseService.discardDraft(oClaim.ID);
 					}).then(function () {
-						// A claim that was saved before goes too
-						return this._bNewClaim ? null : ExpenseService.deleteClaim(oClaim.ID);
+						// Drafts created for a new claim have no active entity to delete.
+						// Keep the active-claim DELETE for saved claims and older service rows
+						// that do not include HasActiveEntity.
+						if (this._bNewClaim || oClaim.HasActiveEntity === false) {
+							return null;
+					}
+						return ExpenseService.deleteClaim(oClaim.ID).catch(function (oError) {
+							if (oClaim.HasActiveEntity === undefined && oError.status === 404) {
+								return null;
+							}
+							throw oError;
+						});
 					}.bind(this)).then(function () {
 						MessageToast.show(this._text("exDeleted"));
 						this._backToList();
@@ -846,6 +856,13 @@ sap.ui.define([
 				oItem.dismissed = [];
 				oClaim.items.push(oItem);
 				this._decorate();
+				setTimeout(function () {
+					var oDomRef = this.getView().getDomRef();
+					var oTypeSelect = oDomRef && oDomRef.querySelector(".hrxExLineRow:last-child .sapMSlt");
+					if (oTypeSelect) {
+						oTypeSelect.focus();
+					}
+				}.bind(this), 0);
 			}.bind(this)).catch(this._showError.bind(this));
 		},
 
@@ -1030,7 +1047,17 @@ sap.ui.define([
 			if (oItem) {
 				oItem.open = true;
 			}
+			var iItemIndex = oClaim.items.indexOf(oItem);
 			this._decorate();
+			setTimeout(function () {
+				var oDomRef = this.getView().getDomRef();
+				var aLines = oDomRef && oDomRef.querySelectorAll(".hrxExLineRow");
+				var oLine = aLines && aLines[iItemIndex];
+				var oInvalidField = oLine && oLine.querySelector("[aria-invalid='true']");
+				if (oInvalidField) {
+					oInvalidField.focus();
+				}
+			}.bind(this), 0);
 		},
 
 		/* ═════════════ Receipts ═════════════ */
