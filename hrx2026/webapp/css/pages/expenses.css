@@ -112,55 +112,49 @@
 
 /* The prototype's own icons on buttons. img/icons/proto-*.svg are copied from the
    prototype by tools/extract-proto-icons.js. A button with a hrxIcon-<name> class keeps its
-   UI5 icon (for screen readers and layout) but hides the icon-font glyph and draws the
-   prototype's icon instead, as a mask, so it takes the colour of the button's text. */
-.sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
-	display: none;
-}
-
+   UI5 icon (for screen readers and layout), drops the icon-font glyph and draws the
+   prototype's icon on that same icon element, as a mask, so it takes the colour of the
+   button's text. The icon is drawn on the icon element and not on the button's own
+   ::before, because the theme uses that ::before for the keyboard-focus ring
+   (position: absolute, a 2px border) and in the focus state it pulled the icon to the
+   top-left of the button. */
 .sapMBtn[class*="hrxIcon-"] .sapMBtnInner {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 }
 
-.sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
-	content: "";
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner .sapMBtnIcon {
+	display: inline-block;
+	box-sizing: border-box;
 	flex-shrink: 0;
 	width: 14px;
+	min-width: 0;
 	height: 14px;
+	margin: 0;
+	padding: 0;
+	font-size: 0;
+	line-height: 0;
 	background: currentColor;
 	-webkit-mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
 	mask: var(--hrx-proto-icon) center / 14px 14px no-repeat;
 }
 
-.sapMBtn[class*="hrxIcon-"] .sapMBtnInner:has(.sapMBtnContent)::before {
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner .sapMBtnIcon::before {
+	content: none;
+}
+
+.sapMBtn[class*="hrxIcon-"] .sapMBtnInner:has(.sapMBtnContent) .sapMBtnIcon {
 	margin-right: 5px;
 }
 
-/* On the phone the theme's ring is switched off by hiding every button's inner ::before
-   (css/pages/mobile.css, content: none !important), so the icon cannot be drawn there. The
-   phone draws it on the button's own icon element instead: the UI5 icon's glyph is dropped
-   and the element itself becomes the masked box (16px, as the phone's other icons). */
-.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnInner::before {
-	display: none;
-}
-
+/* On the phone the icons are 16px, as the phone's other icons */
 .hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon {
-	display: inline-block;
-	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
 	margin: 0;
-	font-size: 0;
-	line-height: 0;
-	background: currentColor;
-	-webkit-mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
-	mask: var(--hrx-proto-icon) center / 16px 16px no-repeat;
-}
-
-.hrxApp .hrxPhone .sapMBtn[class*="hrxIcon-"] .sapMBtnIcon::before {
-	content: none;
+	-webkit-mask-size: 16px 16px;
+	mask-size: 16px 16px;
 }
 
 /* Phone: an issue row without a fix button is one tappable row, chevron at the right end,
@@ -274,7 +268,7 @@
 .hrxIcon-trash { --hrx-proto-icon: url("../../img/icons/proto-trash.svg"); }
 
 /* The details chevron points up while the line is open, as the prototype's does */
-.hrxExLine[data-open="yes"] .hrxIcon-chevd .sapMBtnInner::before {
+.hrxExLine[data-open="yes"] .hrxIcon-chevd .sapMBtnIcon {
 	transform: rotate(180deg);
 }
 
@@ -1712,6 +1706,16 @@
 	justify-self: start;
 	align-self: center;
 	width: max-content;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/* A long status ("Add type · reason · amount") wraps inside its column, so the pill never
+   reaches the chevron button. The 14px gap between the columns stays. */
+.hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus,
+.hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus .sapMObjStatusText {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 /* Lines / Grid switch (the design's .seg): two small capsules in a grey track */

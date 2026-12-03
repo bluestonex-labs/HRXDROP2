@@ -153,7 +153,7 @@
 										<VBox renderType="Bare" class="hrxExBarRow">
 											<HBox renderType="Bare" class="hrxExBarLabel">
 												<Text text="{ex>type}" />
-												<Text text="{ex>amountText}" class="hrxExStrong" />
+												<Text text="{ex>amountText}" textAlign="End" class="hrxExStrong" />
 											</HBox>
 											<core:HTML content="{= '&lt;div class=&quot;hrxExBarTrack&quot;&gt;&lt;div class=&quot;hrxExBarFill&quot; style=&quot;width:' + ${ex>percent} + '%&quot;&gt;&lt;/div&gt;&lt;/div&gt;' }" />
 										</VBox>
@@ -301,7 +301,7 @@
 							<Text text="{i18n>exColState}" />
 							<Text text="" />
 						</HBox>
-						<Text text="{i18n>exNoItems}" visible="{= ${ex>/claim/items}.length === 0 }" class="hrxExNoRows" />
+						<Text text="{i18n>exNoItems}" visible="{= ${ex>/claim/items}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 
 						<VBox items="{path: 'ex>/claim/items', templateShareable: false}" renderType="Bare">
 							<VBox renderType="Bare" class="hrxExLine">

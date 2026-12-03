@@ -184,7 +184,7 @@
 							<Title text="{i18n>eaTrend}" level="H3" class="hrxExCardTitle" />
 							<Text text="{i18n>eaTrendHint}" class="hrxExCardHint" />
 						</VBox>
-						<Text text="{i18n>eaNoClaimsInPeriod}" visible="{= ${ea>/dash/trend}.length === 0 }" class="hrxExNoRows" />
+						<Text text="{i18n>eaNoClaimsInPeriod}" visible="{= ${ea>/dash/trend}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/dash/trend', templateShareable: false}" visible="{= ${ea>/dash/trend}.length > 0 }" class="hrxExTable">
 							<columns>
 								<Column><Text text="{i18n>eaMonth}" /></Column>
@@ -241,7 +241,7 @@
 							<Title text="{i18n>eaHistoryTitle}" level="H3" class="hrxExCardTitle" />
 							<Text text="{ea>/historyHint}" class="hrxExCardHint" />
 						</VBox>
-						<Text text="{i18n>eaNoHistory}" visible="{= ${ea>/historyRows}.length === 0 }" class="hrxExNoRows" />
+						<Text text="{i18n>eaNoHistory}" visible="{= ${ea>/historyRows}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/historyRows', templateShareable: false}" visible="{= ${ea>/historyRows}.length > 0 }"
 							itemPress=".onOpenJourney" class="hrxExTable">
 							<columns>
@@ -335,7 +335,7 @@
 							<Title text="{i18n>eaAuditTitle}" level="H3" class="hrxExCardTitle" />
 							<Text text="{i18n>eaAuditHint}" class="hrxExCardHint" />
 						</VBox>
-						<Text text="{i18n>eaNoAudit}" visible="{= ${ea>/audit}.length === 0 }" class="hrxExNoRows" />
+						<Text text="{i18n>eaNoAudit}" visible="{= ${ea>/audit}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/audit', templateShareable: false}" visible="{= ${ea>/audit}.length > 0 }"
 							growing="true" growingThreshold="25" class="hrxExTable">
 							<columns>
