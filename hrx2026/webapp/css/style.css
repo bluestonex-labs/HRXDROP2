@@ -559,7 +559,9 @@ body.hrxApp {
 }
 
 .hrxApp .hrxTopBar .hrxTopBarAction[data-kind="ghost"] .sapMBtnInner:hover {
-	background: var(--frost) !important;
+	background: var(--surface) !important;
+	border-color: var(--ice);
+	color: var(--ice-deep) !important;
 }
 
 .hrxApp .hrxTopBar .hrxTopBarAction .sapMBtnContent {
