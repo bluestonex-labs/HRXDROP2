@@ -912,14 +912,20 @@ sap.ui.define([
 		},
 
 		/**
-		 * Opens the work description for one cell.
+		 * Opens the work description for one cell, in a speech bubble pointing at the
+		 * cell's comment button.
 		 * @param {sap.ui.base.Event} oEvent the button press event
 		 */
 		onOpenComment: function (oEvent) {
-			var oContext = oEvent.getSource().getBindingContext("ts");
+			var oButton = oEvent.getSource();
+			var oContext = oButton.getBindingContext("ts");
 			if (!oContext) {
 				return;
 			}
+
+			// Clicking another day's button while a bubble is open runs this before that
+			// bubble starts closing, so what was typed there is kept first.
+			this._keepComment();
 
 			var oDay = oContext.getObject();
 			var oRow = this.getModel("ts").getProperty(oContext.getPath().replace(/\/days\/\d+$/, ""));
@@ -931,31 +937,81 @@ sap.ui.define([
 				editable: oDay.editable && !oRow.readOnly
 			});
 
-			this._openDialog("_pCommentDialog", "bsx.hrx.hrx2026.fragment.CommentPopover");
+			this._loadFragment("_pCommentPopover", "bsx.hrx.hrx2026.fragment.CommentPopover").then(function (oPopover) {
+				// Esc throws the typing away, like Cancel. It is caught on the way in,
+				// before the bubble starts closing (onCommentClosing).
+				if (!this._bCommentEscWired) {
+					this._bCommentEscWired = true;
+					oPopover.addEventDelegate({
+						onAfterRendering: function () {
+							oPopover.getDomRef().addEventListener("keydown", function (oKeyEvent) {
+								if (oKeyEvent.key === "Escape") {
+									this._sCommentPath = null;
+								}
+							}.bind(this), true);
+						}
+					}, this);
+				}
+				oPopover.openBy(oButton);
+			}.bind(this));
 		},
 
 		/**
-		 * Writes the description back onto the cell and closes the dialog.
+		 * Save: writes the description onto the cell (onCommentClosing does it as the
+		 * bubble closes).
 		 */
 		onSaveComment: function () {
-			if (this._sCommentPath) {
-				var sComment = (this.getModel("tsComment").getProperty("/comment") || "").trim();
-				this.getModel("ts").setProperty(this._sCommentPath + "/comment", sComment);
-				if (sComment) {
-					this.getModel("ts").setProperty(this._sCommentPath + "/commentError", false);
-				}
-				this._scheduleAutoSave();
-			}
-			this._sCommentPath = null;
-			this._closeDialog("_pCommentDialog");
+			this._closePopover("_pCommentPopover");
 		},
 
 		/**
-		 * Closes the dialog and leaves the cell's description as it was.
+		 * Cancel: closes the bubble and leaves the cell's description as it was.
 		 */
 		onCancelComment: function () {
 			this._sCommentPath = null;
-			this._closeDialog("_pCommentDialog");
+			this._closePopover("_pCommentPopover");
+		},
+
+		/**
+		 * The bubble is closing - by Save, or by clicking anywhere else, which keeps
+		 * what was typed just as Save does. Cancel and Esc have already let go of the
+		 * cell, so nothing is written for them. A read-only description is never written.
+		 */
+		/**
+		 * Puts the cursor at the end of the description, ready to add to it.
+		 */
+		onCommentOpened: function () {
+			var oText = this.byId("timesheetCommentText");
+			var iEnd = (oText.getValue() || "").length;
+			oText.focus();
+			oText.selectText(iEnd, iEnd);
+		},
+
+		onCommentClosing: function () {
+			this._keepComment();
+		},
+
+		/**
+		 * Writes what was typed in the bubble onto its cell, if anything changed and the
+		 * cell is editable, and lets go of the cell.
+		 */
+		_keepComment: function () {
+			var sPath = this._sCommentPath;
+			this._sCommentPath = null;
+			if (!sPath || !this.getModel("tsComment").getProperty("/editable")) {
+				return;
+			}
+
+			var oTs = this.getModel("ts");
+			var sComment = (this.getModel("tsComment").getProperty("/comment") || "").trim();
+			if (sComment === (oTs.getProperty(sPath + "/comment") || "")) {
+				return;
+			}
+			oTs.setProperty(sPath + "/comment", sComment);
+			if (sComment) {
+				oTs.setProperty(sPath + "/commentError", false);
+			}
+			this._scheduleAutoSave();
 		},
 
 		/**
