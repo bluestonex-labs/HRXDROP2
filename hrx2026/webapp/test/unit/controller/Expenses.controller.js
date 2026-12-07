@@ -61,6 +61,30 @@ sap.ui.define([
 
 	QUnit.module("Expenses controller: mobile trip fields");
 
+	QUnit.test("date sort toggle decorates and refreshes the shared claim model", function (assert) {
+		var bSortDescending = false;
+		var iDecorations = 0;
+		var iRefreshes = 0;
+		var oController = Object.create(ExpensesController.prototype);
+		oController._viewModel = function () {
+			return {
+				getProperty: function () { return bSortDescending; },
+				setProperty: function (sPath, bValue) {
+					assert.strictEqual(sPath, "/itemSortDescending", "the shared sort preference is updated");
+					bSortDescending = bValue;
+				}
+			};
+		};
+		oController._decorate = function () { iDecorations += 1; };
+		oController._model = function () { return { refresh: function (bForce) { iRefreshes += bForce ? 1 : 0; } }; };
+
+		oController.onToggleItemDateSort();
+
+		assert.strictEqual(bSortDescending, true, "the next order is newest first");
+		assert.strictEqual(iDecorations, 1, "all claim views are re-sorted from the same data model");
+		assert.strictEqual(iRefreshes, 1, "the model refresh makes the new order visible");
+	});
+
 	QUnit.test("Show next scrolls a focused trip field clear of the sticky footer", function (assert) {
 		var bFocused = false;
 		var oScroller = {

@@ -2120,6 +2120,16 @@
 }
 
 /* Grid: compact fields in each cell */
+.hrxExpenses .hrxExGridScroll {
+	width: 100%;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.hrxExpenses .hrxExGrid {
+	min-width: 1480px;
+}
+
 .hrxExpenses .hrxExGrid .sapMListTblCell {
 	padding: 8px 6px;
 	vertical-align: top;

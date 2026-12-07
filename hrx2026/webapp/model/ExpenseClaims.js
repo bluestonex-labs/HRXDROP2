@@ -78,15 +78,19 @@ sap.ui.define([], function () {
 	/**
 	 * @param {object[]} aRows expense or mileage rows
 	 * @param {string} sDateProperty the ISO date field used to sort
-	 * @returns {object[]} rows oldest first, with undated rows last and ties stable
+	 * @param {boolean} [bDescending] true to show newer dated rows first; undated rows remain last
+	 * @returns {object[]} sorted rows with undated rows last and ties stable
 	 */
-	function sortRowsByDate(aRows, sDateProperty) {
+	function sortRowsByDate(aRows, sDateProperty, bDescending) {
 		return (aRows || []).map(function (oRow, iIndex) {
 			return { row: oRow, index: iIndex, date: oRow[sDateProperty] ? String(oRow[sDateProperty]).slice(0, 10) : "" };
 		}).sort(function (oA, oB) {
 			if (!oA.date && oB.date) { return 1; }
 			if (oA.date && !oB.date) { return -1; }
-			if (oA.date !== oB.date) { return oA.date.localeCompare(oB.date); }
+			if (oA.date !== oB.date) {
+				var iDateOrder = oA.date.localeCompare(oB.date);
+				return bDescending ? -iDateOrder : iDateOrder;
+			}
 			return oA.index - oB.index;
 		}).map(function (oEntry) {
 			return oEntry.row;
@@ -95,22 +99,23 @@ sap.ui.define([], function () {
 
 	/**
 	 * Puts expense or mileage rows under their trips: the claim's trips in order, then
-	 * the rows without a trip. Within each group the rows stay oldest first. Each row
+	 * the rows without a trip. Within each group the rows follow the selected date order. Each row
 	 * gets its group (groupKey, groupTitle, groupSub) and groupFirst on the first row of
 	 * a group, so the page can show the trip's header above that row.
 	 * @param {object[]} aRows expense or mileage rows
 	 * @param {object[]} aTrips the claim's trips, each with title and groupSub set
 	 * @param {string} sDateProperty the ISO date field used to sort
 	 * @param {string} sUnassignedTitle the header of the rows without a trip
+	 * @param {boolean} [bDescending] true to show newer dated rows first within each group
 	 * @returns {object[]} the rows in display order
 	 */
-	function groupRowsByTrip(aRows, aTrips, sDateProperty, sUnassignedTitle) {
+	function groupRowsByTrip(aRows, aTrips, sDateProperty, sUnassignedTitle, bDescending) {
 		var mOrder = {};
 		(aTrips || []).forEach(function (oTrip, iIndex) {
 			mOrder[oTrip.ID] = iIndex;
 		});
 		var iUnassigned = (aTrips || []).length;
-		var aSorted = sortRowsByDate(aRows, sDateProperty).map(function (oRow, iIndex) {
+		var aSorted = sortRowsByDate(aRows, sDateProperty, bDescending).map(function (oRow, iIndex) {
 			var bHasTrip = !!oRow.trip_ID && Object.prototype.hasOwnProperty.call(mOrder, oRow.trip_ID);
 			return { row: oRow, index: iIndex, group: bHasTrip ? mOrder[oRow.trip_ID] : iUnassigned };
 		}).sort(function (oA, oB) {

@@ -111,6 +111,7 @@ sap.ui.define([
 				error: "",
 				panel: "list",
 				itemMode: "lines",
+				itemSortDescending: false,
 				readOnly: true,
 				showErrors: false,
 				savedText: "",
@@ -705,9 +706,10 @@ sap.ui.define([
 				oTrip.endInvalid = !oTrip.endDate;
 				mTrips[oTrip.ID] = oTrip;
 			}.bind(this));
-			// Lines and mileage sit under their trips (oldest first), rows without a trip last
-			oClaim.items = ExpenseClaims.groupRowsByTrip(oClaim.items, oClaim.trips, "expenseDate", this._text("exTripGroupUnassigned"));
-			oClaim.mileageClaims = ExpenseClaims.groupRowsByTrip(oClaim.mileageClaims, oClaim.trips, "tripDate", this._text("exTripGroupUnassigned"));
+			// Lines and mileage use the selected date order; rows without a trip stay last
+			var bSortDescending = this._viewModel().getProperty("/itemSortDescending");
+			oClaim.items = ExpenseClaims.groupRowsByTrip(oClaim.items, oClaim.trips, "expenseDate", this._text("exTripGroupUnassigned"), bSortDescending);
+			oClaim.mileageClaims = ExpenseClaims.groupRowsByTrip(oClaim.mileageClaims, oClaim.trips, "tripDate", this._text("exTripGroupUnassigned"), bSortDescending);
 			oClaim.tripOptions = [{ ID: "", title: this._text("exTripUnassigned") }].concat(oClaim.trips);
 			oClaim.items.forEach(function (oItem) {
 				var oTrip = mTrips[oItem.trip_ID];
@@ -1279,6 +1281,14 @@ sap.ui.define([
 		/** Lines or Grid: how the claim's items are shown */
 		onItemModePress: function (oEvent) {
 			this._viewModel().setProperty("/itemMode", oEvent.getSource().data("mode"));
+		},
+
+		/** Toggles the date order shared by Lines, Grid and the phone claim view. */
+		onToggleItemDateSort: function () {
+			var oViewModel = this._viewModel();
+			oViewModel.setProperty("/itemSortDescending", !oViewModel.getProperty("/itemSortDescending"));
+			this._decorate();
+			this._model().refresh(true);
 		},
 
 		/** Screenshots from a banking app: each becomes a line, flagged as not a VAT receipt. */

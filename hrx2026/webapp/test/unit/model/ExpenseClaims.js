@@ -88,6 +88,31 @@ sap.ui.define([
 		assert.strictEqual(aRows[0].ID, "late", "the original array is unchanged");
 	});
 
+	QUnit.test("rows sort newest first without moving undated rows ahead of dated rows", function (assert) {
+		var aRows = [
+			{ ID: "early", expenseDate: "2026-12-01" },
+			{ ID: "empty", expenseDate: null },
+			{ ID: "late", expenseDate: "2026-12-03" }
+		];
+
+		assert.deepEqual(ExpenseClaims.sortRowsByDate(aRows, "expenseDate", true).map(function (oRow) { return oRow.ID; }), ["late", "early", "empty"]);
+		assert.deepEqual(aRows.map(function (oRow) { return oRow.ID; }), ["early", "empty", "late"], "sorting leaves the claim's source array untouched");
+	});
+
+	QUnit.test("trip groups keep their order and sort each group newest first", function (assert) {
+		var aTrips = [{ ID: "trip-1", title: "Trip one" }, { ID: "trip-2", title: "Trip two" }];
+		var aRows = [
+			{ ID: "early", trip_ID: "trip-1", expenseDate: "2026-12-01" },
+			{ ID: "other-trip", trip_ID: "trip-2", expenseDate: "2026-12-04" },
+			{ ID: "late", trip_ID: "trip-1", expenseDate: "2026-12-03" },
+			{ ID: "unassigned", expenseDate: "2026-12-02" }
+		];
+
+		var aGrouped = ExpenseClaims.groupRowsByTrip(aRows, aTrips, "expenseDate", "Unassigned", true);
+		assert.deepEqual(aGrouped.map(function (oRow) { return oRow.ID; }), ["late", "early", "other-trip", "unassigned"]);
+		assert.deepEqual(aGrouped.filter(function (oRow) { return oRow.groupFirst; }).map(function (oRow) { return oRow.groupTitle; }), ["Trip one", "Trip two", "Unassigned"]);
+	});
+
 	QUnit.test("mileage rows sort by trip date with undated rows last", function (assert) {
 		var aRows = [{ ID: "later", tripDate: "2026-12-02" }, { ID: "new", tripDate: "" }, { ID: "earlier", tripDate: "2026-12-01" }];
 
