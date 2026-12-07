@@ -598,7 +598,7 @@
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 						</Input></VBox>
 										<Text text="{ex>rateText}" />
-						<VBox renderType="Bare" class="hrxExMileSummary"><Text text="{ex>amountText}"/><Text text="{= ${ex>rateText} + ' × ' + ${ex>milesCount} + ' ' + ${i18n>exMiles} + ' = ' + ${ex>amountText} }" class="hrxExMileMobileSummary"/></VBox>
+						<VBox renderType="Bare" class="hrxExMileSummary"><Text text="{ex>amountText}"/><Text text="{= ${ex>rateText} + ' × ' + ${ex>milesCountText} + ' ' + ${i18n>exMiles} + ' = ' + ${ex>amountText} }" class="hrxExMileMobileSummary"/></VBox>
 										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 									</cells>
 								</ColumnListItem>

@@ -56,6 +56,13 @@ sap.ui.define([
 
 	QUnit.module("ExpenseClaims: date order");
 
+	QUnit.test("new mileage shows a placeholder instead of null miles", function (assert) {
+		assert.strictEqual(ExpenseClaims.mileageCountText(null), "—", "an empty service value is shown as a dash");
+		assert.strictEqual(ExpenseClaims.mileageCountText(undefined), "—", "an omitted service value is shown as a dash");
+		assert.strictEqual(ExpenseClaims.mileageCountText(0), "0", "a numeric zero is preserved");
+		assert.strictEqual(ExpenseClaims.mileageCountText(12.5), "12.5", "entered miles are preserved");
+	});
+
 	QUnit.test("rows sort by date ascending and undated rows stay last", function (assert) {
 		var aRows = [
 			{ ID: "late", expenseDate: "2026-12-03" },

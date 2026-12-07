@@ -753,6 +753,7 @@ sap.ui.define([
 				var fAmount = ExpenseClaims.round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
 				oMileage.rateText = ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
 				oMileage.amountText = ExpenseClaims.money(fAmount, oClaim.currency);
+				oMileage.milesCountText = ExpenseClaims.mileageCountText(oMileage.milesCount);
 				oMileage.milesText = this._text("exMilesAtRate", [oMileage.milesCount, oMileage.rateText]);
 			}.bind(this));
 

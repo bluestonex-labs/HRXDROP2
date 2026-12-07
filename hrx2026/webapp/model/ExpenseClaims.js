@@ -65,6 +65,10 @@ sap.ui.define([], function () {
 		return vValue === null || vValue === undefined || String(vValue).trim() === "";
 	}
 
+	function mileageCountText(vMiles) {
+		return isBlank(vMiles) ? "—" : String(vMiles);
+	}
+
 	function todayIso() {
 		var oToday = new Date();
 		return oToday.getFullYear() + "-" + String(oToday.getMonth() + 1).padStart(2, "0") + "-" +
@@ -493,6 +497,7 @@ sap.ui.define([], function () {
 		claimTotals: claimTotals,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
+		mileageCountText: mileageCountText,
 		itemChecks: itemChecks,
 		readiness: readiness,
 		linesFromReading: linesFromReading,
