@@ -786,6 +786,17 @@ sap.ui.define([
 		return (oProfile && oProfile.empID) || "";
 	}
 
+	// People who started part-way through a leave year get a pro-rata allowance for that
+	// year only, in place of their Annual leave quota (agreed with HR, December 2026; a
+	// start date in HRX may replace this later). Each line applies only to the leave year
+	// it names, so from 1 April 2027 these do nothing and the person's normal quota applies
+	// again - the lines can then be removed.
+	var PART_YEAR_ALLOWANCES = [
+		{ email: "sushant.shinde@bluestonex.com", leaveYearFrom: "2026-04-01", days: 16.5 },
+		{ email: "inihaj@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 },
+		{ email: "sankara.rameswaran@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 }
+	];
+
 	/** The leave year: April to March, as the HRX service counts it (fetchUserLeave). */
 	function leaveYear() {
 		var oToday = new Date();
@@ -859,7 +870,11 @@ sap.ui.define([
 						});
 					});
 
-					var fQuota = parseFloat(oUser.WorkSchedule && oUser.WorkSchedule.AnnualLeaveQuota) || 0;
+					var oPartYear = PART_YEAR_ALLOWANCES.filter(function (o) {
+						return o.email === lower(oUser.WorkEmail) && o.leaveYearFrom === oYear.from;
+					})[0];
+					var fQuota = oPartYear ? oPartYear.days :
+						(parseFloat(oUser.WorkSchedule && oUser.WorkSchedule.AnnualLeaveQuota) || 0);
 
 					return ok({
 						user: {
