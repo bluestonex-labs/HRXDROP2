@@ -299,6 +299,47 @@
 							</items>
 						</Table>
 					</VBox>
+					<VBox renderType="Bare" visible="{eaView>/canAdminister}" class="hrxExCard">
+						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
+							<VBox renderType="Bare">
+								<Title text="{i18n>eaExpenseTypesTitle}" level="H3" class="hrxExCardTitle" />
+								<Text text="{i18n>eaExpenseTypesHint}" class="hrxExCardHint" />
+							</VBox>
+							<Button text="{i18n>eaAddExpenseType}" icon="sap-icon://add" press=".onAddExpenseType" enabled="{= !${eaView>/expenseTypeEntryOpen} }" class="hrxExGhost" />
+						</HBox>
+						<Text text="{i18n>eaNoExpenseTypes}" visible="{= ${ea>/expenseTypes}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
+						<Table items="{path: 'ea>/expenseTypes', templateShareable: false}" visible="{= ${ea>/expenseTypes}.length > 0 }" class="hrxExTable hrxExExpenseTypes">
+							<columns>
+								<Column width="20%"><Text text="{i18n>eaExpenseTypeCode}" /></Column>
+								<Column><Text text="{i18n>eaExpenseTypeDescription}" /></Column>
+								<Column width="22%"><Text text="{i18n>eaExpenseTypeRequiresReceipt}" /></Column>
+								<Column hAlign="End" width="18%" />
+							</columns>
+							<items>
+								<ColumnListItem>
+									<cells>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaExpenseTypeCode}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>code}" visible="{ea>isNew}" required="true" maxLength="20" width="100%" />
+											<Text text="{ea>code}" visible="{= !${ea>isNew} }" class="hrxExStrong" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaExpenseTypeDescription}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>description}" maxLength="100" width="100%" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaExpenseTypeRequiresReceipt}" class="hrxExTaxMobileLabel" />
+											<CheckBox selected="{ea>requiresReceipt}" />
+										</VBox>
+										<HBox renderType="Bare" class="hrxExTypeActions">
+											<Button text="{i18n>eaSave}" type="Emphasized" press=".onSaveExpenseType" class="hrxExPrimary" />
+											<Button text="{i18n>eaCancel}" press=".onCancelExpenseType" visible="{ea>isNew}" class="hrxExGhost" />
+										</HBox>
+									</cells>
+								</ColumnListItem>
+							</items>
+						</Table>
+					</VBox>
 					<VBox renderType="Bare" class="hrxExCard">
 						<VBox renderType="Bare" class="hrxExCardHead">
 							<Title text="{i18n>eaApproversTitle}" level="H3" class="hrxExCardTitle" />

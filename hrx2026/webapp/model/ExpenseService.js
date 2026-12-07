@@ -154,6 +154,10 @@ sap.ui.define([
 		return aParts.length ? "?" + aParts.join("&") : "";
 	}
 
+	function odataString(sValue) {
+		return "'" + String(sValue).replace(/'/g, "''") + "'";
+	}
+
 	/**
 	 * @param {*} vValue a string, number, boolean or null
 	 * @returns {string} the value as an OData V4 literal for a function parameter
@@ -563,10 +567,42 @@ sap.ui.define([
 			});
 		},
 
+		/** @returns {Promise<Array<object>>} the Admin-managed expense categories */
+		expenseTypes: function () {
+			return send(APPROVAL_ROOT + "/ExpenseTypes" + query({ $filter: "IsActiveEntity eq true", $orderby: "description" })).then(function (oJson) {
+				return oJson.value;
+			});
+		},
+
+		/** Creates a category draft and activates it using CAP's draft flow. */
+		createExpenseType: function (oExpenseType) {
+			var sDraft = APPROVAL_ROOT + "/ExpenseTypes(code=" + odataString(oExpenseType.code) + ",IsActiveEntity=false)";
+			var bDraftCreated = false;
+			return send(APPROVAL_ROOT + "/ExpenseTypes", jsonRequest("POST", oExpenseType)).then(function () {
+				bDraftCreated = true;
+				return send(sDraft + "/ApprovalService.draftActivate", jsonRequest("POST", {}));
+			}).catch(function (oError) {
+				if (!bDraftCreated) {
+					throw oError;
+				}
+				// If activation fails, remove only the draft created by this operation.
+				return send(sDraft, { method: "DELETE" }).catch(function () {
+					return null;
+				}).then(function () {
+					throw oError;
+				});
+			});
+		},
+
+		/** Updates an existing category through the Admin draft API. */
+		saveExpenseType: function (sCode, oChanges) {
+			return this.saveSetting("ExpenseTypes", "code=" + odataString(sCode), oChanges);
+		},
+
 		/**
-		 * Saves changes to a policy or an approver row, through a draft as the service
+		 * Saves changes to a policy, approver row or expense type through a draft as the service
 		 * requires: open a draft, change it, save it.
-		 * @param {string} sEntitySet "Policies" or "WorkflowMembers"
+		 * @param {string} sEntitySet "Policies", "WorkflowMembers" or "ExpenseTypes"
 		 * @param {string} sKeyPredicate e.g. "ID=…" or "country='UK'"
 		 * @param {object} oChanges the fields to change
 		 * @returns {Promise<object>} the saved row

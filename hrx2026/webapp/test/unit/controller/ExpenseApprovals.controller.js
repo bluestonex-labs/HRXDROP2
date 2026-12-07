@@ -81,4 +81,71 @@ sap.ui.define([
 		assert.strictEqual(oReview.groups[0].mileageClaims[0].ID, "mile-1", "mileage is grouped with its trip");
 		assert.strictEqual(oReview.groups[1].items[0].ID, "legacy", "legacy tripless approvals remain visible");
 	});
+
+	QUnit.module("Expense approvals: expense categories");
+
+	QUnit.test("Admin can add a blank category draft and cancel it", function (assert) {
+		var mView = { canAdminister: true, expenseTypeEntryOpen: false };
+		var mModel = { expenseTypes: [] };
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._viewModel = function () {
+			return {
+				getProperty: function (sPath) { return mView[sPath.slice(1)]; },
+				setProperty: function (sPath, vValue) { mView[sPath.slice(1)] = vValue; }
+			};
+		};
+		oController._model = function () {
+			return {
+				getProperty: function (sPath) { return mModel[sPath.slice(1)]; },
+				setProperty: function (sPath, vValue) { mModel[sPath.slice(1)] = vValue; }
+			};
+		};
+
+		oController.onAddExpenseType();
+		assert.deepEqual(mModel.expenseTypes[0], { code: "", description: "", requiresReceipt: false, isNew: true }, "new row starts blank and uses only the contract fields");
+		assert.strictEqual(mView.expenseTypeEntryOpen, true, "the add action is held while this row is open");
+
+		oController.onCancelExpenseType({
+			getSource: function () {
+				return { getBindingContext: function () { return { getObject: function () { return mModel.expenseTypes[0]; } }; } };
+			}
+		});
+		assert.strictEqual(mModel.expenseTypes.length, 0, "cancel removes the unsaved row");
+		assert.strictEqual(mView.expenseTypeEntryOpen, false, "cancel re-enables Add category");
+	});
+
+	QUnit.test("new and existing category saves send only supported fields", function (assert) {
+		var oOldCreate = ExpenseService.createExpenseType;
+		var oOldSave = ExpenseService.saveExpenseType;
+		var oCreated;
+		var oSaved;
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._viewModel = function () {
+			return { getProperty: function () { return true; } };
+		};
+		oController._model = function () {
+			return { getProperty: function () { return [oNewType, oExistingType]; } };
+		};
+		oController._text = function (sKey) { return sKey; };
+		oController._saveExpenseType = function () {};
+		var oNewType = { code: "LOCALTEST", description: "Example type", requiresReceipt: true, isNew: true };
+		var oExistingType = { code: "EXISTING", description: "Updated name", requiresReceipt: false, isNew: false };
+		ExpenseService.createExpenseType = function (oType) {
+			oCreated = oType;
+			return Promise.resolve();
+		};
+		ExpenseService.saveExpenseType = function (sCode, oChanges) {
+			oSaved = { code: sCode, changes: oChanges };
+			return Promise.resolve();
+		};
+
+		oController.onSaveExpenseType({ getSource: function () { return { getBindingContext: function () { return { getObject: function () { return oNewType; } }; } }; } });
+		oController.onSaveExpenseType({ getSource: function () { return { getBindingContext: function () { return { getObject: function () { return oExistingType; } }; } }; } });
+
+		assert.deepEqual(oCreated, { code: "LOCALTEST", description: "Example type", requiresReceipt: true }, "create excludes UI-only fields");
+		assert.strictEqual(oSaved.code, "EXISTING", "existing code is the immutable key");
+		assert.deepEqual(oSaved.changes, { description: "Updated name", requiresReceipt: false }, "update sends only editable contract fields");
+		ExpenseService.createExpenseType = oOldCreate;
+		ExpenseService.saveExpenseType = oOldSave;
+	});
 });

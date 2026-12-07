@@ -80,6 +80,7 @@ sap.ui.define([
 				policies: [],
 				approvers: [],
 				taxDefaults: [],
+				expenseTypes: [],
 				employees: [],
 				audit: [],
 				review: null,
@@ -562,8 +563,10 @@ sap.ui.define([
 		/* ═════════════ Settings ═════════════ */
 
 		_loadSettings: function () {
-			var pTaxDefaults = this._viewModel().getProperty("/canAdminister") ? ExpenseService.typeTaxDefaults() : Promise.resolve([]);
-			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), ExpenseService.auditLog(), pTaxDefaults]).then(function (aAnswers) {
+			var bCanAdminister = this._viewModel().getProperty("/canAdminister");
+			var pTaxDefaults = bCanAdminister ? ExpenseService.typeTaxDefaults() : Promise.resolve([]);
+			var pExpenseTypes = bCanAdminister ? ExpenseService.expenseTypes() : Promise.resolve([]);
+			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), ExpenseService.auditLog(), pTaxDefaults, pExpenseTypes]).then(function (aAnswers) {
 				this._model().setProperty("/audit", aAnswers[3].map(function (oEntry) {
 					return Object.assign({}, oEntry, { whenText: displayDateTime(oEntry.timestamp) });
 				}));
@@ -607,6 +610,12 @@ sap.ui.define([
 				}.bind(this)));
 				this._model().setProperty("/employees", aEmployees.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
+				}));
+				aAnswers[5].forEach(function (oType) {
+					this._mTypes[oType.code] = oType;
+				}.bind(this));
+				this._model().setProperty("/expenseTypes", aAnswers[5].map(function (oType) {
+					return Object.assign({}, oType, { isNew: false });
 				}));
 				this._model().setProperty("/taxDefaults", aAnswers[4].map(function (oRow) {
 					return Object.assign({}, oRow, {
@@ -653,6 +662,72 @@ sap.ui.define([
 			this._saveSetting("TypeTaxDefaults", "country='" + oRow.country + "',expenseType_code='" + oRow.expenseType_code + "'", {
 				vatType: oRow.vatType
 			}, oRow.countryName);
+		},
+
+		onAddExpenseType: function () {
+			if (!this._viewModel().getProperty("/canAdminister") || this._viewModel().getProperty("/expenseTypeEntryOpen")) {
+				return;
+			}
+			var aTypes = this._model().getProperty("/expenseTypes") || [];
+			var oNewType = { code: "", description: "", requiresReceipt: false, isNew: true };
+			this._model().setProperty("/expenseTypes", [oNewType].concat(aTypes));
+			this._viewModel().setProperty("/expenseTypeEntryOpen", true);
+		},
+
+		onCancelExpenseType: function (oEvent) {
+			var oType = oEvent.getSource().getBindingContext("ea").getObject();
+			if (!oType.isNew) {
+				return;
+			}
+			var aTypes = this._model().getProperty("/expenseTypes") || [];
+			this._model().setProperty("/expenseTypes", aTypes.filter(function (oCandidate) {
+				return oCandidate !== oType;
+			}));
+			this._viewModel().setProperty("/expenseTypeEntryOpen", false);
+		},
+
+		onSaveExpenseType: function (oEvent) {
+			if (!this._viewModel().getProperty("/canAdminister")) {
+				return;
+			}
+			var oType = oEvent.getSource().getBindingContext("ea").getObject();
+			var sCode = String(oType.code || "");
+			var sDescription = String(oType.description || "");
+			var aTypes = this._model().getProperty("/expenseTypes") || [];
+			if (!sCode.trim()) {
+				MessageBox.warning(this._text("eaExpenseTypeCodeNeeded"));
+				return;
+			}
+			if (sCode.length > 20 || sDescription.length > 100) {
+				MessageBox.warning(this._text("eaExpenseTypeTooLong"));
+				return;
+			}
+			if (oType.isNew && aTypes.some(function (oCandidate) {
+				return oCandidate !== oType && oCandidate.code === sCode;
+			})) {
+				MessageBox.warning(this._text("eaExpenseTypeCodeExists"));
+				return;
+			}
+
+			var oChanges = { description: sDescription, requiresReceipt: Boolean(oType.requiresReceipt) };
+			var pSave = oType.isNew
+				? ExpenseService.createExpenseType({ code: sCode, description: sDescription, requiresReceipt: Boolean(oType.requiresReceipt) })
+				: ExpenseService.saveExpenseType(sCode, oChanges);
+			this._saveExpenseType(pSave, sCode);
+		},
+
+		_saveExpenseType: function (pSave, sCode) {
+			var oViewModel = this._viewModel();
+			oViewModel.setProperty("/busy", true);
+			pSave.then(function () {
+				oViewModel.setProperty("/expenseTypeEntryOpen", false);
+				MessageToast.show(this._text("eaExpenseTypeSaved", [sCode]));
+				return this._loadSettings();
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(oError.message);
+			}).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
 		},
 
 		_saveSetting: function (sEntitySet, sKey, oChanges, sCountryName) {
