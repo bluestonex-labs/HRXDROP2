@@ -563,42 +563,42 @@
 								<Column width="14%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
 								<Column width="14.5%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
 										<Column width="20%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
-										<Column width="10%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exTrips}" /></Column>
-								<Column width="11%" minScreenWidth="Tablet" demandPopin="true"><Text id="exMileEngineLabel" text="{i18n>exColEngineType}" /></Column>
+								<Column width="10%"><Text text="{i18n>exTrips}" /></Column>
+								<Column width="11%"><Text id="exMileEngineLabel" text="{i18n>exColEngineType}" /></Column>
 								<Column width="8.5%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
-								<Column width="8.5%" hAlign="End" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColRatePerMile}" /></Column>
+								<Column width="8.5%" hAlign="End"><Text text="{i18n>exColRatePerMile}" /></Column>
 								<Column width="8.5%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
 								<Column width="5%" />
 							</columns>
 							<items>
-								<ColumnListItem>
+				<ColumnListItem class="hrxExMileRow">
 									<cells>
-										<DatePicker ariaLabelledBy="exMileDateLabel" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTripDate}" required="true"/><DatePicker ariaLabelledBy="exMileDateLabel" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>tripDate} ? 'Error' : 'None' }" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="tripDate" /></customData>
-										</DatePicker>
-										<Input ariaLabelledBy="exMileDestinationLabel" value="{ex>destination}" editable="{= !${exView>/readOnly} }"
+						</DatePicker></VBox>
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exDestination}" required="true"/><Input ariaLabelledBy="exMileDestinationLabel" value="{ex>destination}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>destination} ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="destination" /></customData>
-										</Input>
-										<Input ariaLabelledBy="exMileReasonLabel" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }"
+						</Input></VBox>
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exReason}" required="true"/><Input ariaLabelledBy="exMileReasonLabel" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="reasonForTrip" /></customData>
-										</Input>
-										<Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
-										<Select ariaLabelledBy="exMileEngineLabel" selectedKey="{ex>engineType}" editable="{= !${exView>/readOnly} }" width="100%" change=".onMileageFieldChange">
+						</Input></VBox>
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTrips}"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select></VBox>
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exColEngineType}"/><Select ariaLabelledBy="exMileEngineLabel" selectedKey="{ex>engineType}" editable="{= !${exView>/readOnly} }" width="100%" change=".onMileageFieldChange">
 											<core:Item key="Petrol" text="{i18n>exEnginePetrol}" />
 											<core:Item key="Diesel" text="{i18n>exEngineDiesel}" />
 											<core:Item key="Hybrid" text="{i18n>exEngineHybrid}" />
 											<core:Item key="Electric" text="{i18n>exEngineElectric}" />
 											<customData><core:CustomData key="field" value="engineType" /></customData>
-										</Select>
-										<Input ariaLabelledBy="exMileMilesLabel" value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
+						</Select></VBox>
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exMiles}" required="true"/><Input ariaLabelledBy="exMileMilesLabel" value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>milesCount} > 0) ? 'Error' : 'None' }" liveChange=".onMileageMilesLiveChange" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
-										</Input>
+						</Input></VBox>
 										<Text text="{ex>rateText}" />
-										<Text text="{ex>amountText}" />
+						<VBox renderType="Bare" class="hrxExMileSummary"><Text text="{ex>amountText}"/><Text text="{= ${ex>rateText} + ' × ' + ${ex>milesCount} + ' ' + ${i18n>exMiles} + ' = ' + ${ex>amountText} }" class="hrxExMileMobileSummary"/></VBox>
 										<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveMileage" type="Transparent" visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 									</cells>
 								</ColumnListItem>
