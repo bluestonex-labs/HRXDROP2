@@ -112,6 +112,12 @@
 
 						<Text text="{ex>/claim/itemsHint}" class="hrxMbSectionTitle"/>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/items', templateShareable: false}" class="hrxMbReqs">
+							<VBox renderType="Bare" class="hrxMbExGroupRow">
+							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->
+							<VBox renderType="Bare" visible="{ex>groupFirst}" class="hrxMbExTripHead">
+								<Text text="{ex>groupTitle}" class="hrxMbReqTitle"/>
+								<Text text="{ex>groupSub}" visible="{= !!${ex>groupSub} }" class="hrxMbReqSub"/>
+							</VBox>
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard">
 								<customData><core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxMbExReading">
@@ -187,7 +193,7 @@
 										<customData><core:CustomData key="field" value="grossAmount"/></customData>
 									</Input>
 									<Label text="{i18n>exTaxType}" class="hrxMbLabel"/>
-									<Select selectedKey="{ex>vatType}" editable="{= !${exView>/readOnly} }" width="100%"
+									<Select selectedKey="{ex>vatType}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 										items="{path: 'ex>/claim/taxTypes', templateShareable: false}" change=".onItemFieldChange">
 										<core:Item key="{ex>code}" text="{ex>text}"/>
 										<customData><core:CustomData key="field" value="vatType"/></customData>
@@ -203,6 +209,7 @@
 									</HBox>
 								</VBox>
 							</VBox>
+							</VBox>
 						</VBox>
 
 						<!-- Mileage -->
@@ -212,6 +219,12 @@
 								class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 						</HBox>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
+							<VBox renderType="Bare" class="hrxMbExGroupRow">
+							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->
+							<VBox renderType="Bare" visible="{ex>groupFirst}" class="hrxMbExTripHead">
+								<Text text="{ex>groupTitle}" class="hrxMbReqTitle"/>
+								<Text text="{ex>groupSub}" visible="{= !!${ex>groupSub} }" class="hrxMbReqSub"/>
+							</VBox>
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard hrxMbExEdit">
 								<HBox renderType="Bare" class="hrxMbRowB">
 									<Text text="{= ${ex>milesCount} ? ${ex>milesText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
@@ -245,6 +258,7 @@
 								</Input>
 								<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveMileage" visible="{= !${exView>/readOnly} }"
 									class="hrxIcon-trash hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+							</VBox>
 							</VBox>
 						</VBox>
 					</VBox>

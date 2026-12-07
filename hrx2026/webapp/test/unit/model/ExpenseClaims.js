@@ -116,4 +116,35 @@ sap.ui.define([
 		assert.deepEqual(limitRows(aItems[1], aItems).map(function (oRow) { return oRow.label; }), ["exCheckWithinMealLimit"], "second line of that day");
 		assert.deepEqual(limitRows(aItems[2], aItems).map(function (oRow) { return oRow.label; }), ["exCheckOverMealLimit"], "another day, over the limit on its own first line");
 	});
+
+	QUnit.module("ExpenseClaims: lines under their trips");
+
+	QUnit.test("rows follow the claim's trips, oldest first, rows without a trip last", function (assert) {
+		var aTrips = [
+			{ ID: "t1", title: "Client workshop", groupSub: "1 Dec 2026 – 2 Dec 2026 · Rechargeable · P-104" },
+			{ ID: "t2", title: "Team offsite", groupSub: "3 Dec 2026 – 4 Dec 2026" }
+		];
+		var aRows = [
+			{ ID: "parking", expenseDate: "2026-12-05", trip_ID: null },
+			{ ID: "meal", expenseDate: "2026-12-03", trip_ID: "t2" },
+			{ ID: "hotel", expenseDate: "2026-12-02", trip_ID: "t1" },
+			{ ID: "train", expenseDate: "2026-12-01", trip_ID: "t1" },
+			{ ID: "gone", expenseDate: "2026-12-01", trip_ID: "deleted-trip" },
+			{ ID: "new", expenseDate: null, trip_ID: "t1" }
+		];
+
+		var aGrouped = ExpenseClaims.groupRowsByTrip(aRows, aTrips, "expenseDate", "Unassigned");
+
+		assert.deepEqual(aGrouped.map(function (oRow) { return oRow.ID; }),
+			["train", "hotel", "new", "meal", "gone", "parking"], "trip order, then date, undated last within the trip");
+		assert.deepEqual(aGrouped.map(function (oRow) { return oRow.groupFirst; }),
+			[true, false, false, true, true, false], "a header above the first row of each group");
+		assert.deepEqual(aGrouped.filter(function (oRow) { return oRow.groupFirst; }).map(function (oRow) {
+			return [oRow.groupKey, oRow.groupTitle, oRow.groupSub];
+		}), [
+			["000", "Client workshop", "1 Dec 2026 – 2 Dec 2026 · Rechargeable · P-104"],
+			["001", "Team offsite", "3 Dec 2026 – 4 Dec 2026"],
+			["999", "Unassigned", ""]
+		], "each group's header");
+	});
 });

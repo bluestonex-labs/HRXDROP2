@@ -612,6 +612,20 @@ sap.ui.define([
 		/* ═════════════ Working out what the claim screen shows ═════════════ */
 
 		/**
+		 * Groups the Grid and Mileage tables by trip: the group header shows the
+		 * trip's reason, dates, rechargeable and project (set by _decorate).
+		 * @param {sap.ui.model.Context} oContext a line or mileage row
+		 * @returns {{key: string, text: string}} the row's group
+		 */
+		tripGroup: function (oContext) {
+			var sSub = oContext.getProperty("groupSub");
+			return {
+				key: oContext.getProperty("groupKey"),
+				text: oContext.getProperty("groupTitle") + (sSub ? " · " + sSub : "")
+			};
+		},
+
+		/**
 		 * Recomputes everything the claim screen shows from the claim's own fields:
 		 * line texts, the checks on each line, totals and what is left to do.
 		 */
@@ -621,17 +635,24 @@ sap.ui.define([
 			if (!oClaim) {
 				return;
 			}
-			oClaim.items = ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate");
-			oClaim.mileageClaims = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims, "tripDate");
 			var mTrips = {};
 			oClaim.trips.forEach(function (oTrip) {
 				oTrip.title = oTrip.reason || this._text("exTripUntitled");
 				oTrip.dateText = [displayDate(oTrip.startDate), displayDate(oTrip.endDate)].filter(Boolean).join(" – ");
+				// The trip's header above its lines: dates, then rechargeable and the project
+				oTrip.groupSub = [
+					oTrip.dateText,
+					oTrip.rechargeable ? this._text("exTripRechargeable") : "",
+					oTrip.rechargeable ? [oTrip.projectCode, oTrip.projectName].filter(Boolean).join(" ") : ""
+				].filter(Boolean).join(" · ");
 				oTrip.reasonInvalid = !oTrip.reason;
 				oTrip.startInvalid = !oTrip.startDate;
 				oTrip.endInvalid = !oTrip.endDate;
 				mTrips[oTrip.ID] = oTrip;
 			}.bind(this));
+			// Lines and mileage sit under their trips (oldest first), rows without a trip last
+			oClaim.items = ExpenseClaims.groupRowsByTrip(oClaim.items, oClaim.trips, "expenseDate", this._text("exTripGroupUnassigned"));
+			oClaim.mileageClaims = ExpenseClaims.groupRowsByTrip(oClaim.mileageClaims, oClaim.trips, "tripDate", this._text("exTripGroupUnassigned"));
 			oClaim.tripOptions = [{ ID: "", title: this._text("exTripUnassigned") }].concat(oClaim.trips);
 			oClaim.items.forEach(function (oItem) {
 				var oTrip = mTrips[oItem.trip_ID];
@@ -885,9 +906,12 @@ sap.ui.define([
 				oItem.dismissed = [];
 				oClaim.items.push(oItem);
 				this._decorate();
+				// The new line sits under its trip, so find it by its place in the list
+				var iItemIndex = oClaim.items.indexOf(oItem);
 				setTimeout(function () {
 					var oDomRef = this.getView().getDomRef();
-					var oTypeSelect = oDomRef && oDomRef.querySelector(".hrxExLineRow:last-child .sapMSlt");
+					var aLines = oDomRef ? oDomRef.querySelectorAll(".hrxExLine") : [];
+					var oTypeSelect = aLines[iItemIndex] && aLines[iItemIndex].querySelector(".hrxExEdit .sapMSlt");
 					if (oTypeSelect) {
 						oTypeSelect.focus();
 					}

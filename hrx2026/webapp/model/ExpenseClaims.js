@@ -90,6 +90,42 @@ sap.ui.define([], function () {
 	}
 
 	/**
+	 * Puts expense or mileage rows under their trips: the claim's trips in order, then
+	 * the rows without a trip. Within each group the rows stay oldest first. Each row
+	 * gets its group (groupKey, groupTitle, groupSub) and groupFirst on the first row of
+	 * a group, so the page can show the trip's header above that row.
+	 * @param {object[]} aRows expense or mileage rows
+	 * @param {object[]} aTrips the claim's trips, each with title and groupSub set
+	 * @param {string} sDateProperty the ISO date field used to sort
+	 * @param {string} sUnassignedTitle the header of the rows without a trip
+	 * @returns {object[]} the rows in display order
+	 */
+	function groupRowsByTrip(aRows, aTrips, sDateProperty, sUnassignedTitle) {
+		var mOrder = {};
+		(aTrips || []).forEach(function (oTrip, iIndex) {
+			mOrder[oTrip.ID] = iIndex;
+		});
+		var iUnassigned = (aTrips || []).length;
+		var aSorted = sortRowsByDate(aRows, sDateProperty).map(function (oRow, iIndex) {
+			var bHasTrip = !!oRow.trip_ID && Object.prototype.hasOwnProperty.call(mOrder, oRow.trip_ID);
+			return { row: oRow, index: iIndex, group: bHasTrip ? mOrder[oRow.trip_ID] : iUnassigned };
+		}).sort(function (oA, oB) {
+			return oA.group - oB.group || oA.index - oB.index;
+		});
+		var sPreviousKey = null;
+		return aSorted.map(function (oEntry) {
+			var oRow = oEntry.row;
+			var oTrip = oEntry.group < iUnassigned ? aTrips[oEntry.group] : null;
+			oRow.groupKey = oTrip ? String(oEntry.group).padStart(3, "0") : "999";
+			oRow.groupTitle = oTrip ? oTrip.title : sUnassignedTitle;
+			oRow.groupSub = oTrip ? oTrip.groupSub : "";
+			oRow.groupFirst = oRow.groupKey !== sPreviousKey;
+			sPreviousKey = oRow.groupKey;
+			return oRow;
+		});
+	}
+
+	/**
 	 * @param {number} fAmount an amount
 	 * @param {string} sCurrency GBP, INR, …
 	 * @returns {string} e.g. "£1,234.50"
@@ -448,6 +484,7 @@ sap.ui.define([], function () {
 		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
 		sortRowsByDate: sortRowsByDate,
+		groupRowsByTrip: groupRowsByTrip,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
 		todayIso: todayIso,
