@@ -58,4 +58,96 @@ sap.ui.define([
 			done();
 		}, 0);
 	});
+
+	QUnit.module("Expenses controller: mobile trip fields");
+
+	QUnit.test("Show next scrolls a focused trip field clear of the sticky footer", function (assert) {
+		var bFocused = false;
+		var oScroller = {
+			scrollTop: 0,
+			getBoundingClientRect: function () { return { bottom: 844 }; }
+		};
+		var oBar = { getBoundingClientRect: function () { return { top: 674 }; } };
+		var oDomRef = {
+			querySelector: function (sSelector) {
+				return sSelector === ".sapMPageEnableScrolling" ? oScroller : oBar;
+			}
+		};
+		var oField = {
+			focus: function () { bFocused = true; },
+			getBoundingClientRect: function () { return { bottom: 700 }; }
+		};
+		var oController = Object.create(ExpensesController.prototype);
+		oController.getView = function () { return { getDomRef: function () { return oDomRef; } }; };
+
+		oController._focusFieldAboveBar(oField);
+
+		assert.ok(bFocused, "the required trip control receives focus");
+		assert.strictEqual(oScroller.scrollTop, 38, "the field moves above the sticky footer with a 12px gap");
+	});
+
+	QUnit.test("receipt OCR creates the trip and parsed line after the reading completes", function (assert) {
+		var done = assert.async();
+		var oOldReadReceipt = ExpenseService.readReceipt;
+		var oOldAddTrip = ExpenseService.addTrip;
+		var oOldAddItem = ExpenseService.addItem;
+		var oOldPutReceipt = ExpenseService.putReceipt;
+		var oOldWarning = MessageBox.warning;
+		var bTripCreated = false;
+		var bItemCreated = false;
+		var bReceiptAttached = false;
+		var bWarned = false;
+		var iTimeout;
+		var fnComplete;
+		var oClaim = { ID: "claim-ocr", country: "UK", currency: "GBP", trips: [], items: [] };
+		var oController = Object.create(ExpensesController.prototype);
+		oController._pWrites = Promise.resolve();
+		oController._model = function () {
+			return { getProperty: function () { return oClaim; } };
+		};
+		oController._decorate = function () {
+			if (oClaim.items.length && !oClaim.items.some(function (oItem) { return oItem.reading; })) {
+				fnComplete();
+			}
+		};
+		oController._text = function (sKey) { return sKey; };
+		ExpenseService.readReceipt = function () {
+			return Promise.resolve({ vendor: "Example Cafe", expenseDate: "2026-12-07", grossAmount: 12.5, confidence: 0.9 });
+		};
+		ExpenseService.addTrip = function () {
+			bTripCreated = true;
+			return Promise.resolve({ ID: "trip-ocr", reason: "", startDate: null, endDate: null, rechargeable: false });
+		};
+		ExpenseService.addItem = function (sClaimId, oItem) {
+			bItemCreated = true;
+			return Promise.resolve(Object.assign({ ID: "item-ocr" }, oItem));
+		};
+		ExpenseService.putReceipt = function () {
+			bReceiptAttached = true;
+			return Promise.resolve();
+		};
+		MessageBox.warning = function () { bWarned = true; };
+
+		var pFinished = new Promise(function (resolve) { fnComplete = resolve; });
+		var oFile = new File(["safe test receipt"], "receipt.pdf", { type: "application/pdf" });
+		oController._readReceipts([oFile]);
+		Promise.race([
+			pFinished.then(function () { return true; }),
+			new Promise(function (resolve) { iTimeout = setTimeout(function () { resolve(false); }, 1000); })
+		]).then(function (bFinished) {
+			clearTimeout(iTimeout);
+			ExpenseService.readReceipt = oOldReadReceipt;
+			ExpenseService.addTrip = oOldAddTrip;
+			ExpenseService.addItem = oOldAddItem;
+			ExpenseService.putReceipt = oOldPutReceipt;
+			MessageBox.warning = oOldWarning;
+			assert.ok(bFinished, "the placeholder is replaced after the OCR result is saved");
+			assert.ok(bTripCreated, "a missing trip is created without blocking the write queue");
+			assert.ok(bItemCreated, "the parsed receipt line is created");
+			assert.ok(bReceiptAttached, "the receipt is attached to the created line");
+			assert.notOk(bWarned, "no receipt error is shown");
+			assert.strictEqual(oClaim.items[0] && oClaim.items[0].merchant, "Example Cafe", "the OCR result is visible on the line");
+			done();
+		});
+	});
 });

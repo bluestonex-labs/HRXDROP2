@@ -184,6 +184,29 @@ sap.ui.define([
 			});
 		},
 
+		/** Keeps a focused trip field above the sticky mobile action bar. */
+		_focusFieldAboveBar: function (oField) {
+			if (!oField) {
+				return;
+			}
+			oField.focus();
+
+			var oDomRef = this.getView().getDomRef();
+			var oScroller = oDomRef && oDomRef.querySelector(".sapMPageEnableScrolling");
+			var oBar = oDomRef && oDomRef.querySelector(".hrxExBar");
+			if (!oScroller || !oBar) {
+				return;
+			}
+
+			var rField = oField.getBoundingClientRect();
+			var rScroller = oScroller.getBoundingClientRect();
+			var rBar = oBar.getBoundingClientRect();
+			var iVisibleBottom = Math.min(rScroller.bottom, rBar.top) - 12;
+			if (rField.bottom > iVisibleBottom) {
+				oScroller.scrollTop += rField.bottom - iVisibleBottom;
+			}
+		},
+
 		/**
 		 * A press on one of this page's top bar buttons (App.controller onTopBarButton).
 		 * @param {string} sKey refresh or create
@@ -1195,7 +1218,7 @@ sap.ui.define([
 						? ".hrxMbCard .hrxMbReqs > .hrxMbExCard" : ".hrxExTripRow";
 					var aTripRows = oDomRef && oDomRef.querySelectorAll(sSelector);
 					var oInvalidField = aTripRows && aTripRows[iTripIndex] && aTripRows[iTripIndex].querySelector("[aria-invalid='true']");
-					if (oInvalidField) { oInvalidField.focus(); }
+					this._focusFieldAboveBar(oInvalidField);
 				}.bind(this), 0);
 				return;
 			}
@@ -1351,9 +1374,7 @@ sap.ui.define([
 				}.bind(this)).then(function (oReading) {
 					// The receipt service currently returns one claim line by default.
 					var aLines = ExpenseClaims.linesFromReading(oReading, oClaim.currency, bScreenshot);
-					return this._queueWrite(function () {
-						return this._createReadLines(oClaim, aLines, oFile);
-					}.bind(this));
+					return this._createReadLines(oClaim, aLines, oFile);
 				}.bind(this)).then(function (aItems) {
 					aItems.forEach(function (oItem) {
 						oItem.open = false;
@@ -1389,41 +1410,50 @@ sap.ui.define([
 			var aItems = [];
 			var pCreated = Promise.resolve();
 			return this._ensureTrip(oClaim).then(function (oTrip) {
-			aLines.forEach(function (oLine) {
-				var oItem = Object.assign({}, oLine);
-				oItem.trip_ID = oTrip.ID;
-				delete oItem.scanConfidence;
-				delete oItem.detectedType;
-				pCreated = pCreated.then(function () {
-					return ExpenseService.addItem(oClaim.ID, oItem);
-				}).then(function (oCreated) {
-					oCreated.scanConfidence = oLine.scanConfidence;
-					oCreated.detectedType = oLine.detectedType;
-					aItems.push(oCreated);
-				});
-			});
-			var bOthersWithout = oClaim.items.some(function (oOther) {
-				return !oOther.reading && !oOther.receiptAttached;
-			});
-			return pCreated.then(function () {
-				if (aItems.length > 1 && !bOthersWithout) {
-					return ExpenseService.putReceipt(aItems[0].ID, oFile, oFile.name).then(function () {
-						return ExpenseService.shareReceipt(oClaim.ID, aItems[0].ID);
+				aLines.forEach(function (oLine) {
+					var oItem = Object.assign({}, oLine);
+					oItem.trip_ID = oTrip.ID;
+					delete oItem.scanConfidence;
+					delete oItem.detectedType;
+					pCreated = pCreated.then(function () {
+						return this._queueWrite(function () {
+							return ExpenseService.addItem(oClaim.ID, oItem);
+						});
+					}.bind(this)).then(function (oCreated) {
+						oCreated.scanConfidence = oLine.scanConfidence;
+						oCreated.detectedType = oLine.detectedType;
+						aItems.push(oCreated);
 					});
-				}
-				return aItems.reduce(function (pUpload, oItem) {
-					return pUpload.then(function () {
-						return ExpenseService.putReceipt(oItem.ID, oFile, oFile.name);
-					});
-				}, Promise.resolve());
-			}).then(function () {
-				aItems.forEach(function (oItem) {
-					oItem.receiptAttached = true;
-					oItem.receiptFileName = oFile.name;
+				}.bind(this));
+
+				var bOthersWithout = oClaim.items.some(function (oOther) {
+					return !oOther.reading && !oOther.receiptAttached;
 				});
-				return aItems;
-			});
-		}.bind(this));
+				return pCreated.then(function () {
+					if (aItems.length > 1 && !bOthersWithout) {
+						return this._queueWrite(function () {
+							return ExpenseService.putReceipt(aItems[0].ID, oFile, oFile.name);
+					}).then(function () {
+						return this._queueWrite(function () {
+							return ExpenseService.shareReceipt(oClaim.ID, aItems[0].ID);
+						});
+					}.bind(this));
+					}
+					return aItems.reduce(function (pUpload, oItem) {
+						return pUpload.then(function () {
+							return this._queueWrite(function () {
+								return ExpenseService.putReceipt(oItem.ID, oFile, oFile.name);
+							});
+						}.bind(this));
+					}.bind(this), Promise.resolve());
+				}.bind(this)).then(function () {
+					aItems.forEach(function (oItem) {
+						oItem.receiptAttached = true;
+						oItem.receiptFileName = oFile.name;
+					});
+					return aItems;
+				});
+			}.bind(this));
 		},
 
 		/* ═════════════ Mileage ═════════════ */
