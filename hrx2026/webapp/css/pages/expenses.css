@@ -1643,6 +1643,12 @@
 		padding: 12px 16px;
 	}
 
+	/* Reserve the pinned bar's 180px mobile height plus its 34px negative margin,
+	   so the last mileage fields can scroll fully above the footer. */
+	.hrxExpenses:not(.hrxExApprovals) .hrxExMileageCard[data-editable="yes"] {
+		margin-bottom: 214px;
+	}
+
 	.hrxExpenses:not(.hrxExApprovals) .hrxExBarTotal {
 		flex-wrap: wrap;
 		white-space: normal;

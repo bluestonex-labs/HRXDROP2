@@ -550,7 +550,10 @@
 					</VBox>
 
 					<!-- Mileage -->
-					<VBox renderType="Bare" class="hrxExCard">
+					<VBox renderType="Bare" class="hrxExCard hrxExMileageCard">
+						<customData>
+							<core:CustomData key="editable" value="{= !${exView>/readOnly} ? 'yes' : 'no' }" writeToDom="true" />
+						</customData>
 						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
 							<VBox renderType="Bare">
 								<Title text="{i18n>exMileage}" level="H3" class="hrxExCardTitle" />
