@@ -7,6 +7,7 @@ sap.ui.define([
 	var ValueState = coreLibrary.ValueState;
 
 	var oDisplayDate = DateFormat.getDateInstance({ style: "medium" });
+	var oMonthYear = DateFormat.getDateInstance({ pattern: "MMMM yyyy" });
 
 	/**
 	 * The services hand dates back in three shapes: real Date objects (OData reads via
@@ -50,6 +51,15 @@ sap.ui.define([
 		date: function (vDate) {
 			var oDate = toDate(vDate);
 			return oDate ? oDisplayDate.format(oDate) : "";
+		},
+
+		/**
+		 * @param {Date|string} vDate any day of the month
+		 * @returns {string} e.g. "June 2026", empty when there is none
+		 */
+		monthYear: function (vDate) {
+			var oDate = toDate(vDate);
+			return oDate ? oMonthYear.format(oDate) : "";
 		},
 
 		/**

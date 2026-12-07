@@ -6,8 +6,9 @@ sap.ui.define([
 	"./DocumentService",
 	"./CurrentUser",
 	"./Notifications",
-	"./HrxServices"
-], function (Hrx, HrxTime, HrxLegacy, Documents, DocumentService, CurrentUser, Notifications, HrxServices) {
+	"./HrxServices",
+	"./PayslipService"
+], function (Hrx, HrxTime, HrxLegacy, Documents, DocumentService, CurrentUser, Notifications, HrxServices, PayslipService) {
 	"use strict";
 
 	// Which notifications have been read: kept by the HRX service per employee once it
@@ -133,6 +134,12 @@ sap.ui.define([
 					return Notifications.documents((aResults[0] || []).filter(function (oDocument) {
 						return Documents.isFor(oDocument, oMe);
 					}), mMine);
+				})) : Promise.resolve(null),
+
+				// New payslips, and one being corrected - from the payslips service, which
+				// returns only the signed-in person's own
+				PayslipService.isDeployed() ? settle(PayslipService.myPayslips().then(function (aPayslips) {
+					return Notifications.payslips(aPayslips, oAt);
 				})) : Promise.resolve(null),
 
 				// Requests waiting for this manager to decide, and approved leave an

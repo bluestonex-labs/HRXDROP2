@@ -189,6 +189,46 @@ sap.ui.define([], function () {
 		},
 
 		/**
+		 * Payslip notifications, from the employee's own payslips (PayslipService):
+		 * - "New payslip": released in the last 14 days, for this month or last month
+		 *   (older months loaded as history bring no notification);
+		 * - "being corrected": a payslip that was recalled, until a corrected one is
+		 *   released (the service stops returning it then).
+		 * @param {Array<object>} aPayslips the employee's payslips
+		 * @param {Date} oNow now
+		 * @returns {Array<object>} notifications
+		 */
+		payslips: function (aPayslips, oNow) {
+			var oSince = this.decisionsSince(oNow);
+			var oLastMonth = new Date(oNow.getFullYear(), oNow.getMonth() - 1, 1);
+			var sLastMonth = oLastMonth.getFullYear() + "-" + pad(oLastMonth.getMonth() + 1);
+
+			return (aPayslips || []).map(function (oPayslip) {
+				var oReleased = new Date(oPayslip.ReleasedAt);
+				if (oPayslip.Status === "Recalled") {
+					return {
+						id: "payslipFix:" + oPayslip.ID,
+						kind: "payslipCorrecting",
+						period: oPayslip.PayPeriod,
+						at: isNaN(oReleased) ? oNow : oReleased,
+						route: "payslips"
+					};
+				}
+				if (oPayslip.Status === "Released" && oReleased >= oSince && oPayslip.PayPeriod >= sLastMonth) {
+					return {
+						id: "payslip:" + oPayslip.ID,
+						kind: "payslip",
+						period: oPayslip.PayPeriod,
+						extra: oPayslip.ExtraLabel || "",
+						at: oReleased,
+						route: "payslips"
+					};
+				}
+				return null;
+			}).filter(Boolean);
+		},
+
+		/**
 		 * @param {Array<object>} aItems notifications
 		 * @param {Array<string>} aRead the ids marked as read
 		 * @returns {Array<object>} the unread ones, newest first

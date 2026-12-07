@@ -66,6 +66,10 @@ sap.ui.define([
 		timesheetreport: { textKey: "pageActionRefresh", icon: "sap-icon://refresh" }
 	};
 
+	// Pages that show a "New" tag in the menu while they are new. Take a page out of
+	// this list once people know it.
+	var NEW_PAGES = ["payslips"];
+
 	// The only pages a phone has (Component._usePhoneTargets); any other route sends
 	// it back to Home.
 	var PHONE_ROUTES = ["home", "timesheet", "leave"];
@@ -135,8 +139,13 @@ sap.ui.define([
 				var oRow = oItem.getDomRef();
 				if (oRow) {
 					oRow.setAttribute("data-nav-key", oItem.getKey());
+					// A "New" tag on pages that have just arrived (style.css draws it)
+					var oText = oRow.querySelector(".sapTntNLITextAndTagContainer");
+					if (oText && NEW_PAGES.indexOf(oItem.getKey()) !== -1) {
+						oText.setAttribute("data-new", this.getText("navNew"));
+					}
 				}
-			});
+			}, this);
 		},
 
 		/**
@@ -273,6 +282,13 @@ sap.ui.define([
 					break;
 				case "document":
 					sSubject = this.getText("notifDocument", [oItem.name]);
+					break;
+				case "payslip":
+					sSubject = this.getText("notifPayslip", [formatter.monthYear(oItem.period + "-01")]);
+					sDetail = oItem.extra;
+					break;
+				case "payslipCorrecting":
+					sSubject = this.getText("notifPayslipCorrecting", [formatter.monthYear(oItem.period + "-01")]);
 					break;
 				case "approvals":
 					sSubject = this.getText(oItem.count === 1 ? "notifApprovalsOne" : "notifApprovals", [oItem.count]);

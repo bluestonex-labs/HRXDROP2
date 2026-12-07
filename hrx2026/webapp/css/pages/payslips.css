@@ -37,3 +37,115 @@
 .hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected .sapMITBText {
 	color: var(--ice-deep);
 }
+
+/* ── My payslips: the two tiles (the design's .kpi) ── */
+.hrxApp .hrxPayslips .hrxPsTiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.hrxApp .hrxPayslips .hrxPsTile {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 18px 20px;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-top: 2px solid var(--ice);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	min-width: 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsTileNet {
+	border-top-color: var(--mint);
+}
+
+.hrxApp .hrxPayslips .hrxPsTileLabel {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--txt-2);
+}
+
+.hrxApp .hrxPayslips .hrxPsTileValue {
+	font-family: var(--disp);
+	font-size: 34px;
+	font-weight: 700;
+	line-height: 1.1;
+	text-transform: uppercase;
+	color: var(--ink);
+}
+
+.hrxApp .hrxPayslips .hrxPsTileNet .hrxPsTileValue {
+	text-transform: none;
+}
+
+.hrxApp .hrxPayslips .hrxPsTileSub {
+	font-size: 13px;
+	color: var(--txt-2);
+}
+
+.hrxApp .hrxPayslips .hrxPsTileActions {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+/* ── Your payslips: the card with the year picker, the ⋮ menu and the list ── */
+.hrxApp .hrxPayslips .hrxPsCard {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	overflow: hidden;
+}
+
+.hrxApp .hrxPayslips .hrxPsCardHead {
+	padding: 14px 20px;
+	border-bottom: 1px solid var(--line);
+}
+
+.hrxApp .hrxPayslips .hrxPsCardTools {
+	display: flex;
+	gap: 8px;
+}
+
+.hrxApp .hrxPayslips .hrxPsPeriod {
+	display: flex;
+	gap: 8px;
+}
+
+.hrxApp .hrxPayslips .hrxPsPeriodText {
+	font-weight: 700;
+}
+
+.hrxApp .hrxPayslips .hrxPsNet {
+	font-weight: 700;
+}
+
+.hrxApp .hrxPayslips .hrxPsRowActions {
+	display: flex;
+	gap: 6px;
+}
+
+/* ── The payslip viewer ── */
+.hrxApp .hrxPsViewer .hrxPsViewerBody {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: 100%;
+}
+
+.hrxApp .hrxPsViewer .hrxPsPdf {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+@media (max-width: 900px) {
+	.hrxApp .hrxPayslips .hrxPsTiles {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

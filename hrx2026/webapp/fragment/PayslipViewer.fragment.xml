@@ -1,0 +1,37 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- One payslip, as the PDF the service returned. The service only returns a
+	     payslip whose name and payroll number match the signed-in person, so the
+	     "Checked for you" line states what it checked. -->
+	<Dialog
+		id="payslipViewer"
+		title="{psViewer>/title}"
+		contentWidth="760px"
+		resizable="true"
+		draggable="true"
+		afterClose=".onViewerClosed"
+		class="hrxModal hrxModalWide hrxPsViewer">
+		<content>
+			<VBox renderType="Bare" class="hrxPsViewerBody">
+				<MessageStrip text="{psViewer>/checked}" type="Success" showIcon="true" />
+				<PDFViewer
+					source="{psViewer>/url}"
+					isTrustedSource="true"
+					showDownloadButton="false"
+					error=".onViewerError"
+					sourceValidationFailed=".onViewerError"
+					height="62vh"
+					width="100%"
+					class="hrxPsPdf" />
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{i18n>psDownload}" icon="sap-icon://download" press=".onDownloadViewed" class="hrxModalBtn hrxModalBtnGhost" />
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>psClose}" type="Emphasized" press=".onCloseViewer" class="hrxModalBtn hrxModalBtnPrimary" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

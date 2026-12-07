@@ -1,0 +1,16 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- Download several of your payslips as one zip. Each choice says how many it
+	     holds; one with none is greyed out. -->
+	<Menu
+		id="payslipBundleMenu"
+		title="{i18n>psDownloadSeveral}"
+		itemSelected=".onDownloadBundle"
+		items="{ps>/bundles}">
+		<MenuItem text="{ps>text}" enabled="{ps>enabled}" icon="sap-icon://download">
+			<customData><core:CustomData key="kind" value="{ps>key}" /></customData>
+		</MenuItem>
+	</Menu>
+</core:FragmentDefinition>
