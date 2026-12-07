@@ -91,7 +91,19 @@
 									<Text text="{mp>ClientDesc}" wrapping="false" class="hrxMpRowSub" />
 								</VBox>
 								<VBox renderType="Bare" class="hrxMpRowSide">
-									<HBox renderType="Bare" class="hrxMpRowPill">
+									<HBox renderType="Bare" alignItems="Center" class="hrxMpRowPill">
+										<!-- Past its end date but still open for booking - worth a look -->
+										<core:Icon
+											src="sap-icon://tabler/alert-triangle"
+											alt="{i18n>mpOutOfDateBookable}"
+											useIconTooltip="false"
+											visible="{parts: ['mp>IsTimeBookingAllowed', 'mp>EndDate'], formatter: '.isOutOfDateButBookable'}"
+											class="hrxMpRowStale">
+											<!-- shown in a small box on hover (css/pages/manage-projects.css) -->
+											<core:customData>
+												<core:CustomData key="tip" value="{i18n>mpOutOfDateBookable}" writeToDom="true" />
+											</core:customData>
+										</core:Icon>
 										<Text
 											text="{= ${mp>IsTimeBookingAllowed} === 'Y' ? ${i18n>mpStatusOpen} : ${i18n>mpStatusClosed} }"
 											wrapping="false"

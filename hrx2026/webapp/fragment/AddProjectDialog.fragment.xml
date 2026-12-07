@@ -73,6 +73,17 @@
 						<core:ListItem key="{mp>PriorityKey}" text="{mp>PriorityDesc}" />
 					</ComboBox>
 				</VBox>
+				<!-- The project's total billable days, so people assigned to it have days
+				     to book against from the start. It can be changed on the Info tab. -->
+				<VBox renderType="Bare" class="hrxMpField">
+					<Label text="{i18n>mpFieldBillableDays}" labelFor="newProjectBillableDays" class="hrxModalLabel" />
+					<Input
+						id="newProjectBillableDays"
+						value="{mpForm>/TotBillableDays}"
+						type="Number"
+						placeholder="{i18n>mpFieldBillableDaysPlaceholder}"
+						class="hrxMpInput" />
+				</VBox>
 			</grid:CSSGrid>
 		</content>
 		<beginButton>

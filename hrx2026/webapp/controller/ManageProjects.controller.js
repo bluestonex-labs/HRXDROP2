@@ -578,6 +578,9 @@ sap.ui.define([
 				TimeBooking: true,
 				taskKeys: []
 			});
+			if (this.byId("newProjectBillableDays")) {
+				this.byId("newProjectBillableDays").setValueState("None");
+			}
 			this._openDialog("_pAddProjectDialog", "bsx.hrx.hrx2026.fragment.AddProjectDialog");
 		},
 
@@ -596,6 +599,15 @@ sap.ui.define([
 			], true);
 			if (!bDesc || !bPicked) {
 				Toast.error(this.getText("mpMandatory"));
+				return;
+			}
+
+			// Billable days can be left empty (saved as 0), but never below 0.
+			var oDaysInput = this.byId("newProjectBillableDays");
+			var bDaysOk = !(parseFloat(oForm.TotBillableDays) < 0);
+			oDaysInput.setValueState(bDaysOk ? "None" : "Error");
+			oDaysInput.setValueStateText(bDaysOk ? "" : this.getText("mpBillableDaysNegative"));
+			if (!bDaysOk) {
 				return;
 			}
 
@@ -1091,6 +1103,20 @@ sap.ui.define([
 		 * @param {Date|string} vTo the project's end
 		 * @returns {string} "1 Apr 2020 – 31 Dec 2029", or whichever end is known
 		 */
+		/**
+		 * A project whose end date has passed but is still open for booking - the PMO
+		 * may want to close it or move its end date.
+		 * @param {string} sBookingAllowed IsTimeBookingAllowed, "Y" or "N"
+		 * @param {string|Date} vEnd the project's end date
+		 * @returns {boolean} true when it ended before today and can still be booked
+		 */
+		isOutOfDateButBookable: function (sBookingAllowed, vEnd) {
+			var oEnd = formatter.toDate(vEnd);
+			var oToday = new Date();
+			oToday.setHours(0, 0, 0, 0);
+			return sBookingAllowed === "Y" && !!oEnd && oEnd < oToday;
+		},
+
 		formatDateRange: function (vFrom, vTo) {
 			var sFrom = this.formatDay(vFrom);
 			var sTo = this.formatDay(vTo);
