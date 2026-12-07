@@ -188,14 +188,15 @@ sap.ui.define([
 		return sEntitySet + "(ID=" + sId + ",IsActiveEntity=" + (bActive ? "true" : "false") + ")";
 	}
 
-	// Everything of a claim the pages show, items and mileage included. The receipt
-	// itself is left out: it is read separately, only when someone opens it.
-	var ITEM_FIELDS = "ID,IsActiveEntity,expenseDate,expenseType_code,destination,reasonForTrip,vatType," +
+	// Everything of a claim the pages show, including trip data and line assignments.
+	// The receipt itself is left out: it is read separately, only when someone opens it.
+	var ITEM_FIELDS = "ID,IsActiveEntity,expenseDate,expenseType_code,destination,merchant,reasonForTrip,trip_ID,vatType," +
 		"grossAmount,netAmount,vatAmount,originalAmount,originalCurrency,fxRate,fxTargetCurrency," +
 		"receiptAttached,receiptFileName,receiptMimeType,notes";
-	var MILEAGE_FIELDS = "ID,IsActiveEntity,tripDate,destination,reasonForTrip,engineType,milesCount,ratePerMile,totalAmount";
+	var MILEAGE_FIELDS = "ID,IsActiveEntity,tripDate,destination,reasonForTrip,trip_ID,engineType,milesCount,ratePerMile,totalAmount";
+	var TRIP_FIELDS = "ID,IsActiveEntity,reason,startDate,endDate,rechargeable,projectCode,projectName";
 	var CLAIM_EXPAND = "items($select=" + ITEM_FIELDS + ";$orderby=expenseDate),mileageClaims($select=" +
-		MILEAGE_FIELDS + ";$orderby=tripDate)";
+		MILEAGE_FIELDS + ";$orderby=tripDate),trips($select=" + TRIP_FIELDS + ";$orderby=startDate)";
 
 	return {
 
@@ -213,7 +214,7 @@ sap.ui.define([
 		},
 
 		/**
-		 * The employee's claims, each with its items and mileage. A claim with an open
+		 * The employee's claims, each with its trips, items and mileage. A claim with an open
 		 * draft comes back as the draft, so changes not yet saved still show.
 		 * @returns {Promise<Array<object>>} the claims, newest period first
 		 */
@@ -230,7 +231,7 @@ sap.ui.define([
 		/**
 		 * @param {string} sId the claim
 		 * @param {boolean} bActive the saved claim (true) or its draft (false)
-		 * @returns {Promise<object>} the claim with items and mileage
+		 * @returns {Promise<object>} the claim with trips, items and mileage
 		 */
 		claim: function (sId, bActive) {
 			return send(EXPENSE_ROOT + "/" + draftPath("MyClaims", sId, bActive) + query({ $expand: CLAIM_EXPAND }));
@@ -291,6 +292,14 @@ sap.ui.define([
 
 		addItem: function (sClaimId, oItem) {
 			return send(EXPENSE_ROOT + "/" + draftPath("MyClaims", sClaimId, false) + "/items", jsonRequest("POST", oItem));
+		},
+
+		addTrip: function (sClaimId, oTrip) {
+			return send(EXPENSE_ROOT + "/" + draftPath("MyClaims", sClaimId, false) + "/trips", jsonRequest("POST", oTrip));
+		},
+
+		updateTrip: function (sTripId, oChanges) {
+			return send(EXPENSE_ROOT + "/" + draftPath("MyTrips", sTripId, false), jsonRequest("PATCH", oChanges));
 		},
 
 		updateItem: function (sItemId, oChanges) {
@@ -436,17 +445,19 @@ sap.ui.define([
 
 		/**
 		 * @param {string} sId a claim waiting for a decision
-		 * @returns {Promise<object>} the claim with its items and mileage
+		 * @returns {Promise<object>} the claim with its trips, items and mileage
 		 */
 		approvalClaim: function (sId) {
 			return send(APPROVAL_ROOT + "/Approvals(" + sId + ")").then(function (oClaim) {
 				var sFilter = "claim_ID eq " + sId;
 				return Promise.all([
 					send(APPROVAL_ROOT + "/ApprovalItems" + query({ $filter: sFilter, $select: ITEM_FIELDS.replace("IsActiveEntity,", ""), $orderby: "expenseDate" })),
-					send(APPROVAL_ROOT + "/ApprovalMileage" + query({ $filter: sFilter, $select: MILEAGE_FIELDS.replace("IsActiveEntity,", ""), $orderby: "tripDate" }))
+						send(APPROVAL_ROOT + "/ApprovalMileage" + query({ $filter: sFilter, $select: MILEAGE_FIELDS.replace("IsActiveEntity,", ""), $orderby: "tripDate" })),
+						send(APPROVAL_ROOT + "/ApprovalTrips" + query({ $filter: sFilter, $select: TRIP_FIELDS.replace("IsActiveEntity,", ""), $orderby: "startDate" }))
 				]).then(function (aAnswers) {
 					oClaim.items = aAnswers[0].value;
 					oClaim.mileageClaims = aAnswers[1].value;
+					oClaim.trips = aAnswers[2].value;
 					return oClaim;
 				});
 			});

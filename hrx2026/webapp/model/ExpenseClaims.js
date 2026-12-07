@@ -72,6 +72,60 @@ sap.ui.define([], function () {
 	}
 
 	/**
+	 * @param {object[]} aRows expense or mileage rows
+	 * @param {string} sDateProperty the ISO date field used to sort
+	 * @returns {object[]} rows oldest first, with undated rows last and ties stable
+	 */
+	function sortRowsByDate(aRows, sDateProperty) {
+		return (aRows || []).map(function (oRow, iIndex) {
+			return { row: oRow, index: iIndex, date: oRow[sDateProperty] ? String(oRow[sDateProperty]).slice(0, 10) : "" };
+		}).sort(function (oA, oB) {
+			if (!oA.date && oB.date) { return 1; }
+			if (oA.date && !oB.date) { return -1; }
+			if (oA.date !== oB.date) { return oA.date.localeCompare(oB.date); }
+			return oA.index - oB.index;
+		}).map(function (oEntry) {
+			return oEntry.row;
+		});
+	}
+
+	/**
+	 * Puts expense or mileage rows under their trips: the claim's trips in order, then
+	 * the rows without a trip. Within each group the rows stay oldest first. Each row
+	 * gets its group (groupKey, groupTitle, groupSub) and groupFirst on the first row of
+	 * a group, so the page can show the trip's header above that row.
+	 * @param {object[]} aRows expense or mileage rows
+	 * @param {object[]} aTrips the claim's trips, each with title and groupSub set
+	 * @param {string} sDateProperty the ISO date field used to sort
+	 * @param {string} sUnassignedTitle the header of the rows without a trip
+	 * @returns {object[]} the rows in display order
+	 */
+	function groupRowsByTrip(aRows, aTrips, sDateProperty, sUnassignedTitle) {
+		var mOrder = {};
+		(aTrips || []).forEach(function (oTrip, iIndex) {
+			mOrder[oTrip.ID] = iIndex;
+		});
+		var iUnassigned = (aTrips || []).length;
+		var aSorted = sortRowsByDate(aRows, sDateProperty).map(function (oRow, iIndex) {
+			var bHasTrip = !!oRow.trip_ID && Object.prototype.hasOwnProperty.call(mOrder, oRow.trip_ID);
+			return { row: oRow, index: iIndex, group: bHasTrip ? mOrder[oRow.trip_ID] : iUnassigned };
+		}).sort(function (oA, oB) {
+			return oA.group - oB.group || oA.index - oB.index;
+		});
+		var sPreviousKey = null;
+		return aSorted.map(function (oEntry) {
+			var oRow = oEntry.row;
+			var oTrip = oEntry.group < iUnassigned ? aTrips[oEntry.group] : null;
+			oRow.groupKey = oTrip ? String(oEntry.group).padStart(3, "0") : "999";
+			oRow.groupTitle = oTrip ? oTrip.title : sUnassignedTitle;
+			oRow.groupSub = oTrip ? oTrip.groupSub : "";
+			oRow.groupFirst = oRow.groupKey !== sPreviousKey;
+			sPreviousKey = oRow.groupKey;
+			return oRow;
+		});
+	}
+
+	/**
 	 * @param {number} fAmount an amount
 	 * @param {string} sCurrency GBP, INR, …
 	 * @returns {string} e.g. "£1,234.50"
@@ -124,12 +178,11 @@ sap.ui.define([], function () {
 		return { net: round2(fNet), tax: round2(fTax), total: round2(fTotal) };
 	}
 
-	/** @returns {string[]} the fields an item still needs (date, type, reason, gross) */
+	/** @returns {string[]} the fields an item still needs (date, type, gross) */
 	function missingItemFields(oItem) {
 		var aMissing = [];
 		if (isBlank(oItem.expenseDate)) { aMissing.push("date"); }
 		if (isBlank(oItem.expenseType_code)) { aMissing.push("type"); }
-		if (isBlank(oItem.reasonForTrip)) { aMissing.push("reason"); }
 		if (!(Number(oItem.grossAmount) > 0)) { aMissing.push("gross"); }
 		return aMissing;
 	}
@@ -303,6 +356,15 @@ sap.ui.define([], function () {
 		var sFirst = null;
 		var aItems = oClaim.items || [];
 		var aMileage = oClaim.mileageClaims || [];
+		var aTrips = oClaim.trips || [];
+		var mTrips = {};
+		aTrips.forEach(function (oTrip) {
+			mTrips[oTrip.ID] = oTrip;
+			if (isBlank(oTrip.reason) || isBlank(oTrip.startDate) || isBlank(oTrip.endDate) || oTrip.startDate > oTrip.endDate) {
+				iToFix++;
+				sFirst = sFirst || "trip:" + oTrip.ID;
+			}
+		});
 
 		if (isBlank(oClaim.claimPeriod)) {
 			iToFix++;
@@ -314,7 +376,10 @@ sap.ui.define([], function () {
 				return;
 			}
 			var oChecks = itemChecks(oItem, oContext);
-			if (missingItemFields(oItem).length || oChecks.you.length) {
+			var oTrip = mTrips[oItem.trip_ID];
+			var bTripMismatch = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate ||
+				(oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate);
+			if (missingItemFields(oItem).length || oChecks.you.length || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oItem.ID;
 			}
@@ -323,7 +388,10 @@ sap.ui.define([], function () {
 			}
 		});
 		aMileage.forEach(function (oMileage) {
-			if (missingMileageFields(oMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso())) {
+			var oTrip = mTrips[oMileage.trip_ID];
+			var bTripMismatch = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate ||
+				(oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate);
+			if (missingMileageFields(oMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso()) || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oMileage.ID;
 			}
@@ -361,8 +429,9 @@ sap.ui.define([], function () {
 
 		var fnLine = function (fReceiptAmount, fHomeAmount, sType, sNotes, fVatAmount) {
 			return {
-				expenseDate: oReading.expenseDate || todayIso(),
+				expenseDate: oReading.expenseDate || null,
 				expenseType_code: sType || null,
+				merchant: oReading.vendor || "",
 				destination: oReading.vendor || "",
 				grossAmount: fHomeAmount === null || isNaN(fHomeAmount) ? null : round2(fHomeAmount),
 				vatType: oReading.vatType || (bForeign ? "ZR" : "STD"),
@@ -414,6 +483,8 @@ sap.ui.define([], function () {
 		CURRENCY_OF_COUNTRY: CURRENCY_OF_COUNTRY,
 		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
+		sortRowsByDate: sortRowsByDate,
+		groupRowsByTrip: groupRowsByTrip,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
 		todayIso: todayIso,

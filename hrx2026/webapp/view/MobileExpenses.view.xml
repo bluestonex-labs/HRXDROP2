@@ -86,6 +86,21 @@
 								visible="{= !!${exView>/readOnly} || ${ex>/claim/items}.length > 0 || ${ex>/claim/mileageClaims}.length > 0 }"/>
 						</VBox>
 
+						<VBox renderType="Bare" class="hrxMbCard">
+							<HBox renderType="Bare" class="hrxMbRowB"><Text text="{i18n>exTrips}" class="hrxMbSectionTitle"/><Button text="{i18n>exAddTrip}" icon="sap-icon://add" press=".onAddTrip" visible="{= !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/></HBox>
+							<VBox items="{path: 'ex>/claim/trips', templateShareable: false}" renderType="Bare" class="hrxMbReqs">
+								<VBox renderType="Bare" class="hrxMbExCard hrxMbExEdit">
+									<Label text="{i18n>exTripReason}" required="true" class="hrxMbLabel"/><Input value="{ex>reason}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reason} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="reason"/></customData></Input>
+									<Label text="{i18n>exTripStart}" required="true" class="hrxMbLabel"/><DatePicker value="{ex>startDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>startDate} ? 'Error' : 'None' }" change=".onTripFieldChange" width="100%"><customData><core:CustomData key="field" value="startDate"/></customData></DatePicker>
+									<Label text="{i18n>exTripEnd}" required="true" class="hrxMbLabel"/><DatePicker value="{ex>endDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>endDate} ? 'Error' : 'None' }" change=".onTripFieldChange" width="100%"><customData><core:CustomData key="field" value="endDate"/></customData></DatePicker>
+									<CheckBox text="{i18n>exTripRechargeable}" selected="{ex>rechargeable}" enabled="{= !${exView>/readOnly} }" select=".onTripFieldChange"><customData><core:CustomData key="field" value="rechargeable"/></customData></CheckBox>
+									<Label text="{i18n>exTripProjectCode}" visible="{ex>rechargeable}" class="hrxMbLabel"/><Input value="{ex>projectCode}" visible="{ex>rechargeable}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectCode"/></customData></Input>
+									<Label text="{i18n>exTripProjectName}" visible="{ex>rechargeable}" class="hrxMbLabel"/><Input value="{ex>projectName}" visible="{ex>rechargeable}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectName"/></customData></Input>
+								</VBox>
+							</VBox>
+							<Text text="{i18n>exNoTrips}" visible="{= ${ex>/claim/trips}.length === 0 }" class="hrxExNoRows"/>
+						</VBox>
+
 						<!-- Receipts first: the camera, then the phone's own photos and files -->
 						<VBox renderType="Bare" visible="{= !${exView>/readOnly} }" class="hrxMbExStack hrxMbExStackTight">
 							<Button text="{i18n>exPhotographReceipt}" icon="sap-icon://camera" press=".onPhotographReceipt" class="hrxMbBtn hrxMbBtnPrimary"/>
@@ -97,6 +112,12 @@
 
 						<Text text="{ex>/claim/itemsHint}" class="hrxMbSectionTitle"/>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/items', templateShareable: false}" class="hrxMbReqs">
+							<VBox renderType="Bare" class="hrxMbExGroupRow">
+							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->
+							<VBox renderType="Bare" visible="{ex>groupFirst}" class="hrxMbExTripHead">
+								<Text text="{ex>groupTitle}" class="hrxMbReqTitle"/>
+								<Text text="{ex>groupSub}" visible="{= !!${ex>groupSub} }" class="hrxMbReqSub"/>
+							</VBox>
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard">
 								<customData><core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxMbExReading">
@@ -137,11 +158,13 @@
 
 								<!-- The whole line, to edit: tap the type to open it -->
 								<VBox renderType="Bare" visible="{= !!${ex>open} &amp;&amp; !${ex>reading} }" class="hrxMbExEdit">
-									<Label text="{i18n>exReason}" labelFor="exItemReason" required="true" class="hrxMbLabel"/>
-									<Input id="exItemReason" value="{ex>reasonForTrip}" placeholder="{i18n>exReasonPlaceholder}" editable="{= !${exView>/readOnly} }"
-										valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onItemFieldChange">
+								<Label text="{i18n>exDescription}" labelFor="exItemReason" class="hrxMbLabel"/>
+								<Input id="exItemReason" value="{ex>reasonForTrip}" placeholder="{i18n>exDescriptionPlaceholder}" editable="{= !${exView>/readOnly} }"
+										valueState="None" liveChange=".onItemFieldChange">
 										<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 									</Input>
+								<Label text="{i18n>exMerchant}" class="hrxMbLabel"/><Input value="{ex>merchant}" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange"><customData><core:CustomData key="field" value="merchant"/></customData></Input>
+								<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onItemFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
 									<Label text="{i18n>exType}" required="true" class="hrxMbLabel"/>
 									<Select selectedKey="{ex>expenseType_code}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 										items="{path: 'ex>/types', templateShareable: false}" change=".onItemFieldChange">
@@ -170,7 +193,7 @@
 										<customData><core:CustomData key="field" value="grossAmount"/></customData>
 									</Input>
 									<Label text="{i18n>exTaxType}" class="hrxMbLabel"/>
-									<Select selectedKey="{ex>vatType}" editable="{= !${exView>/readOnly} }" width="100%"
+									<Select selectedKey="{ex>vatType}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 										items="{path: 'ex>/claim/taxTypes', templateShareable: false}" change=".onItemFieldChange">
 										<core:Item key="{ex>code}" text="{ex>text}"/>
 										<customData><core:CustomData key="field" value="vatType"/></customData>
@@ -186,6 +209,7 @@
 									</HBox>
 								</VBox>
 							</VBox>
+							</VBox>
 						</VBox>
 
 						<!-- Mileage -->
@@ -195,6 +219,12 @@
 								class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 						</HBox>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
+							<VBox renderType="Bare" class="hrxMbExGroupRow">
+							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->
+							<VBox renderType="Bare" visible="{ex>groupFirst}" class="hrxMbExTripHead">
+								<Text text="{ex>groupTitle}" class="hrxMbReqTitle"/>
+								<Text text="{ex>groupSub}" visible="{= !!${ex>groupSub} }" class="hrxMbReqSub"/>
+							</VBox>
 							<VBox renderType="Bare" class="hrxMbReq hrxMbExCard hrxMbExEdit">
 								<HBox renderType="Bare" class="hrxMbRowB">
 									<Text text="{= ${ex>milesCount} ? ${ex>milesText} : ${i18n>exMileage} }" class="hrxMbReqTitle"/>
@@ -205,6 +235,7 @@
 									change=".onMileageFieldChange" width="100%">
 									<customData><core:CustomData key="field" value="tripDate"/></customData>
 								</DatePicker>
+								<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
 								<Label text="{i18n>exDestination}" required="true" class="hrxMbLabel"/>
 								<Input value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="destination"/></customData>
@@ -227,6 +258,7 @@
 								</Input>
 								<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveMileage" visible="{= !${exView>/readOnly} }"
 									class="hrxIcon-trash hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+							</VBox>
 							</VBox>
 						</VBox>
 					</VBox>

@@ -274,6 +274,7 @@ sap.ui.define([
 			var oViewModel = this._viewModel();
 			oViewModel.setProperty("/comment", "");
 			oViewModel.setProperty("/reviewBusy", true);
+			this._model().setProperty("/review", null);
 
 			this._openDialog("_pReviewDialog", "bsx.hrx.hrx2026.fragment.ExpenseReviewDialog").then(function (oDialog) {
 				oDialog.open();
@@ -285,8 +286,13 @@ sap.ui.define([
 				oReview.deciderText = oRow.deciderText;
 				this._model().setProperty("/review", oReview);
 			}.bind(this)).catch(function (oError) {
+				this._model().setProperty("/review", null);
+				var oDialog = this.byId("expenseReviewDialog");
+				if (oDialog) {
+					oDialog.close();
+				}
 				MessageBox.error(oError.message);
-			}).finally(function () {
+			}.bind(this)).finally(function () {
 				oViewModel.setProperty("/reviewBusy", false);
 			});
 		},
@@ -296,6 +302,39 @@ sap.ui.define([
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oTotals = ExpenseClaims.claimTotals(oClaim, fnTaxRate);
 			var sTaxName = this._text(oClaim.country === "IN" ? "exGst" : "exVat");
+			var aItems = ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate").map(function (oItem) {
+				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
+				return Object.assign({}, oItem, {
+					dateText: displayDate(oItem.expenseDate),
+					typeText: oItem.merchant || (this._mTypes[oItem.expenseType_code] || {}).description || oItem.expenseType_code,
+					netText: ExpenseClaims.money(oItem.netAmount, oClaim.currency),
+					taxText: ExpenseClaims.money(oItem.vatAmount, oClaim.currency),
+					grossText: ExpenseClaims.money(oItem.grossAmount, oClaim.currency),
+					fxText: bForeign && oItem.originalAmount ? ExpenseClaims.money(oItem.originalAmount, oItem.originalCurrency) : ""
+				});
+			}.bind(this));
+			var aMileage = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims, "tripDate").map(function (oMileage) {
+				return Object.assign({}, oMileage, {
+					dateText: displayDate(oMileage.tripDate),
+					milesText: String(Number(oMileage.milesCount) || 0),
+					amountText: ExpenseClaims.money(oMileage.totalAmount, oClaim.currency)
+				});
+			});
+			var aGroups = (oClaim.trips || []).map(function (oTrip) {
+				var aRecharge = oTrip.rechargeable ? [oTrip.projectCode, oTrip.projectName].filter(Boolean).join(" · ") : "";
+				return {
+					ID: oTrip.ID,
+					title: oTrip.reason || this._text("exTripUntitled"),
+					details: [displayDate(oTrip.startDate), displayDate(oTrip.endDate), oTrip.rechargeable ? this._text("exTripRechargeable") : "", aRecharge].filter(Boolean).join(" · "),
+					items: aItems.filter(function (oItem) { return oItem.trip_ID === oTrip.ID; }),
+					mileageClaims: aMileage.filter(function (oMileage) { return oMileage.trip_ID === oTrip.ID; })
+				};
+			}.bind(this));
+			var aUnassignedItems = aItems.filter(function (oItem) { return !oItem.trip_ID; });
+			var aUnassignedMileage = aMileage.filter(function (oMileage) { return !oMileage.trip_ID; });
+			if (aUnassignedItems.length || aUnassignedMileage.length || !aGroups.length) {
+				aGroups.push({ ID: "unassigned", title: this._text("exTripUnassigned"), details: "", items: aUnassignedItems, mileageClaims: aUnassignedMileage });
+			}
 			return {
 				ID: oClaim.ID,
 				claimNumber: oClaim.claimNumber,
@@ -308,24 +347,9 @@ sap.ui.define([
 				totalText: ExpenseClaims.money(oClaim.totalGross, oClaim.currency),
 				totalSub: this._text("exTotalSub", [ExpenseClaims.money(oClaim.totalNet, oClaim.currency), sTaxName, ExpenseClaims.money(oClaim.totalVAT, oClaim.currency)]),
 				flagsText: oClaim.policyFlags ? this._text("eaFlagsBanner", [oClaim.policyFlags]) : "",
-				items: oClaim.items.map(function (oItem) {
-					var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
-					return Object.assign({}, oItem, {
-						dateText: displayDate(oItem.expenseDate),
-						typeText: (this._mTypes[oItem.expenseType_code] || {}).description || oItem.expenseType_code,
-						netText: ExpenseClaims.money(oItem.netAmount, oClaim.currency),
-						taxText: ExpenseClaims.money(oItem.vatAmount, oClaim.currency),
-						grossText: ExpenseClaims.money(oItem.grossAmount, oClaim.currency),
-						fxText: bForeign && oItem.originalAmount ? ExpenseClaims.money(oItem.originalAmount, oItem.originalCurrency) : ""
-					});
-				}.bind(this)),
-				mileageClaims: oClaim.mileageClaims.map(function (oMileage) {
-					return Object.assign({}, oMileage, {
-						dateText: displayDate(oMileage.tripDate),
-						milesText: String(Number(oMileage.milesCount) || 0),
-						amountText: ExpenseClaims.money(oMileage.totalAmount, oClaim.currency)
-					});
-				})
+				items: aItems,
+				mileageClaims: aMileage,
+				groups: aGroups
 			};
 		},
 

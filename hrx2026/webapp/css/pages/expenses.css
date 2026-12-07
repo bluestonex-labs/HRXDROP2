@@ -983,11 +983,11 @@
 	mask: url("../../img/icons/expenses-receipt.svg") center / 20px 20px no-repeat;
 }
 
-/* Item lines: item, reason, amount, receipt, status, actions */
+/* Item lines: item, description, trip, amount, receipt, status, actions */
 .hrxExpenses .hrxExLineHead,
 .hrxExpenses .hrxExLineRow {
 	display: grid;
-	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.35fr) 96px 72px 140px 70px;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) 160px 96px 72px 140px 70px;
 	gap: 14px;
 	align-items: start;
 	padding: 14px 20px;
@@ -1515,7 +1515,58 @@
 	border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
 
+/* ── Trips: the TRIPS card and the trip headers over lines and mileage ── */
+
+/* Each trip's fields get the same inner padding as GENERAL INFORMATION */
+.hrxExpenses .hrxExTripRow {
+	padding: 20px 20px 10px;
+	border-bottom: 1px solid var(--line-soft);
+}
+
+.hrxExpenses .hrxExTripRow:last-child {
+	border-bottom: none;
+}
+
+/* The rechargeable checkbox has no label above it: line it up with the inputs */
+.hrxExpenses .hrxExFCheck {
+	justify-content: flex-end;
+}
+
+/* Lines now sit in a slot with an optional trip header, so the divider moves to the slot */
+.hrxExpenses .hrxExLineSlot:not(:last-child) > .hrxExLine {
+	border-bottom: 1px solid var(--line);
+}
+
+.hrxExpenses .hrxExTripHead {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	padding: 10px 20px;
+	background: var(--frost);
+	border-bottom: 1px solid var(--line);
+}
+
+.hrxExpenses .hrxExTable .sapMGHLI {
+	background: var(--frost);
+}
+
+.hrxExpenses .hrxExTable .sapMGHLI .sapMGHLITitle {
+	margin-left: 4px;
+	white-space: normal;
+	line-height: 1.4;
+	font-family: var(--sans);
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--ink);
+}
+
 /* ── Narrow screens ── */
+
+.hrxExpenses .hrxExMileField > .sapMLabel,
+.hrxExpenses .hrxExMileSummary .hrxExMileMobileSummary {
+	display: none;
+}
 
 @media (max-width: 1100px) {
 	.hrxExpenses .hrxExKpis {
@@ -1581,13 +1632,15 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* Pinned to the bottom edge, full width: the offsets cancel the page's padding
+	   (26px at the bottom of the scroll area, 8px under the body, 28px at the sides) */
 	.hrxExpenses:not(.hrxExApprovals) .hrxExBar {
-		bottom: 0;
+		bottom: -26px;
 		align-items: stretch;
 		flex-direction: column;
 		gap: 8px;
-		margin: auto -12px 0;
-		padding: 12px;
+		margin: auto -28px -34px;
+		padding: 12px 16px;
 	}
 
 	.hrxExpenses:not(.hrxExApprovals) .hrxExBarTotal {
@@ -1605,6 +1658,91 @@
 	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtnInner {
 		width: 100%;
 	}
+
+	/* Keep the line summary and its four actions on deliberate rows on a phone. */
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		align-items: center;
+		gap: 8px;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(1) { grid-area: 1 / 1 / 2 / 4; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExAmount { grid-area: 1 / 4 / 2 / 5; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(2),
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(3) { grid-column: 1 / -1; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(4) { grid-column: 1 / -1; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(6) { grid-area: 4 / 1 / 5 / 2; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExPill { grid-area: 4 / 2 / 5 / 3; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(8) {
+		grid-area: 4 / 3 / 5 / 5;
+		justify-content: flex-end;
+	}
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExActs:last-child { justify-self: end; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExAmount { white-space: nowrap; }
+
+	/* A mobile mileage row is a labelled card, not a compressed table. */
+	.hrxExpenses .hrxExMileTable .sapMListTblHeader { display: none; }
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 38px;
+		gap: 10px 8px;
+		margin: 10px 12px;
+		padding: 12px;
+		width: auto;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-s);
+		background: var(--surface);
+	}
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell {
+		display: block;
+		min-width: 0;
+		width: auto;
+		padding: 0;
+		border: 0;
+	}
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(-n+6) { grid-column: 1 / -1; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(7) { display: none; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(8) { grid-area: 7 / 1 / 8 / 2; align-self: center; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(9) { grid-area: 7 / 2 / 8 / 3; justify-self: end; }
+	.hrxExpenses .hrxExMileField { gap: 4px; width: 100%; }
+	.hrxExpenses .hrxExMileField .sapMLabel {
+		font-size: 11px;
+		font-weight: 700;
+		color: var(--txt-2);
+	}
+	.hrxExpenses .hrxExMileField .sapMInputBase,
+	.hrxExpenses .hrxExMileField .sapMSlt { width: 100%; min-width: 0; }
+	.hrxExpenses .hrxExMileSummary .hrxExMileMobileSummary {
+		display: block;
+		white-space: nowrap;
+		font-size: 12px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.hrxExpenses .hrxExMileSummary > .sapMText:first-child { display: none; }
+	.hrxExpenses .hrxExMileSummary .hrxExMileMobileSummary { display: block; }
+	.hrxExpenses .hrxExMileRow .hrxExIconBtn.sapMBtn { justify-self: end; }
+	.hrxExpenses .hrxExCard { min-width: 0; }
+	.hrxExpenses .hrxExTable { width: 100%; }
+	.hrxExpenses .hrxExDrop { align-items: flex-start; flex-direction: column; }
+	.hrxExpenses .hrxExDrop .sapMBtn { width: 100%; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExIssue {
+		align-items: stretch;
+		flex-direction: column;
+	}
+	.hrxExpenses:not(.hrxExApprovals) .hrxExIssueText {
+		min-width: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+	.hrxExpenses:not(.hrxExApprovals) .hrxExIssueActs {
+		align-items: stretch;
+		flex-direction: column;
+		width: 100%;
+	}
+	.hrxExpenses:not(.hrxExApprovals) .hrxExIssueActs .sapMBtn,
+	.hrxExpenses:not(.hrxExApprovals) .hrxExIssueActs .sapMBtnInner { width: 100%; }
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -1630,6 +1768,7 @@
 	font-size: 20px;
 	line-height: 1.2;
 	white-space: normal;
+	line-height: 1.4;
 	overflow-wrap: normal;
 	word-break: keep-all;
 }
@@ -1769,6 +1908,7 @@
 .hrxExpenses .hrxExGrid .hrxExPill.sapMObjStatus .sapMObjStatusText {
 	max-width: 100%;
 	white-space: normal;
+	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
 
@@ -1777,6 +1917,7 @@
 .hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus,
 .hrxExpenses .hrxExLineRow > .hrxExPill.sapMObjStatus .sapMObjStatusText {
 	white-space: normal;
+	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
 

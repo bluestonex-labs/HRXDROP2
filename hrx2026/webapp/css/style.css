@@ -2197,3 +2197,15 @@ body.hrxApp #sap-ui-blocklayer-popup.sapUiBLy {
 :focus:not(:focus-visible) {
 	--sapContent_FocusColor: transparent;
 }
+
+/* Narrow windows (the ToolPage's small layout): the side rail is off screen, so the
+   nav toggle sits at the top left over the page title, and the rail's user and bell
+   block over the page. Keep the title clear of the toggle, and show the user block
+   only while the rail is open. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar {
+	padding-left: 56px;
+}
+
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS.hrxSideCollapsed ~ .hrxRailUser {
+	display: none;
+}

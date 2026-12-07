@@ -1734,3 +1734,14 @@
 	outline-offset: 2px;
 	border-radius: 12px;
 }
+
+/* Expenses: each line or mileage card with its trip's header above the first one */
+.hrxApp .hrxPhone .hrxMbExGroupRow {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.hrxApp .hrxPhone .hrxMbExTripHead {
+	padding: 6px 2px 0;
+}
