@@ -148,4 +148,59 @@ sap.ui.define([
 		ExpenseService.createExpenseType = oOldCreate;
 		ExpenseService.saveExpenseType = oOldSave;
 	});
+
+	QUnit.test("Settings deep link loads admin settings without checking the approval queue", function (assert) {
+		var fnOldCanApprove = ExpenseService.canApprove;
+		var fnOldCanAdminister = ExpenseService.canAdminister;
+		var fnOldLookups = ExpenseService.lookups;
+		var bCanApproveChecked = false;
+		var bCanAdministerChecked = false;
+		var bLookupsLoaded = false;
+		var bSettingsLoaded = false;
+		var bQueueLoaded = false;
+		var mView = { tab: "awaiting", canApprove: false, canAdminister: false, checked: false };
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+
+		ExpenseService.canApprove = function () {
+			bCanApproveChecked = true;
+			return Promise.resolve(true);
+		};
+		ExpenseService.canAdminister = function () {
+			bCanAdministerChecked = true;
+			return Promise.resolve(true);
+		};
+		ExpenseService.lookups = function () {
+			bLookupsLoaded = true;
+			return Promise.resolve({ types: [], taxTypes: [], policies: [] });
+		};
+		oController._viewModel = function () {
+			return {
+				getProperty: function (sPath) { return mView[sPath.slice(1)]; },
+				setProperty: function (sPath, vValue) { mView[sPath.slice(1)] = vValue; }
+			};
+		};
+		oController._publishTopBar = function () {};
+		oController._loadSettings = function () {
+			bSettingsLoaded = true;
+			return Promise.resolve();
+		};
+		oController._loadAwaiting = function () {
+			bQueueLoaded = true;
+			return Promise.resolve();
+		};
+
+		return oController._onRouteMatched({ getParameter: function (sName) { return sName === "name" ? "expenseapprovalsettings" : {}; } }).then(function () {
+			assert.strictEqual(mView.tab, "settings", "the deep link selects Settings before loading data");
+			assert.strictEqual(mView.canAdminister, true, "Admin access is checked");
+			assert.strictEqual(bCanAdministerChecked, true, "the Admin capability check ran");
+			assert.strictEqual(bCanApproveChecked, false, "the claim-queue capability check did not run");
+			assert.strictEqual(bLookupsLoaded, true, "reference lookups still load for Settings");
+			assert.strictEqual(bSettingsLoaded, true, "settings data is loaded");
+			assert.strictEqual(bQueueLoaded, false, "no approval queue is read");
+		}).finally(function () {
+			ExpenseService.canApprove = fnOldCanApprove;
+			ExpenseService.canAdminister = fnOldCanAdminister;
+			ExpenseService.lookups = fnOldLookups;
+		});
+	});
 });

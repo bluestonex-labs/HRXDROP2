@@ -89,7 +89,9 @@ sap.ui.define([
 
 			this._mTypes = {};
 			this._aTaxTypes = [];
-			this.getOwnerComponent().getRouter().getRoute("expenseapprovals").attachPatternMatched(this._onRouteMatched, this);
+			var oRouter = this.getOwnerComponent().getRouter();
+			oRouter.getRoute("expenseapprovals").attachPatternMatched(this._onRouteMatched, this);
+			oRouter.getRoute("expenseapprovalsettings").attachPatternMatched(this._onRouteMatched, this);
 
 			// Download PDF sits in the top bar on the tabs that list claims, as Expenses'
 			// Refresh and Create do
@@ -142,14 +144,23 @@ sap.ui.define([
 			return this.getView().getModel("eaView");
 		},
 
-		_onRouteMatched: function () {
+		_onRouteMatched: function (oEvent) {
 			var oViewModel = this._viewModel();
+			var bSettingsOnly = oEvent.getParameter("name") === "expenseapprovalsettings";
+			if (bSettingsOnly) {
+				oViewModel.setProperty("/tab", "settings");
+			}
 			// The shell has just cleared the top bar for the new route
 			this._publishTopBar();
 			oViewModel.setProperty("/busy", true);
 			oViewModel.setProperty("/error", "");
 
-			Promise.all([ExpenseService.canApprove(), ExpenseService.canAdminister(), ExpenseService.lookups()]).then(function (aAnswers) {
+			// The Settings deep link checks only Admin access. It does not query the
+			// approval queue just to decide which tab to show.
+			var pAccess = bSettingsOnly
+				? Promise.all([Promise.resolve(false), ExpenseService.canAdminister(), ExpenseService.lookups()])
+				: Promise.all([ExpenseService.canApprove(), ExpenseService.canAdminister(), ExpenseService.lookups()]);
+			return pAccess.then(function (aAnswers) {
 				oViewModel.setProperty("/canApprove", aAnswers[0]);
 				oViewModel.setProperty("/canAdminister", aAnswers[1]);
 				oViewModel.setProperty("/checked", true);
@@ -158,7 +169,7 @@ sap.ui.define([
 				}.bind(this));
 				this._aTaxTypes = aAnswers[2].taxTypes;
 				// Start on a tab the user can use
-				if (!aAnswers[0] && oViewModel.getProperty("/tab") === "awaiting") {
+				if (!bSettingsOnly && !aAnswers[0] && oViewModel.getProperty("/tab") === "awaiting") {
 					oViewModel.setProperty("/tab", "dashboard");
 				}
 				return this._loadTab();

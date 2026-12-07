@@ -55,6 +55,7 @@ sap.ui.define([
 		documents: "navDocuments",
 		expenses: "navExpenses",
 		expenseapprovals: "navExpenseApprovals",
+		expenseapprovalsettings: "navExpenseApprovals",
 		explorer: "navAppExplorer",
 		admin: "navAdmin"
 	};
@@ -69,15 +70,16 @@ sap.ui.define([
 		timesheetreport: { textKey: "pageActionRefresh", icon: "sap-icon://refresh" }
 	};
 
-	// The only pages a phone has (Component._usePhoneTargets); any other route sends
-	// it back to Home.
-	var PHONE_ROUTES = ["home", "timesheet", "leave", "expenses"];
+	// The phone has purpose-built screens for the employee pages. The approval
+	// settings deep link reuses its responsive view without opening the claim queue.
+	var PHONE_ROUTES = ["home", "timesheet", "leave", "expenses", "expenseapprovalsettings"];
 
 	// Which nav row to light up for pages that have none of their own: Missing
 	// timesheets and the Admin page are opened from the App Explorer.
 	var mRouteToNavKey = {
 		missingtimesheets: "explorer",
-		admin: "explorer"
+		admin: "explorer",
+		expenseapprovalsettings: "expenseapprovals"
 	};
 
 	return Controller.extend("bsx.hrx.hrx2026.controller.App", {

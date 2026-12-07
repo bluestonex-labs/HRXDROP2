@@ -119,12 +119,11 @@ sap.ui.define([
         },
 
         /**
-         * Points the home, timesheet and leave routes at the phone screens, and every
-         * other route at the phone's Home, so no desktop page is ever built on a phone.
-         * App.controller then puts Home's address in the URL as well.
+         * Points the employee routes at the phone screens and the approval Settings
+         * deep link at its responsive settings view. Other routes go to phone Home.
          */
         _usePhoneTargets() {
-            const mPhoneTargets = { home: "phoneHome", timesheet: "phoneTimesheet", leave: "phoneLeave", expenses: "phoneExpenses" };
+            const mPhoneTargets = { home: "phoneHome", timesheet: "phoneTimesheet", leave: "phoneLeave", expenses: "phoneExpenses", expenseapprovalsettings: "expenseapprovals" };
             const oRouting = this.getManifestObject().getJson()["sap.ui5"].routing;
 
             oRouting.routes.forEach((oRoute) => {

@@ -233,6 +233,11 @@
           "name": "expenseapprovals",
           "pattern": "expenseapprovals",
           "target": "expenseapprovals"
+        },
+        {
+          "name": "expenseapprovalsettings",
+          "pattern": "expenseapprovals/settings",
+          "target": "expenseapprovals"
         }
       ],
       "targets": {
