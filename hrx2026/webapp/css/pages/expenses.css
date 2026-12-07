@@ -1018,6 +1018,19 @@
 	padding-top: 2px;
 }
 
+.hrxExpenses .hrxExTripSelect {
+	min-width: 0;
+}
+
+.hrxExpenses .sapMText.hrxExTripValidation {
+	margin-top: 4px;
+	font-size: 11px;
+	line-height: 1.35;
+	color: var(--sapNegativeColor);
+}
+
+.hrxExpenses .hrxExTaxMobileLabel { display: none; }
+
 .hrxExpenses .hrxExLineRow > .hrxExAmount > .hrxExStrong {
 	font-size: 14px;
 	font-weight: 800;
@@ -1588,6 +1601,15 @@
 }
 
 @media (max-width: 600px) {
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblHeader { display: none !important; }
+	.hrxExpenses .hrxExTaxDefaults .sapMListTbl { display: block !important; width: 100%; }
+	.hrxExpenses .hrxExTaxDefaults .sapMListTbl > tbody { display: flex !important; flex-direction: column; width: 100%; }
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 10px 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell { display: block !important; width: 100%; padding: 0; border: 0; }
+	.hrxExpenses .hrxExTaxDefaults .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMSelect,
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMBtn,
+	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMBtnInner { width: 100%; }
 	.hrxExpenses .hrxExKv {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 4px;
@@ -1689,13 +1711,24 @@
 
 	/* A mobile mileage row is a labelled card, not a compressed table. */
 	.hrxExpenses .hrxExMileTable .sapMListTblHeader { display: none; }
+	.hrxExpenses .hrxExMileTable .sapMListTbl {
+		display: block;
+		width: 100%;
+	}
+	.hrxExpenses .hrxExMileTable .sapMListTbl > tbody {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 38px;
 		gap: 10px 8px;
 		margin: 10px 12px;
 		padding: 12px;
-		width: auto;
+		width: calc(100% - 24px);
+		height: auto !important;
+		min-height: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius-s);
 		background: var(--surface);
@@ -1707,10 +1740,12 @@
 		padding: 0;
 		border: 0;
 	}
-	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(-n+6) { grid-column: 1 / -1; }
-	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(7) { display: none; }
-	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(8) { grid-area: 7 / 1 / 8 / 2; align-self: center; }
-	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:nth-child(9) { grid-area: 7 / 2 / 8 / 3; justify-self: end; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblHighlightCell,
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblNavigatedCell,
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:has(> .sapMText):not(:has(.hrxExMileSummary)) { display: none; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:has(.hrxExMileField) { grid-column: 1 / -1; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:has(.hrxExMileSummary) { grid-area: 7 / 1 / 8 / 2; align-self: center; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell:has(.hrxExIconBtnDel) { grid-area: 7 / 2 / 8 / 3; justify-self: end; }
 	.hrxExpenses .hrxExMileField { gap: 4px; width: 100%; }
 	.hrxExpenses .hrxExMileField .sapMLabel {
 		font-size: 11px;

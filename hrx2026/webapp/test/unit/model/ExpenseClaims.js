@@ -54,6 +54,18 @@ sap.ui.define([
 		assert.strictEqual(oReady.firstToFix, "trip:trip-1", "the first required trip field is focused");
 	});
 
+	QUnit.test("an expense outside its selected trip dates is the next line to fix", function (assert) {
+		var oItem = mealItem("hotel", "2026-11-24", 95);
+		oItem.trip_ID = "trip-1";
+		var oTrip = { ID: "trip-1", reason: "Manchester Meetup", startDate: "2026-12-10", endDate: "2026-12-18" };
+		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12", items: [oItem], mileageClaims: [], trips: [oTrip] }, {
+			items: [oItem], policy: {}, types: { FOOD: { description: "Meals" } }, currency: "GBP", bundle: BUNDLE
+		});
+
+		assert.strictEqual(oReady.toFix, 1, "the trip date mismatch is counted as one line to fix");
+		assert.strictEqual(oReady.firstToFix, "hotel", "Show next can focus the affected line");
+	});
+
 	QUnit.module("ExpenseClaims: date order");
 
 	QUnit.test("new mileage shows a placeholder instead of null miles", function (assert) {

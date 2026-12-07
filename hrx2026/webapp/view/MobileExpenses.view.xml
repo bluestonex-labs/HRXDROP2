@@ -122,7 +122,7 @@
 								<customData><core:CustomData key="open" value="{= ${ex>open} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 								<HBox renderType="Bare" visible="{= !!${ex>reading} }" class="hrxMbExReading">
 									<BusyIndicator size="14px"/>
-									<Text text="{= ${i18n>exReading} + ' ' + ${ex>receiptFileName} + '…' }"/>
+									<Text text="{= (${ex>preparing} ? ${i18n>exPreparingReceipt} : ${i18n>exReading}) + ' ' + ${ex>receiptFileName} + '…' }"/>
 								</HBox>
 
 								<HBox renderType="Bare" visible="{= !${ex>reading} }" class="hrxMbRowB hrxMbReqTop">
@@ -164,7 +164,8 @@
 										<customData><core:CustomData key="field" value="reasonForTrip"/></customData>
 									</Input>
 								<Label text="{i18n>exMerchant}" class="hrxMbLabel"/><Input value="{ex>merchant}" editable="{= !${exView>/readOnly} }" liveChange=".onItemFieldChange"><customData><core:CustomData key="field" value="merchant"/></customData></Input>
-								<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onItemFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
+								<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" valueStateText="{ex>tripIssueText}" tooltip="{ex>tripIssueText}" width="100%" change=".onItemFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
+								<Text text="{ex>tripIssueText}" visible="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} }" class="hrxExTripValidation" />
 									<Label text="{i18n>exType}" required="true" class="hrxMbLabel"/>
 									<Select selectedKey="{ex>expenseType_code}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 										items="{path: 'ex>/types', templateShareable: false}" change=".onItemFieldChange">
@@ -235,7 +236,8 @@
 									change=".onMileageFieldChange" width="100%">
 									<customData><core:CustomData key="field" value="tripDate"/></customData>
 								</DatePicker>
-								<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
+				<Label text="{i18n>exTrips}" class="hrxMbLabel"/><Select selectedKey="{ex>trip_ID}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} ? 'Error' : 'None' }" valueStateText="{ex>tripIssueText}" tooltip="{ex>tripIssueText}" width="100%" change=".onMileageFieldChange" items="{path: 'ex>/claim/tripOptions', templateShareable: false}"><core:Item key="{ex>ID}" text="{ex>title}"/><customData><core:CustomData key="field" value="trip_ID"/></customData></Select>
+				<Text text="{ex>tripIssueText}" visible="{= ${exView>/showErrors} &amp;&amp; ${ex>tripInvalid} }" class="hrxExTripValidation" />
 								<Label text="{i18n>exDestination}" required="true" class="hrxMbLabel"/>
 								<Input value="{ex>destination}" editable="{= !${exView>/readOnly} }" liveChange=".onMileageFieldChange">
 									<customData><core:CustomData key="field" value="destination"/></customData>
@@ -269,7 +271,7 @@
 					<HBox renderType="Bare" class="hrxMbRowB">
 						<VBox renderType="Bare">
 							<Text text="{ex>/claim/totalText}" class="hrxMbExBarTotal"/>
-							<Text text="{ex>/claim/readyText}" class="hrxMbReqSub"/>
+						<Text text="{ex>/claim/readyText}" tooltip="{ex>/claim/fixSummary}" class="hrxMbReqSub"/>
 						</VBox>
 						<Button text="{i18n>exDeleteDraft}" press=".onDeleteClaim" visible="{= ${ex>/claim/status} === 'Draft' }"
 							class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>

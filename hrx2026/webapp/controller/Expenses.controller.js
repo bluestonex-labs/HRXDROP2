@@ -14,6 +14,7 @@ sap.ui.define([
 
 	// Changes are written to the claim's draft this long after the last keystroke
 	var SAVE_DELAY_MS = 700;
+	var RECEIPT_PREPARE_TIMEOUT_MS = 30000;
 
 	// While the launchpad is still updating after a deploy, the page loads again this often
 	var UPDATING_RETRY_MS = 20000;
@@ -41,28 +42,59 @@ sap.ui.define([
 		return oDate ? oDisplayDate.format(oDate) : "";
 	}
 
+	function tripIssueText(oTrip, sDate, fnText) {
+		if (!oTrip) { return fnText("exTripSelectIssue"); }
+		if (!sDate) { return fnText("exTripItemDateIssue"); }
+		if (!oTrip.startDate || !oTrip.endDate) { return fnText("exTripDatesIssue"); }
+		if (sDate < oTrip.startDate || sDate > oTrip.endDate) {
+			return fnText("exTripDateMismatch", [[displayDate(oTrip.startDate), displayDate(oTrip.endDate)].join(" – ")]);
+		}
+		return "";
+	}
+
+	function withTimeout(pPromise, iTimeoutMs) {
+		return new Promise(function (resolve, reject) {
+			var iTimer = setTimeout(function () {
+				var oError = new Error("receipt preparation timed out");
+				oError.name = "ReceiptPreparationTimeout";
+				reject(oError);
+			}, iTimeoutMs);
+			pPromise.then(function (oResult) {
+				clearTimeout(iTimer);
+				resolve(oResult);
+			}, function (oError) {
+				clearTimeout(iTimer);
+				reject(oError);
+			});
+		});
+	}
+
 	/** @returns {Promise<{base64: string, mimeType: string}>} the file, ready to be read */
 	function fileForReading(oFile) {
 		if (oFile.type === "application/pdf") {
-			return new Promise(function (resolve, reject) {
+			var pPdf = new Promise(function (resolve, reject) {
 				var oReader = new FileReader();
 				oReader.onload = function () {
 					resolve({ base64: String(oReader.result).split(",")[1], mimeType: "application/pdf" });
 				};
 				oReader.onerror = reject;
+				oReader.onabort = reject;
 				oReader.readAsDataURL(oFile);
 			});
+			return withTimeout(pPdf, RECEIPT_PREPARE_TIMEOUT_MS);
 		}
 		// A photo: draw it no larger than READ_MAX_PX and send it as a JPEG
-		return createImageBitmap(oFile).then(function (oBitmap) {
+		var pImage = createImageBitmap(oFile).then(function (oBitmap) {
 			var fScale = Math.min(1, READ_MAX_PX / Math.max(oBitmap.width, oBitmap.height));
 			var oCanvas = document.createElement("canvas");
 			oCanvas.width = Math.round(oBitmap.width * fScale);
 			oCanvas.height = Math.round(oBitmap.height * fScale);
 			oCanvas.getContext("2d").drawImage(oBitmap, 0, 0, oCanvas.width, oCanvas.height);
+			oBitmap.close();
 			var sDataUrl = oCanvas.toDataURL("image/jpeg", READ_JPEG_QUALITY);
 			return { base64: sDataUrl.split(",")[1], mimeType: "image/jpeg" };
 		});
+		return withTimeout(pImage, RECEIPT_PREPARE_TIMEOUT_MS);
 	}
 
 	/*
@@ -658,11 +690,13 @@ sap.ui.define([
 				var oTrip = mTrips[oItem.trip_ID];
 				oItem.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
 				oItem.tripInvalid = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate || oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate;
+				oItem.tripIssueText = oItem.tripInvalid ? tripIssueText(oTrip, oItem.expenseDate, this._text.bind(this)) : "";
 			}.bind(this));
 			oClaim.mileageClaims.forEach(function (oMileage) {
 				var oTrip = mTrips[oMileage.trip_ID];
 				oMileage.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
 				oMileage.tripInvalid = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate || oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate;
+				oMileage.tripIssueText = oMileage.tripInvalid ? tripIssueText(oTrip, oMileage.tripDate, this._text.bind(this)) : "";
 			}.bind(this));
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
@@ -729,13 +763,25 @@ sap.ui.define([
 				// What to fix shows on the line; once there is nothing to fix, the line
 				// says it is fine. Missing fields count once the employee tries to submit.
 				oItem.issues = oChecks.you.concat(oChecks.fyi);
+				if (aMissing.length) {
+					oItem.issues.push({ key: "missing-fields", label: this._text("exMissingFieldsIssue"), detail: this._missingFieldsText(aMissing), need: "you" });
+				}
+				if (oItem.tripInvalid) {
+					oItem.issues.push({ key: "trip-date", label: this._text("exTripAssignmentIssue"), detail: oItem.tripIssueText, need: "you" });
+				}
+				var aFixReasons = oChecks.you.map(function (oCheck) {
+					return oCheck.label + (oCheck.detail ? ": " + oCheck.detail : "");
+				});
+				if (aMissing.length) { aFixReasons.push(this._missingFieldsText(aMissing)); }
+				if (oItem.tripInvalid) { aFixReasons.push(oItem.tripIssueText); }
+				oItem.fixReasonsText = aFixReasons.join("; ");
 				oItem.okChecks = oChecks.checks.filter(function (oCheck) {
 					return oCheck.status === "ok" || oCheck.status === "info";
 				});
-				if (oChecks.state === "none" && !aMissing.length) {
+				if (oChecks.state === "none" && !aMissing.length && !oItem.tripInvalid) {
 					oItem.stateText = "";
-				} else if (oChecks.you.length) {
-					oItem.stateText = this._text("exStateFix", [oChecks.you.length + (aMissing.length ? 1 : 0)]);
+				} else if (oChecks.you.length || oItem.tripInvalid) {
+					oItem.stateText = this._text("exStateFix", [oChecks.you.length + (aMissing.length ? 1 : 0) + (oItem.tripInvalid ? 1 : 0)]);
 					oItem.stateState = "Warning";
 				} else if (aMissing.length) {
 					// Say what is missing ("Add a reason"), not that the line is incomplete
@@ -747,6 +793,15 @@ sap.ui.define([
 				}
 				oItem.statePill = ExpenseClaims.pillOf(oItem.stateState);
 			}.bind(this));
+			oClaim.fixSummary = oClaim.items.filter(function (oItem) {
+				return !!oItem.fixReasonsText;
+			}).map(function (oItem) {
+				return oItem.typeText + ": " + oItem.fixReasonsText;
+			}).concat(oClaim.mileageClaims.filter(function (oMileage) {
+				return !!oMileage.tripIssueText;
+			}).map(function (oMileage) {
+				return this._text("exMileage") + ": " + oMileage.tripIssueText;
+			}, this)).join("\n");
 
 			var oPolicy = this._mPolicies[oClaim.country] || {};
 			oClaim.mileageClaims.forEach(function (oMileage) {
@@ -1285,13 +1340,15 @@ sap.ui.define([
 			var oClaim = this._model().getProperty("/claim");
 
 			aFiles.forEach(function (oFile) {
-				var oPlaceholder = { ID: "reading-" + Math.random(), reading: true, receiptFileName: oFile.name, issues: [], okChecks: [], dismissed: [] };
+				var oPlaceholder = { ID: "reading-" + Math.random(), reading: true, preparing: true, receiptFileName: oFile.name, issues: [], okChecks: [], dismissed: [] };
 				oClaim.items.push(oPlaceholder);
 				this._decorate();
 
 				fileForReading(oFile).then(function (oPrepared) {
+					oPlaceholder.preparing = false;
+					this._decorate();
 					return ExpenseService.readReceipt(oPrepared.base64, oPrepared.mimeType, oClaim.country);
-				}).then(function (oReading) {
+				}.bind(this)).then(function (oReading) {
 					// The receipt service currently returns one claim line by default.
 					var aLines = ExpenseClaims.linesFromReading(oReading, oClaim.currency, bScreenshot);
 					return this._queueWrite(function () {
@@ -1309,7 +1366,9 @@ sap.ui.define([
 					oClaim.items.splice(oClaim.items.indexOf(oPlaceholder), 1);
 					this._decorate();
 					// The service's message usually ends with a full stop; the text adds its own
-					var sReason = String(oError.message || "").replace(/\.\s*$/, "");
+					var sReason = oError.name === "ReceiptPreparationTimeout"
+						? this._text("exReceiptPrepareTimeout")
+						: String(oError.message || "").replace(/\.\s*$/, "");
 					MessageBox.warning(this._text("exReadError", [oFile.name, sReason]));
 				}.bind(this));
 			}.bind(this));

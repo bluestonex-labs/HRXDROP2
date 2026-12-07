@@ -556,6 +556,13 @@ sap.ui.define([
 			});
 		},
 
+		/** @returns {Promise<Array<object>>} the admin-managed VAT default per country and expense type */
+		typeTaxDefaults: function () {
+			return send(APPROVAL_ROOT + "/TypeTaxDefaults" + query({ $filter: "IsActiveEntity eq true", $orderby: "country,expenseType_code" })).then(function (oJson) {
+				return oJson.value;
+			});
+		},
+
 		/**
 		 * Saves changes to a policy or an approver row, through a draft as the service
 		 * requires: open a draft, change it, save it.

@@ -79,6 +79,7 @@ sap.ui.define([
 				dash: { categories: [], claimants: [], trend: [] },
 				policies: [],
 				approvers: [],
+				taxDefaults: [],
 				employees: [],
 				audit: [],
 				review: null,
@@ -561,7 +562,8 @@ sap.ui.define([
 		/* ═════════════ Settings ═════════════ */
 
 		_loadSettings: function () {
-			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), ExpenseService.auditLog()]).then(function (aAnswers) {
+			var pTaxDefaults = this._viewModel().getProperty("/canAdminister") ? ExpenseService.typeTaxDefaults() : Promise.resolve([]);
+			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), ExpenseService.auditLog(), pTaxDefaults]).then(function (aAnswers) {
 				this._model().setProperty("/audit", aAnswers[3].map(function (oEntry) {
 					return Object.assign({}, oEntry, { whenText: displayDateTime(oEntry.timestamp) });
 				}));
@@ -606,6 +608,17 @@ sap.ui.define([
 				this._model().setProperty("/employees", aEmployees.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
 				}));
+				this._model().setProperty("/taxDefaults", aAnswers[4].map(function (oRow) {
+					return Object.assign({}, oRow, {
+						countryName: this._countryName(oRow.country),
+						expenseTypeName: this._mTypes[oRow.expenseType_code] ? this._mTypes[oRow.expenseType_code].description : oRow.expenseType_code,
+						taxOptions: this._aTaxTypes.filter(function (oTaxType) {
+							return oTaxType.country === oRow.country;
+						}).map(function (oTaxType) {
+							return { code: oTaxType.code, text: oTaxType.description + " (" + Math.round(Number(oTaxType.rate) * 100) + "%)" };
+						})
+					});
+				}.bind(this)));
 			}.bind(this));
 		},
 
@@ -628,6 +641,17 @@ sap.ui.define([
 			this._saveSetting("WorkflowMembers", "country='" + oRow.country + "'", {
 				firstApprover: oRow.firstApprover,
 				secondApprover: oRow.country === "UK" ? (oRow.secondApprover || null) : null
+			}, oRow.countryName);
+		},
+
+		onSaveTaxDefault: function (oEvent) {
+			var oRow = oEvent.getSource().getBindingContext("ea").getObject();
+			if (!oRow.vatType) {
+				MessageBox.warning(this._text("eaTaxDefaultNeeded"));
+				return;
+			}
+			this._saveSetting("TypeTaxDefaults", "country='" + oRow.country + "',expenseType_code='" + oRow.expenseType_code + "'", {
+				vatType: oRow.vatType
 			}, oRow.countryName);
 		},
 
