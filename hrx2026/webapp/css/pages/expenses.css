@@ -1687,6 +1687,25 @@
 		width: 100%;
 	}
 
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtn {
+		min-width: 0;
+		flex: 1 1 auto;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtnInner {
+		box-sizing: border-box;
+		justify-content: center;
+		white-space: nowrap;
+	}
+
+	.hrxExpenses:not(.hrxExApprovals) .hrxExBarActions .sapMBtnContent {
+		flex: 0 0 auto;
+		max-width: none;
+		overflow: visible;
+		text-overflow: clip;
+		white-space: nowrap;
+	}
+
 	/* Keep the line summary and its four actions on deliberate rows on a phone. */
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow {
 		display: grid;
