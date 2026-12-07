@@ -25,6 +25,7 @@ sap.ui.define([
 		leave: "leave",
 		teamcal: "teamcal",
 		policies: "policies",
+		payslips: "payslips",
 		explorer: "explorer",
 		sickness: "sickness",
 		documents: "documents",
@@ -49,6 +50,7 @@ sap.ui.define([
 		sickness: "navSickness",
 		timesheetreport: "navTimesheetReport",
 		policies: "navPolicies",
+		payslips: "navPayslips",
 		documents: "navDocuments",
 		explorer: "navAppExplorer",
 		admin: "navAdmin"

@@ -31,6 +31,11 @@ server:
             # user. Anywhere else the destination is ignored and the url is used:
             # the deployed service answers only a signed-in user, so a local preview
             # talks to a local copy of it (cds watch on port 4004 - see README).
+          - path: /payslips
+            url: http://localhost:4005
+            # The payslips service. Until it exists, a local stand-in answers here
+            # (payslips-standin/ at the repo root: node payslips-standin/server.js).
+            # Deployed, xs-app.json sends /payslips through the same destination as /hrx.
           - path: /browser
             url: https://api-sdm-di.cfapps.eu10.hana.ondemand.com
             destination: dms_service

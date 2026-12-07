@@ -1,0 +1,39 @@
+/* ── Payslips (HRX Payslip Design Plan; prototype HRX_Drop_2_-_Payslips.html) ── */
+
+.hrxApp .hrxPayslips .hrxPsBody {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.hrxApp .hrxPayslips .hrxPsSection {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+/* ── Tabs, as the design's .tabs / .tab (same look as Manage Projects) ── */
+.hrxApp .hrxPayslips .hrxPsTabs.sapMITH {
+	padding: 0;
+	height: auto;
+	background: transparent;
+	box-shadow: none;
+	border-bottom: 1px solid var(--line);
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilterWrapper {
+	padding: 12px 16px 10px;
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBText {
+	font-family: var(--disp);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	color: var(--txt-2);
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected .sapMITBText {
+	color: var(--ice-deep);
+}

@@ -298,6 +298,7 @@ body.hrxApp {
 .hrxApp .hrxToolPage [data-nav-key="leave"] { --hrx-nav-icon: url("../img/nav/leave.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="teamcal"] { --hrx-nav-icon: url("../img/nav/teamcal.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="policies"] { --hrx-nav-icon: url("../img/nav/policies.svg"); }
+.hrxApp .hrxToolPage [data-nav-key="payslips"] { --hrx-nav-icon: url("../img/nav/payslips.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="explorer"] { --hrx-nav-icon: url("../img/nav/explorer.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="sickness"] { --hrx-nav-icon: url("../img/nav/sickness.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="documents"] { --hrx-nav-icon: url("../img/nav/documents.svg"); }

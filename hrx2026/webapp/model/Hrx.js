@@ -182,6 +182,18 @@ sap.ui.define([
 		literal: literal,
 
 		/**
+		 * Sends a request to any address behind the approuter, with the same sign-in
+		 * timeout and write-token handling as the HRX service calls. Used by services
+		 * other than /hrx, such as /payslips (PayslipService).
+		 * @param {string} sUrl the full address
+		 * @param {object} [oInit] fetch options: method, headers, body
+		 * @returns {Promise<*>} the parsed JSON answer, or null when there is none
+		 */
+		request: function (sUrl, oInit) {
+			return send(sUrl, oInit);
+		},
+
+		/**
 		 * Reads every row of an entity set, following the service's paging.
 		 * @param {string} sPath e.g. "TimeLog"
 		 * @param {object} [oParams] system query options: $filter, $expand, $select, $orderby

@@ -1,6 +1,7 @@
 sap.ui.define([
-	"./Hrx"
-], function (Hrx) {
+	"./Hrx",
+	"./PayslipService"
+], function (Hrx, PayslipService) {
 	"use strict";
 
 	/*
@@ -70,6 +71,9 @@ sap.ui.define([
 		 */
 		load: function () {
 			if (!pLoad) {
+				// The payslips service is a separate service with its own $metadata, read
+				// alongside (see PayslipService); the page needs it, not the /hrx one.
+				var pPayslips = PayslipService.load();
 				pLoad = fetch(Hrx.ROOT + "/$metadata", { credentials: "same-origin" }).then(function (oResponse) {
 					return oResponse.ok ? oResponse.text() : "";
 				}).then(function (sXml) {
@@ -78,6 +82,8 @@ sap.ui.define([
 					}
 				}).catch(function (oError) {
 					console.warn("HRX service metadata could not be read; new services are treated as not deployed", oError);
+				}).then(function () {
+					return pPayslips;
 				});
 			}
 			return pLoad;
@@ -109,6 +115,8 @@ sap.ui.define([
 				var oNeed = FLAGS[sFlag];
 				oFlags[sFlag] = oNeed.property ? this.hasProperty(oNeed.entityType, oNeed.property) : this.has(oNeed.entitySet || oNeed.operation);
 			}.bind(this));
+			// The Payslips page (its menu entry) needs the separate payslips service.
+			oFlags.payslips = PayslipService.isDeployed();
 			return oFlags;
 		}
 	};

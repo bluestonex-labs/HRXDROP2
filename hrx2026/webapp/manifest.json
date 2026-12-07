@@ -119,6 +119,9 @@
           "uri": "css/pages/sickness.css"
         },
         {
+          "uri": "css/pages/payslips.css"
+        },
+        {
           "uri": "css/pages/timesheet-reporting.css"
         },
         {
@@ -207,6 +210,11 @@
           "target": "sickness"
         },
         {
+          "name": "payslips",
+          "pattern": "payslips",
+          "target": "payslips"
+        },
+        {
           "name": "timesheetreport",
           "pattern": "timesheetreporting:?query:",
           "target": "timesheetreport"
@@ -292,6 +300,11 @@
           "viewName": "Sickness",
           "viewLevel": 1,
           "viewId": "sickness"
+        },
+        "payslips": {
+          "viewName": "Payslips",
+          "viewLevel": 1,
+          "viewId": "payslips"
         },
         "timesheetreport": {
           "viewName": "TimesheetReport",
