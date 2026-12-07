@@ -9,9 +9,11 @@ OUT=docs/design-tech
 TMP=$(mktemp -d)
 export HRX_APP_COMMIT=${HRX_APP_COMMIT:-$(git rev-parse --short HEAD)}
 
-# The architecture PNG is drawn from docs/design-tech/hrx-architecture.html (slide style, since 1 Dec 2026):
-# render it with headless Chrome at 1600x808, device scale 2, and save it as hrx-architecture.png.
-# The older drawio generator (build-architecture-drawio.py) is kept but no longer run here.
+python3 $TOOLS/build-architecture-drawio.py
+# The PNG only where mxgraph and puppeteer-core can be found (NODE_PATH)
+if node -e "require.resolve('mxgraph'); require.resolve('puppeteer-core')" 2>/dev/null; then
+	node $TOOLS/render-drawio.js $OUT/hrx-architecture.drawio $OUT/hrx-architecture.png
+fi
 
 # Two passes: the first works out the contents' page numbers, the second shows them.
 python3 $TOOLS/build-design-doc.py

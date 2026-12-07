@@ -2,42 +2,51 @@
 	xmlns="sap.m"
 	xmlns:core="sap.ui.core">
 
-	<!-- A day's work description, as the design's modal (hrxModal in css/style.css).
-	     The design asks for it in a modal prompt with OK and Cancel: Save writes it
-	     back onto the day, Cancel leaves the day as it was. -->
-	<Dialog
-		id="timesheetCommentDialog"
-		title="{i18n>tsCommentTitle}"
-		class="hrxModal">
+	<!-- A day's work description, in a speech bubble pointing at the day's comment
+	     button rather than a box over the whole page. Save writes it onto the day,
+	     Cancel (or Esc) leaves the day as it was, and clicking anywhere else keeps
+	     what was typed, as Save does. -->
+	<Popover
+		id="timesheetCommentPopover"
+		showHeader="false"
+		showArrow="true"
+		placement="PreferredBottomOrFlip"
+		contentWidth="320px"
+		afterOpen=".onCommentOpened"
+		beforeClose=".onCommentClosing"
+		class="hrxTsCommentPop">
 		<content>
-			<Label
-				text="{tsComment>/label}"
-				labelFor="timesheetCommentText"
-				class="hrxModalLabel" />
-			<TextArea
-				id="timesheetCommentText"
-				value="{tsComment>/comment}"
-				editable="{tsComment>/editable}"
-				rows="4"
-				width="100%"
-				growing="true"
-				placeholder="{i18n>tsCommentPlaceholder}" />
+			<VBox class="sapUiSmallMargin">
+				<Label
+					text="{tsComment>/label}"
+					labelFor="timesheetCommentText"
+					class="hrxTsCommentPopLabel" />
+				<TextArea
+					id="timesheetCommentText"
+					value="{tsComment>/comment}"
+					valueLiveUpdate="true"
+					editable="{tsComment>/editable}"
+					rows="3"
+					width="100%"
+					growing="true"
+					growingMaxLines="8"
+					placeholder="{i18n>tsCommentPlaceholder}"
+					class="sapUiTinyMarginTop" />
+				<HBox justifyContent="End" class="sapUiSmallMarginTop hrxTsCommentPopButtons">
+					<Button
+						id="timesheetCommentCancel"
+						text="{= ${tsComment>/editable} ? ${i18n>tsCancel} : ${i18n>tsClose} }"
+						press=".onCancelComment"
+						class="hrxModalBtn hrxModalBtnGhost" />
+					<Button
+						id="timesheetCommentSave"
+						text="{i18n>btnSave}"
+						type="Emphasized"
+						visible="{tsComment>/editable}"
+						press=".onSaveComment"
+						class="hrxModalBtn hrxModalBtnPrimary sapUiTinyMarginBegin" />
+				</HBox>
+			</VBox>
 		</content>
-		<beginButton>
-			<Button
-				id="timesheetCommentSave"
-				text="{i18n>btnSave}"
-				type="Emphasized"
-				visible="{tsComment>/editable}"
-				press=".onSaveComment"
-				class="hrxModalBtn hrxModalBtnPrimary" />
-		</beginButton>
-		<endButton>
-			<Button
-				id="timesheetCommentCancel"
-				text="{= ${tsComment>/editable} ? ${i18n>tsCancel} : ${i18n>tsClose} }"
-				press=".onCancelComment"
-				class="hrxModalBtn hrxModalBtnGhost" />
-		</endButton>
-	</Dialog>
+	</Popover>
 </core:FragmentDefinition>

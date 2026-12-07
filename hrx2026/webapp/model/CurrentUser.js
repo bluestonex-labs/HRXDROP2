@@ -58,7 +58,8 @@ sap.ui.define([
 		"vicky.williams@bluestonex.com",
 		"feroz.khan@bluestonex.com",
 		"joe.barton@bluestonex.com",
-		"carol.barton@bluestonex.com"
+		"carol.barton@bluestonex.com",
+		"kyle.barnfield@bluestonex.com"
 	];
 
 	/**

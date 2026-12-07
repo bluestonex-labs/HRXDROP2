@@ -1,77 +1,83 @@
-"""Exports the design document to PDF with LibreOffice and works out its contents' page numbers.
+"""Exports the design document to PDF with LibreOffice, filling in its table of contents.
 
     python3 docs/design-tech/tools/export-pdf.py in.docx out.pdf [toc.json]
 
-Converts with a headless LibreOffice (soffice --convert-to pdf) and, when asked, writes the
-contents entries [(level, text, page)] to toc.json, so build-design-doc.py can put them into
-the .docx as the contents field's shown result. The pages are found by looking each Heading 1
-and Heading 2 up in the PDF, in order, after the contents page.
-
-The HRX document's export-pdf.py does the same through LibreOffice's Python bridge (uno);
-this one needs only soffice, python-docx and PyMuPDF, because LibreOffice's own Python is
-stopped by macOS on this machine. Run it with the same Python as build-design-doc.py.
+Starts a headless LibreOffice, opens the .docx, updates every index (the contents), exports
+the PDF and, when asked, writes the contents entries [(level, text, page)] to toc.json, so
+build-design-doc.py can put them into the .docx as the contents field's shown result.
+Needs LibreOffice with its Python bridge (python3 -c "import uno").
 """
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
-import tempfile
+import time
 
-import pymupdf
-from docx import Document
-
-
-def soffice():
-    mac = "/Applications/LibreOffice.app/Contents/MacOS/soffice"
-    return os.environ.get("SOFFICE") or (mac if os.path.exists(mac) else shutil.which("soffice"))
+import uno
+from com.sun.star.beans import PropertyValue
 
 
-def convert(source, target):
-    folder = tempfile.mkdtemp()
-    profile = "file://" + os.path.join(tempfile.gettempdir(), "supportx-doc-lo-profile")
-    subprocess.run([soffice(), "--headless", "--norestore", "-env:UserInstallation=" + profile,
-                    "--convert-to", "pdf", "--outdir", folder, os.path.abspath(source)],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    produced = os.path.join(folder, os.path.splitext(os.path.basename(source))[0] + ".pdf")
-    shutil.move(produced, target)
-    shutil.rmtree(folder, ignore_errors=True)
-    print("Wrote " + target)
+def prop(name, value):
+    item = PropertyValue()
+    item.Name = name
+    item.Value = value
+    return item
 
 
-def squash(text):
-    return re.sub(r"\s+", " ", text).strip()
-
-
-def contents_entries(source, pdf_path):
-    headings = [(1 if paragraph.style.name == "Heading 1" else 2, paragraph.text.strip())
-                for paragraph in Document(source).paragraphs
-                if paragraph.style.name in ("Heading 1", "Heading 2") and paragraph.text.strip()]
-    pages = [squash(page.get_text()) for page in pymupdf.open(pdf_path)]
-    if not headings:
-        return []
-    # The first heading also appears on the contents page: its last occurrence is the real one
-    first = squash(headings[0][1])
-    start = max(index for index, text in enumerate(pages) if first in text)
-    entries = []
-    for level, text in headings:
-        wanted = squash(text)
-        page = next((index for index in range(start, len(pages)) if wanted in pages[index]), None)
-        if page is None:
-            raise RuntimeError("Heading not found in the PDF: " + text)
-        start = page
-        entries.append([level, text, str(page + 1)])
-    return entries
+def connect(port):
+    local = uno.getComponentContext()
+    resolver = local.ServiceManager.createInstanceWithContext("com.sun.star.bridge.UnoUrlResolver", local)
+    for _ in range(60):
+        try:
+            return resolver.resolve("uno:socket,host=localhost,port=%d;urp;StarOffice.ComponentContext" % port)
+        except Exception:  # LibreOffice still starting
+            time.sleep(0.5)
+    raise RuntimeError("LibreOffice did not start")
 
 
 def main(source, target, toc_path=None):
-    convert(source, target)
-    if toc_path:
-        entries = contents_entries(source, target)
-        with open(toc_path, "w") as file:
-            json.dump(entries, file, indent=1)
-        print("Contents entries: %d" % len(entries))
+    port = 2083
+    profile = "file:///tmp/hrx-doc-lo-profile"
+    office = subprocess.Popen(["soffice", "--headless", "--invisible", "--norestore", "-env:UserInstallation=" + profile,
+                               "--accept=socket,host=localhost,port=%d;urp;" % port])
+    try:
+        context = connect(port)
+        desktop = context.ServiceManager.createInstanceWithContext("com.sun.star.frame.Desktop", context)
+        document = desktop.loadComponentFromURL(uno.systemPathToFileUrl(os.path.abspath(source)), "_blank", 0, (prop("Hidden", True),))
+        indexes = document.getDocumentIndexes()
+        for index in range(indexes.getCount()):
+            indexes.getByIndex(index).update()
+        document.refresh()
+        # A second pass: the contents may have changed the page count it reports.
+        for index in range(indexes.getCount()):
+            indexes.getByIndex(index).update()
+
+        if toc_path and indexes.getCount():
+            entries = []
+            enumeration = indexes.getByIndex(0).getAnchor().getText().createEnumeration()
+            anchor = indexes.getByIndex(0).getAnchor()
+            cursor = anchor.getText().createTextCursorByRange(anchor)
+            for line in cursor.getString().split("\n"):
+                if "\t" not in line:
+                    continue
+                text, page = line.rsplit("\t", 1)
+                text = text.strip()
+                level = 2 if text[:1].isdigit() and "." in text.split("  ")[0] else 1
+                entries.append([level, text, page.strip()])
+            with open(toc_path, "w") as file:
+                json.dump(entries, file, indent=1)
+            print("Contents entries: %d" % len(entries))
+
+        document.storeToURL(uno.systemPathToFileUrl(os.path.abspath(target)), (prop("FilterName", "writer_pdf_Export"),))
+        document.close(True)
+        print("Wrote " + target)
+    finally:
+        try:
+            desktop.terminate()
+        except Exception:
+            pass
+        time.sleep(1)
+        office.kill()
 
 
 if __name__ == "__main__":
