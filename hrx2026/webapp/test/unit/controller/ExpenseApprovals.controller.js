@@ -203,4 +203,64 @@ sap.ui.define([
 			ExpenseService.lookups = fnOldLookups;
 		});
 	});
+
+	QUnit.test("Settings does not fetch audit entries until an Admin selects the audit log", function (assert) {
+		var fnOldPolicies = ExpenseService.policies;
+		var fnOldApprovers = ExpenseService.approvers;
+		var fnOldEmployees = ExpenseService.employees;
+		var fnOldTaxDefaults = ExpenseService.typeTaxDefaults;
+		var fnOldExpenseTypes = ExpenseService.expenseTypes;
+		var fnOldAuditLog = ExpenseService.auditLog;
+		var iAuditReads = 0;
+		var mView = { canAdminister: true, auditLoaded: false, auditBusy: false };
+		var mModel = { audit: [] };
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+
+		ExpenseService.policies = function () { return Promise.resolve([]); };
+		ExpenseService.approvers = function () { return Promise.resolve([]); };
+		ExpenseService.employees = function () { return Promise.resolve([]); };
+		ExpenseService.typeTaxDefaults = function () { return Promise.resolve([]); };
+		ExpenseService.expenseTypes = function () { return Promise.resolve([]); };
+		ExpenseService.auditLog = function () {
+			iAuditReads += 1;
+			return Promise.resolve([{ timestamp: "2026-12-01T09:00:00Z", userId: "qa@example.test", action: "Saved" }]);
+		};
+		oController._viewModel = function () {
+			return {
+				getProperty: function (sPath) { return mView[sPath.slice(1)]; },
+				setProperty: function (sPath, vValue) { mView[sPath.slice(1)] = vValue; }
+			};
+		};
+		oController._model = function () {
+			return {
+				getProperty: function (sPath) { return mModel[sPath.slice(1)]; },
+				setProperty: function (sPath, vValue) { mModel[sPath.slice(1)] = vValue; }
+			};
+		};
+		oController._countryName = function (sCountry) { return sCountry; };
+		oController._mTypes = {};
+		oController._aTaxTypes = [];
+
+		return oController._loadSettings().then(function () {
+			assert.strictEqual(iAuditReads, 0, "opening Settings makes no audit request");
+			assert.deepEqual(mModel.audit, [], "audit entries are not placed in the view model");
+			assert.strictEqual(mView.auditLoaded, false, "the audit table stays hidden");
+			return oController.onLoadAuditLog();
+		}).then(function () {
+			assert.strictEqual(iAuditReads, 1, "an explicit selection loads the audit log");
+			assert.strictEqual(mView.auditLoaded, true, "the log becomes visible after it is loaded");
+			assert.strictEqual(mModel.audit[0].action, "Saved", "loaded entries are bound for display");
+			mView.canAdminister = false;
+			return oController.onLoadAuditLog();
+		}).then(function () {
+			assert.strictEqual(iAuditReads, 1, "a non-Admin cannot trigger another audit read");
+		}).finally(function () {
+			ExpenseService.policies = fnOldPolicies;
+			ExpenseService.approvers = fnOldApprovers;
+			ExpenseService.employees = fnOldEmployees;
+			ExpenseService.typeTaxDefaults = fnOldTaxDefaults;
+			ExpenseService.expenseTypes = fnOldExpenseTypes;
+			ExpenseService.auditLog = fnOldAuditLog;
+		});
+	});
 });

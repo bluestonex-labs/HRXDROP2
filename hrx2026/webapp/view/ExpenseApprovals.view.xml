@@ -401,12 +401,15 @@
 						</VBox>
 					</VBox>
 					<VBox renderType="Bare" class="hrxExCard">
-						<VBox renderType="Bare" class="hrxExCardHead">
-							<Title text="{i18n>eaAuditTitle}" level="H3" class="hrxExCardTitle" />
-							<Text text="{i18n>eaAuditHint}" class="hrxExCardHint" />
-						</VBox>
-						<Text text="{i18n>eaNoAudit}" visible="{= ${ea>/audit}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
-						<Table items="{path: 'ea>/audit', templateShareable: false}" visible="{= ${ea>/audit}.length > 0 }"
+						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
+							<VBox renderType="Bare">
+								<Title text="{i18n>eaAuditTitle}" level="H3" class="hrxExCardTitle" />
+								<Text text="{i18n>eaAuditHint}" class="hrxExCardHint" />
+							</VBox>
+							<Button text="{i18n>eaLoadAuditLog}" press=".onLoadAuditLog" enabled="{= !${eaView>/auditBusy} }" class="hrxExGhost" />
+						</HBox>
+						<Text text="{i18n>eaNoAudit}" visible="{= ${eaView>/auditLoaded} &amp;&amp; ${ea>/audit}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
+						<Table items="{path: 'ea>/audit', templateShareable: false}" visible="{= ${eaView>/auditLoaded} &amp;&amp; ${ea>/audit}.length > 0 }"
 							growing="true" growingThreshold="25" class="hrxExTable">
 							<columns>
 								<Column width="16%"><Text text="{i18n>eaAuditWhen}" /></Column>

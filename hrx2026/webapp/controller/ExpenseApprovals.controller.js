@@ -57,6 +57,8 @@ sap.ui.define([
 			this.getView().setModel(new JSONModel({
 				busy: false,
 				reviewBusy: false,
+				auditBusy: false,
+				auditLoaded: false,
 				error: "",
 				checked: false,
 				canApprove: false,
@@ -577,10 +579,10 @@ sap.ui.define([
 			var bCanAdminister = this._viewModel().getProperty("/canAdminister");
 			var pTaxDefaults = bCanAdminister ? ExpenseService.typeTaxDefaults() : Promise.resolve([]);
 			var pExpenseTypes = bCanAdminister ? ExpenseService.expenseTypes() : Promise.resolve([]);
-			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), ExpenseService.auditLog(), pTaxDefaults, pExpenseTypes]).then(function (aAnswers) {
-				this._model().setProperty("/audit", aAnswers[3].map(function (oEntry) {
-					return Object.assign({}, oEntry, { whenText: displayDateTime(oEntry.timestamp) });
-				}));
+			this._viewModel().setProperty("/auditLoaded", false);
+			this._viewModel().setProperty("/auditBusy", false);
+			this._model().setProperty("/audit", []);
+			return Promise.all([ExpenseService.policies(), ExpenseService.approvers(), ExpenseService.employees(), pTaxDefaults, pExpenseTypes]).then(function (aAnswers) {
 				this._model().setProperty("/policies", aAnswers[0].map(function (oPolicy) {
 					return Object.assign({}, oPolicy, {
 						countryName: this._countryName(oPolicy.country),
@@ -622,13 +624,13 @@ sap.ui.define([
 				this._model().setProperty("/employees", aEmployees.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
 				}));
-				aAnswers[5].forEach(function (oType) {
+				aAnswers[4].forEach(function (oType) {
 					this._mTypes[oType.code] = oType;
 				}.bind(this));
-				this._model().setProperty("/expenseTypes", aAnswers[5].map(function (oType) {
+				this._model().setProperty("/expenseTypes", aAnswers[4].map(function (oType) {
 					return Object.assign({}, oType, { isNew: false });
 				}));
-				this._model().setProperty("/taxDefaults", aAnswers[4].map(function (oRow) {
+				this._model().setProperty("/taxDefaults", aAnswers[3].map(function (oRow) {
 					return Object.assign({}, oRow, {
 						countryName: this._countryName(oRow.country),
 						expenseTypeName: this._mTypes[oRow.expenseType_code] ? this._mTypes[oRow.expenseType_code].description : oRow.expenseType_code,
@@ -640,6 +642,24 @@ sap.ui.define([
 					});
 				}.bind(this)));
 			}.bind(this));
+		},
+
+		onLoadAuditLog: function () {
+			if (!this._viewModel().getProperty("/canAdminister")) {
+				return Promise.resolve();
+			}
+			var oViewModel = this._viewModel();
+			oViewModel.setProperty("/auditBusy", true);
+			return ExpenseService.auditLog().then(function (aEntries) {
+				this._model().setProperty("/audit", aEntries.map(function (oEntry) {
+					return Object.assign({}, oEntry, { whenText: displayDateTime(oEntry.timestamp) });
+				}));
+				oViewModel.setProperty("/auditLoaded", true);
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(oError.message);
+			}).finally(function () {
+				oViewModel.setProperty("/auditBusy", false);
+			});
 		},
 
 		onSavePolicy: function (oEvent) {
