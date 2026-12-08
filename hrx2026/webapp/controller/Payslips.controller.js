@@ -508,9 +508,7 @@ sap.ui.define([
 				oAdm.setProperty("/filters", STATUS_FILTERS.map(function (oStatus, iIndex) {
 					return {
 						key: oStatus.key,
-						text: this._text(oStatus.textKey),
-						count: String(aResults[1][iIndex]),
-						on: oStatus.key === oAdm.getProperty("/status")
+						label: this._text(oStatus.textKey) + " (" + aResults[1][iIndex] + ")"
 					};
 				}, this));
 				oAdm.setProperty("/releasedTotal", aResults[2]);
@@ -572,15 +570,6 @@ sap.ui.define([
 		},
 
 		onAllFilterChange: function () {
-			this._reloadList();
-		},
-
-		/**
-		 * One status chip pressed: it becomes the only one on.
-		 * @param {sap.ui.base.Event} oEvent the ToggleButton press
-		 */
-		onStatusFilter: function (oEvent) {
-			this.getView().getModel("adm").setProperty("/status", oEvent.getSource().data("status"));
 			this._reloadList();
 		},
 

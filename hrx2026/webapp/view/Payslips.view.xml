@@ -161,17 +161,10 @@
 							<Select selectedKey="{adm>/office}" items="{adm>/offices}" change=".onAllFilterChange">
 								<core:Item key="{adm>key}" text="{adm>text}" />
 							</Select>
-						</HBox>
-
-						<!-- Status filters, each with how many it holds -->
-						<HBox items="{adm>/filters}" wrap="Wrap" renderType="Bare" class="hrxPsFilters">
-							<Button text="{adm>text}" press=".onStatusFilter" class="hrxPsChip">
-								<customData>
-									<core:CustomData key="status" value="{adm>key}" />
-									<core:CustomData key="count" value="{adm>count}" writeToDom="true" />
-									<core:CustomData key="on" value="{= ${adm>on} ? 'yes' : 'no' }" writeToDom="true" />
-								</customData>
-							</Button>
+							<!-- Status, with how many payslips each holds for the search, period and office chosen -->
+							<Select selectedKey="{adm>/status}" items="{adm>/filters}" change=".onAllFilterChange">
+								<core:Item key="{adm>key}" text="{adm>label}" />
+							</Select>
 						</HBox>
 
 						<Table id="allPayslipsTable" items="{adm>/rows}" noDataText="{i18n>psNoneMatch}" fixedLayout="false" class="hrxPsTable">
