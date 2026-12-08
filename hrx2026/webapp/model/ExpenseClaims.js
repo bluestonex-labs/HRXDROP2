@@ -240,7 +240,10 @@ sap.ui.define([], function () {
 		if (oItem.vatTypeTouched || !sNew) {
 			return null;
 		}
-		var sCurrent = oItem.vatType || "STD";
+		if (!oItem.vatType) {
+			return sNew;
+		}
+		var sCurrent = oItem.vatType;
 		var sOldDefault = defaultTaxOf(mDefaults, sCountry, sOldType) || "STD";
 		return sCurrent === sOldDefault && sNew !== sCurrent ? sNew : null;
 	}

@@ -220,6 +220,42 @@ sap.ui.define([
 		}));
 	});
 
+	QUnit.test("picking an expense type through the handler preselects its default tax", function (assert) {
+		var oItem = { ID: "item-1", expenseType_code: null, vatType: null };
+		var aChanges = [];
+		var oController = Object.create(ExpensesController.prototype);
+		oController._mTaxDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD" };
+		oController._itemOf = function () { return oItem; };
+		oController._model = function () { return { getProperty: function () { return "UK"; } }; };
+		oController._changed = function (sKind, sId, oFields) { aChanges.push(oFields); };
+		oController._decorate = function () {
+			if (oItem.typeBeforeChange === undefined) { oItem.typeBeforeChange = oItem.expenseType_code; }
+		};
+		oController._decorate();
+
+		// The select writes the new type into the line before the handler runs
+		var fnPick = function (sType, sField, sValue) {
+			oItem.expenseType_code = sType;
+			oController.onItemFieldChange({ getSource: function () {
+				return { data: function () { return sField; }, isA: function () { return true; }, getSelectedKey: function () { return sValue; } };
+			} });
+		};
+
+		fnPick("FLIGHT", "expenseType_code", "FLIGHT");
+		assert.strictEqual(oItem.vatType, "ZR", "an empty tax type takes the Flight default");
+		assert.deepEqual(aChanges[0], { expenseType_code: "FLIGHT", vatType: "ZR" }, "the default is saved with the type");
+
+		fnPick("HOTEL", "expenseType_code", "HOTEL");
+		assert.strictEqual(oItem.vatType, "STD", "changing to Hotel moves to its default");
+
+		oItem.expenseType_code = "HOTEL";
+		oController.onItemFieldChange({ getSource: function () {
+			return { data: function () { return "vatType"; }, isA: function () { return true; }, getSelectedKey: function () { return "EX"; } };
+		} });
+		fnPick("FLIGHT", "expenseType_code", "FLIGHT");
+		assert.strictEqual(oItem.vatType, "EX", "a tax type picked by hand is never overwritten");
+	});
+
 	QUnit.test("a mileage control without a field name is not written as the property null", function (assert) {
 		var aChanges = [];
 		var oController = Object.create(ExpensesController.prototype);

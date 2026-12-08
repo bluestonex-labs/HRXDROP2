@@ -819,6 +819,9 @@ sap.ui.define([
 				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 
 				oItem.receiptStored = ExpenseClaims.hasReceiptFile(oItem);
+				if (oItem.typeBeforeChange === undefined) {
+					oItem.typeBeforeChange = oItem.expenseType_code;
+				}
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
 				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
 				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");
@@ -1156,7 +1159,9 @@ sap.ui.define([
 			var oItem = this._itemOf(oControl);
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
-			var sOldType = oItem.expenseType_code;
+			// The select has already written the new type into the line, so the type
+			// before the change is the one kept from the last load or change
+			var sOldType = oItem.typeBeforeChange;
 			if (sField === "hotelNights") {
 				vValue = vValue === "" ? null : Math.max(1, Math.floor(Number(vValue) || 1));
 			}
@@ -1168,6 +1173,7 @@ sap.ui.define([
 				// The user chose this tax type, so a later type change keeps it
 				oItem.vatTypeTouched = true;
 			} else if (sField === "expenseType_code") {
+				oItem.typeBeforeChange = vValue;
 				var sTax = ExpenseClaims.taxAfterTypeChange(oItem, sOldType, this._model().getProperty("/claim/country"), this._mTaxDefaults);
 				if (sTax) {
 					oItem.vatType = sTax;
