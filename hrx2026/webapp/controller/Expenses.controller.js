@@ -822,6 +822,10 @@ sap.ui.define([
 				if (oItem.typeBeforeChange === undefined) {
 					oItem.typeBeforeChange = oItem.expenseType_code;
 				}
+				// A line without a tax type is worked out with its default, so the dropdown shows it
+				if (!oItem.vatType) {
+					oItem.vatType = ExpenseClaims.appliedTax(oItem, oClaim.country, this._mTaxDefaults);
+				}
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
 				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
 				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");

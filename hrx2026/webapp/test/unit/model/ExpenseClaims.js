@@ -306,6 +306,15 @@ sap.ui.define([
 		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "HOTEL", vatType: "ZR", originalCurrency: "EUR" }, "FLIGHT", "UK", mDefaults), null, "a line paid abroad stays zero rated");
 	});
 
+	QUnit.test("a line without a tax type shows the one it is worked out with", function (assert) {
+		var mDefaults = { "UK|FLIGHT": "ZR" };
+
+		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "CAR_HIRE", vatType: null }, "UK", mDefaults), "STD", "no default: standard");
+		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "FLIGHT", vatType: "" }, "UK", mDefaults), "ZR", "the type's default");
+		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "FLIGHT", vatType: "EX" }, "UK", mDefaults), "EX", "its own tax type wins");
+		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: null, vatType: null }, "UK", mDefaults), "STD", "a blank new line: standard");
+	});
+
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
 		var oBundle = { getText: function (sKey) { return sKey; } };
 		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {

@@ -266,6 +266,18 @@ sap.ui.define([], function () {
 		return sCurrent === sOldDefault && sNew !== sCurrent ? sNew : null;
 	}
 
+	/**
+	 * The tax type a line is worked out with: its own, else the default of its expense type,
+	 * else standard. The service applies the same order when the claim is saved.
+	 * @param {object} oItem the line
+	 * @param {string} sCountry claim country
+	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
+	 * @returns {string} the tax code
+	 */
+	function appliedTax(oItem, sCountry, mDefaults) {
+		return oItem.vatType || defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code) || "STD";
+	}
+
 	function claimTotals(oClaim, fnTaxRate) {
 		var fNet = 0;
 		var fTax = 0;
@@ -757,6 +769,7 @@ sap.ui.define([], function () {
 		hasReceiptFile: hasReceiptFile,
 		defaultTaxOf: defaultTaxOf,
 		taxAfterTypeChange: taxAfterTypeChange,
+		appliedTax: appliedTax,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,
