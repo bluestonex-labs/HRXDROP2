@@ -186,6 +186,7 @@
 										<core:Item key="OVERSEAS" text="{i18n>exHotelRegionOverseas}" />
 										<customData><core:CustomData key="field" value="hotelRegion" /></customData>
 									</Select>
+									<Text text="{ex>/claim/policyGuidance/hotelLine}" visible="{= ${ex>expenseType_code} === 'HOTEL' &amp;&amp; !!${ex>/claim/policyGuidance} }" class="hrxMbReqSub" />
 									<Label text="{i18n>exHotelNights}" class="hrxMbLabel" visible="{= ${ex>expenseType_code} === 'HOTEL' }" />
 									<Input value="{ex>hotelNights}" type="Number" editable="{= !${exView>/readOnly} }" visible="{= ${ex>expenseType_code} === 'HOTEL' }" change=".onItemFieldChange">
 										<customData><core:CustomData key="field" value="hotelNights" /></customData>

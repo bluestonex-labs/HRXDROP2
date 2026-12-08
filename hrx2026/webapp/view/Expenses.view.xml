@@ -436,6 +436,7 @@
 								<core:Item key="OVERSEAS" text="{i18n>exHotelRegionOverseas}" />
 								<customData><core:CustomData key="field" value="hotelRegion" /></customData>
 							</Select>
+							<Text text="{ex>/claim/policyGuidance/hotelLine}" visible="{= !!${ex>/claim/policyGuidance} }" class="hrxExCardHint" />
 						</VBox>
 						<VBox renderType="Bare" class="hrxExF" visible="{= ${ex>expenseType_code} === 'HOTEL' }">
 							<Label text="{i18n>exHotelNights}" labelFor="exHotelNights" />

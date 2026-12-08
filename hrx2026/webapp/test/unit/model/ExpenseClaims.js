@@ -249,6 +249,18 @@ sap.ui.define([
 		assert.strictEqual(oPublished.hotelException, "exception note", "the service hotel exception remains visible");
 	});
 
+	QUnit.test("the hotel entry gets one line with the three nightly limits", function (assert) {
+		var oBundle = { getText: function (sKey, aArgs) { return sKey + (aArgs ? ":" + aArgs.join("|") : ""); } };
+		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {
+			mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000,
+			carVanFirstRate: 0.55, carVanLaterRate: 0.25, hotelCentralLondonLimit: "180.00",
+			hotelMajorCityLimit: 130, hotelOtherUkLimit: 110
+		});
+
+		assert.strictEqual(ExpenseClaims.policyGuidance("UK", oBundle).hotelLine, "exHotelPolicyLine:180|130|110", "fallback limits");
+		assert.strictEqual(oPublished.hotelLine, "exHotelPolicyLine:180|130|110", "the published limits fill the line");
+	});
+
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
 		var oBundle = { getText: function (sKey) { return sKey; } };
 		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {

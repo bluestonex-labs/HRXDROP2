@@ -622,6 +622,10 @@ sap.ui.define([], function () {
 					Number(oPublished.hotelCentralLondonLimit).toFixed(0), Number(oPublished.hotelMajorCityLimit).toFixed(0),
 					Number(oPublished.hotelOtherUkLimit).toFixed(0)
 				]),
+				hotelLine: oBundle.getText("exHotelPolicyLine", [
+					Number(oPublished.hotelCentralLondonLimit).toFixed(0), Number(oPublished.hotelMajorCityLimit).toFixed(0),
+					Number(oPublished.hotelOtherUkLimit).toFixed(0)
+				]),
 				hotelOverseas: oPublished.overseasHotelNote,
 				hotelException: oPublished.hotelExceptionNote,
 				hotelAdvisory: oBundle.getText("exHotelAdvisoryOnly")
@@ -641,6 +645,7 @@ sap.ui.define([], function () {
 			mileageCompanyRates: "",
 			mileageUnknown: oBundle.getText("exMileageUnknown"),
 			hotel: oBundle.getText("exHotelPolicyNote"),
+			hotelLine: oBundle.getText("exHotelPolicyLine", [180, 130, 110]),
 			hotelOverseas: oBundle.getText("exHotelPolicyOverseas"),
 			hotelException: oBundle.getText("exHotelPolicyApprovals"),
 			hotelAdvisory: oBundle.getText("exHotelAdvisoryOnly")
