@@ -3,9 +3,10 @@ sap.ui.define([
 	"sap/ui/core/Fragment",
 	"sap/ui/model/json/JSONModel",
 	"sap/m/MessageBox",
+	"sap/m/MessageToast",
 	"../model/PayslipService",
 	"../model/formatter"
-], function (Controller, Fragment, JSONModel, MessageBox, PayslipService, formatter) {
+], function (Controller, Fragment, JSONModel, MessageBox, MessageToast, PayslipService, formatter) {
 	"use strict";
 
 	// The tabs only a payslip admin has.
@@ -16,6 +17,32 @@ sap.ui.define([
 
 	var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
 		"September", "October", "November", "December"];
+
+	// All payslips loads this many at a time ("Show more" fetches the next lot).
+	var PAGE_SIZE = 25;
+
+	// The status filters on All payslips: what each shows, as an OData condition.
+	var STATUS_FILTERS = [
+		{ key: "", textKey: "psFilterAll", filter: "" },
+		{ key: "attention", textKey: "psFilterAttention", filter: "(Status eq 'NeedsAttention')" },
+		{ key: "ready", textKey: "psFilterReady", filter: "(Status eq 'Ready' or Status eq 'Scheduled')" },
+		{ key: "released", textKey: "psFilterReleased", filter: "(Status eq 'Released')" },
+		{ key: "recalled", textKey: "psFilterRecalled", filter: "(Status eq 'Recalled')" },
+		{ key: "manual", textKey: "psFilterManual", filter: "(Status eq 'SendAnotherWay' or Status eq 'Sent')" },
+		{ key: "rejected", textKey: "psFilterRejected", filter: "(Status eq 'Rejected')" }
+	];
+
+	// How each status is shown: its text and its colour (ObjectStatus state).
+	var STATUS_LOOK = {
+		NeedsAttention: { textKey: "psStatusAttention", state: "Warning" },
+		Ready: { textKey: "psStatusReady", state: "Information" },
+		Scheduled: { textKey: "psStatusScheduled", state: "Information" },
+		Released: { textKey: "psStatusReleased", state: "Success" },
+		Recalled: { textKey: "psStatusRecalled", state: "Error" },
+		SendAnotherWay: { textKey: "psStatusManual", state: "Warning" },
+		Sent: { textKey: "psStatusSent", state: "Success" },
+		Rejected: { textKey: "psStatusRejected", state: "None" }
+	};
 
 	// The "download several" choices, in the order the menu lists them.
 	var BUNDLES = [
@@ -84,6 +111,29 @@ sap.ui.define([
 				bundles: []
 			}), "ps");
 
+			// All payslips (payslip admins): the filters, the page loaded so far and the
+			// payslips ticked for recall (by ID, so ticks survive "Show more").
+			this.getView().setModel(new JSONModel({
+				summary: null,
+				tiles: [],
+				offices: [],
+				years: [],
+				months: [],
+				search: "",
+				year: "",
+				month: "",
+				office: "",
+				status: "",
+				filters: [],
+				rows: [],
+				total: 0,
+				releasedTotal: 0,
+				picked: {},
+				pickedCount: 0,
+				allPicked: false,
+				recallReason: ""
+			}), "adm");
+
 			this.getOwnerComponent().getRouter().getRoute("payslips")
 				.attachPatternMatched(this._onRouteMatched, this);
 		},
@@ -132,6 +182,9 @@ sap.ui.define([
 
 			oViewModel.setProperty("/tab", bAllowed ? sKey : "mine");
 			oViewModel.setProperty("/tabTitle", oEvent.getParameter("item").getText());
+			if (bAllowed && sKey === "all") {
+				this._loadAll();
+			}
 		},
 
 		/* =========================================================== */
@@ -261,6 +314,7 @@ sap.ui.define([
 				ID: sId,
 				title: periodText(oPayslip.PayPeriod) + (oPayslip.ExtraLabel ? " (" + oPayslip.ExtraLabel + ")" : ""),
 				checked: this._text("psCheckedForYou", [oPayslip.NameRead, oPayslip.NumberRead]),
+				stripType: "Success",
 				url: PayslipService.payslipUrl(sId)
 			}), "psViewer");
 			this._viewer().then(function (oDialog) {
@@ -274,7 +328,8 @@ sap.ui.define([
 		},
 
 		onDownloadViewed: function () {
-			this._download(this.getView().getModel("psViewer").getProperty("/ID"));
+			var oViewer = this.getView().getModel("psViewer").getData();
+			this._download(oViewer.ID, oViewer.admin);
 		},
 
 		onCloseViewer: function () {
@@ -320,17 +375,403 @@ sap.ui.define([
 		},
 
 		/* =========================================================== */
+		/* All payslips (payslip admins)                               */
+		/* =========================================================== */
+
+		/**
+		 * Reads the pay run's summary (the tiles and the choices for the filters), then
+		 * the first page of the list. Every call is refused by the service for anyone
+		 * without the Payslip admin role.
+		 */
+		_loadAll: function () {
+			var oAdm = this.getView().getModel("adm");
+			var oViewModel = this.getView().getModel("psView");
+
+			oViewModel.setProperty("/busy", true);
+			PayslipService.adminSummary().then(function (oSummary) {
+				oAdm.setProperty("/summary", oSummary);
+				oAdm.setProperty("/tiles", this._summaryTiles(oSummary));
+				oAdm.setProperty("/offices", [{ key: "", text: this._text("psAllOffices") }].concat(oSummary.offices.map(function (sOffice) {
+					return { key: sOffice, text: sOffice };
+				})));
+				oAdm.setProperty("/years", [{ key: "", text: this._text("psAllYears") }].concat(oSummary.years.map(function (iStart) {
+					return { key: String(iStart), text: this._text("psYearOption", [iStart, iStart + 1]) };
+				}, this)));
+				this._fillMonths();
+				return this._reloadList();
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
+			}.bind(this)).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
+		},
+
+		/**
+		 * @param {object} oSummary from adminSummary
+		 * @returns {Array<object>} the four tiles: label, value, sub-line and colour
+		 */
+		_summaryTiles: function (oSummary) {
+			var sRun = periodText(oSummary.runPeriod);
+			return [{
+				label: this._text("psTileAttention"),
+				value: String(oSummary.needsAttention),
+				sub: this._text(oSummary.needsAttention ? "psTileAttentionSub" : "psTileAttentionNone"),
+				tone: oSummary.needsAttention ? "warn" : "ok"
+			}, {
+				label: this._text("psTileReady"),
+				value: String(oSummary.ready),
+				sub: this._text("psTileReadySub"),
+				tone: "neu"
+			}, {
+				label: this._text("psTileReleased", [sRun]),
+				value: this._text("psTileReleasedValue", [oSummary.releasedForRun, oSummary.activePeople]),
+				sub: this._text("psTileReleasedSub"),
+				tone: "ok"
+			}, {
+				label: this._text("psTileMissing", [sRun]),
+				value: String(oSummary.missingForRun),
+				sub: this._text(oSummary.missingForRun ? "psTileMissingSub" : "psTileMissingNone"),
+				tone: oSummary.missingForRun ? "crit" : "ok"
+			}];
+		},
+
+		/**
+		 * The month picker follows the year: the twelve months of that financial year,
+		 * April to March, or only "All months" when no year is chosen.
+		 */
+		_fillMonths: function () {
+			var oAdm = this.getView().getModel("adm");
+			var sYear = oAdm.getProperty("/year");
+			var aMonths = [{ key: "", text: this._text("psAllMonths") }];
+			if (sYear) {
+				for (var i = 0; i < 12; i++) {
+					var oMonth = new Date(Number(sYear), 3 + i, 1);
+					var sKey = oMonth.getFullYear() + "-" + String(oMonth.getMonth() + 1).padStart(2, "0");
+					aMonths.push({ key: sKey, text: periodText(sKey) });
+				}
+			}
+			oAdm.setProperty("/months", aMonths);
+			if (aMonths.every(function (o) {
+				return o.key !== oAdm.getProperty("/month");
+			})) {
+				oAdm.setProperty("/month", "");
+			}
+		},
+
+		/**
+		 * @param {boolean} [bWithoutStatus] leave the status filter out (for the counts on the filters)
+		 * @returns {string} the OData $filter for what the admin has chosen
+		 */
+		_listFilter: function (bWithoutStatus) {
+			var oAdm = this.getView().getModel("adm").getData();
+			// A payslip replaced by a corrected one is history, not a row in the list
+			var aParts = ["Status ne 'Replaced'"];
+			if (oAdm.month) {
+				aParts.push("PayPeriod eq '" + oAdm.month + "'");
+			} else if (oAdm.year) {
+				aParts.push("PayPeriod ge '" + oAdm.year + "-04'", "PayPeriod le '" + (Number(oAdm.year) + 1) + "-03'");
+			}
+			if (oAdm.office) {
+				aParts.push("Office eq '" + oAdm.office.replace(/'/g, "''") + "'");
+			}
+			var oStatus = STATUS_FILTERS.filter(function (o) {
+				return o.key === oAdm.status;
+			})[0];
+			if (!bWithoutStatus && oStatus && oStatus.filter) {
+				aParts.push(oStatus.filter);
+			}
+			return aParts.join(" and ");
+		},
+
+		/**
+		 * Starts the list again from its first page, with fresh counts on the status
+		 * filters, and clears the ticks (they belonged to the old list).
+		 * @returns {Promise} settles once loaded
+		 */
+		_reloadList: function () {
+			var oAdm = this.getView().getModel("adm");
+			var sSearch = oAdm.getProperty("/search").trim();
+			var sBase = this._listFilter(true);
+
+			oAdm.setProperty("/picked", {});
+			oAdm.setProperty("/pickedCount", 0);
+			oAdm.setProperty("/allPicked", false);
+
+			return Promise.all([
+				PayslipService.listPayslips({ filter: this._listFilter(), search: sSearch, skip: 0, top: PAGE_SIZE }),
+				Promise.all(STATUS_FILTERS.map(function (oStatus) {
+					return PayslipService.countPayslips(oStatus.filter ? sBase + " and " + oStatus.filter : sBase, sSearch);
+				})),
+				PayslipService.countPayslips(this._releasedFilter(), sSearch)
+			]).then(function (aResults) {
+				oAdm.setProperty("/rows", aResults[0].rows.map(this._toAdminRow, this));
+				oAdm.setProperty("/total", aResults[0].count);
+				oAdm.setProperty("/filters", STATUS_FILTERS.map(function (oStatus, iIndex) {
+					return {
+						key: oStatus.key,
+						text: this._text(oStatus.textKey) + " (" + aResults[1][iIndex] + ")",
+						pressed: oStatus.key === oAdm.getProperty("/status")
+					};
+				}, this));
+				oAdm.setProperty("/releasedTotal", aResults[2]);
+				this._recallTexts();
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
+			}.bind(this));
+		},
+
+		/**
+		 * @returns {string} the $filter for the released payslips in the list as filtered
+		 * - what "Select all" ticks
+		 */
+		_releasedFilter: function () {
+			return this._listFilter(true) + " and (Status eq 'Released')" + (function (sStatus) {
+				var oStatus = STATUS_FILTERS.filter(function (o) {
+					return o.key === sStatus;
+				})[0];
+				return oStatus && oStatus.filter ? " and " + oStatus.filter : "";
+			})(this.getView().getModel("adm").getProperty("/status"));
+		},
+
+		/**
+		 * @param {object} oPayslip a row from the service
+		 * @returns {object} it as the list shows it
+		 */
+		_toAdminRow: function (oPayslip) {
+			var oLook = STATUS_LOOK[oPayslip.Status] || { textKey: "", state: "None" };
+			var sName = oPayslip.EmployeeName || (oPayslip.NameRead ? "\u201c" + oPayslip.NameRead + "\u201d" : this._text("psNoNameRead"));
+			var bPicked = !!this.getView().getModel("adm").getProperty("/picked")[oPayslip.ID];
+			return {
+				ID: oPayslip.ID,
+				name: sName,
+				initials: (oPayslip.EmployeeName || "?").split(" ").map(function (s) {
+					return s.charAt(0);
+				}).join("").slice(0, 2).toUpperCase(),
+				number: oPayslip.EmployeeNumber || "",
+				office: oPayslip.Office || "\u2014",
+				period: periodText(oPayslip.PayPeriod),
+				extra: oPayslip.ExtraLabel || "",
+				statusText: oLook.textKey ? this._text(oLook.textKey) : oPayslip.Status,
+				statusState: oLook.state,
+				reason: oPayslip.Status === "Recalled" || oPayslip.Status === "Rejected" || oPayslip.Status === "NeedsAttention" ||
+					oPayslip.Status === "SendAnotherWay" ? oPayslip.Reason : "",
+				released: oPayslip.ReleasedAt ? formatter.date(oPayslip.ReleasedAt) : "\u2014",
+				releasedBy: oPayslip.ReleasedBy ? this._text("psReleasedBy", [oPayslip.ReleasedBy]) : "",
+				canPick: oPayslip.Status === "Released",
+				picked: bPicked,
+				canView: ["Released", "Ready", "Scheduled", "Sent", "Recalled"].indexOf(oPayslip.Status) !== -1,
+				needsReview: oPayslip.Status === "NeedsAttention" || oPayslip.Status === "SendAnotherWay",
+				periodKey: oPayslip.PayPeriod,
+				employeeName: oPayslip.EmployeeName
+			};
+		},
+
+		onAllSearch: function () {
+			this._reloadList();
+		},
+
+		onAllYearChange: function () {
+			this._fillMonths();
+			this._reloadList();
+		},
+
+		onAllFilterChange: function () {
+			this._reloadList();
+		},
+
+		/**
+		 * One status chip pressed: it becomes the only one on.
+		 * @param {sap.ui.base.Event} oEvent the ToggleButton press
+		 */
+		onStatusFilter: function (oEvent) {
+			this.getView().getModel("adm").setProperty("/status", oEvent.getSource().data("status"));
+			this._reloadList();
+		},
+
+		onShowMore: function () {
+			var oAdm = this.getView().getModel("adm");
+			var aRows = oAdm.getProperty("/rows");
+			var oViewModel = this.getView().getModel("psView");
+
+			oViewModel.setProperty("/busy", true);
+			PayslipService.listPayslips({
+				filter: this._listFilter(),
+				search: oAdm.getProperty("/search").trim(),
+				skip: aRows.length,
+				top: PAGE_SIZE
+			}).then(function (oPage) {
+				oAdm.setProperty("/rows", aRows.concat(oPage.rows.map(this._toAdminRow, this)));
+				oAdm.setProperty("/total", oPage.count);
+				this._recallTexts();
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
+			}.bind(this)).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
+		},
+
+		/**
+		 * A tick on one released payslip.
+		 * @param {sap.ui.base.Event} oEvent the CheckBox select event
+		 */
+		onPickPayslip: function (oEvent) {
+			var oAdm = this.getView().getModel("adm");
+			var oRow = oEvent.getSource().getBindingContext("adm").getObject();
+			var mPicked = Object.assign({}, oAdm.getProperty("/picked"));
+
+			if (oEvent.getParameter("selected")) {
+				mPicked[oRow.ID] = true;
+			} else {
+				delete mPicked[oRow.ID];
+			}
+			this._setPicked(mPicked);
+		},
+
+		/**
+		 * "Select all": every released payslip that matches the filters, including the
+		 * ones not loaded yet - their IDs come from the service.
+		 * @param {sap.ui.base.Event} oEvent the CheckBox select event
+		 */
+		onPickAll: function (oEvent) {
+			if (!oEvent.getParameter("selected")) {
+				this._setPicked({});
+				return;
+			}
+			var oAdm = this.getView().getModel("adm");
+			PayslipService.payslipIds(this._releasedFilter(), oAdm.getProperty("/search").trim()).then(function (aIds) {
+				var mPicked = {};
+				aIds.forEach(function (sId) {
+					mPicked[sId] = true;
+				});
+				this._setPicked(mPicked);
+			}.bind(this)).catch(function (oError) {
+				oAdm.setProperty("/allPicked", false);
+				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
+			}.bind(this));
+		},
+
+		_setPicked: function (mPicked) {
+			var oAdm = this.getView().getModel("adm");
+			var iCount = Object.keys(mPicked).length;
+			oAdm.setProperty("/picked", mPicked);
+			oAdm.setProperty("/pickedCount", iCount);
+			oAdm.setProperty("/allPicked", iCount > 0 && iCount === oAdm.getProperty("/releasedTotal"));
+			oAdm.setProperty("/rows", oAdm.getProperty("/rows").map(function (oRow) {
+				return Object.assign({}, oRow, { picked: !!mPicked[oRow.ID] });
+			}));
+			this._recallTexts();
+		},
+
+		/**
+		 * The wording of "Select all", the count ticked and the recall dialog's title.
+		 */
+		_recallTexts: function () {
+			var oAdm = this.getView().getModel("adm");
+			var iReleased = oAdm.getProperty("/releasedTotal");
+			var iCount = oAdm.getProperty("/pickedCount");
+			var bMore = oAdm.getProperty("/rows").length < oAdm.getProperty("/total");
+
+			oAdm.setProperty("/selectAllText", (iReleased === 1 ? this._text("psSelectAllOne") : this._text("psSelectAll", [iReleased])) +
+				(bMore ? " " + this._text("psIncludingHidden") : ""));
+			oAdm.setProperty("/selectedText", this._text("psSelectedCount", [iCount]));
+			oAdm.setProperty("/recallTitle", iCount === 1 ? this._text("psRecallTitleOne") : this._text("psRecallTitle", [iCount]));
+		},
+
+		onRecallPicked: function () {
+			this.getView().getModel("adm").setProperty("/recallReason", "");
+			this._recallDialog().then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onCancelRecall: function () {
+			this._recallDialog().then(function (oDialog) {
+				oDialog.close();
+			});
+		},
+
+		/**
+		 * Recalls the ticked payslips with the reason given. They are hidden from their
+		 * owners at once; each owner is told it is being corrected, not why.
+		 */
+		onConfirmRecall: function () {
+			var oAdm = this.getView().getModel("adm");
+			var sReason = oAdm.getProperty("/recallReason").trim();
+			if (!sReason) {
+				MessageBox.warning(this._text("psRecallNeedsReason"));
+				return;
+			}
+			var aIds = Object.keys(oAdm.getProperty("/picked"));
+			var oViewModel = this.getView().getModel("psView");
+
+			oViewModel.setProperty("/busy", true);
+			PayslipService.recall(aIds, sReason).then(function (oResult) {
+				this.onCancelRecall();
+				MessageToast.show(oResult.recalled === 1 ? this._text("psRecalledOne") : this._text("psRecalled", [oResult.recalled]));
+				this._loadAll();
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorRecall"), { details: oError.message });
+			}.bind(this)).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
+		},
+
+		/**
+		 * Opens someone else's payslip. The service records the opening in the activity
+		 * log; the name check is skipped, as the admin is not the owner.
+		 * @param {sap.ui.base.Event} oEvent the View button's press
+		 */
+		onViewAnyPayslip: function (oEvent) {
+			var oRow = oEvent.getSource().getBindingContext("adm").getObject();
+			this.getView().setModel(new JSONModel({
+				ID: oRow.ID,
+				admin: true,
+				title: oRow.name + ", " + oRow.period + (oRow.extra ? " (" + oRow.extra + ")" : ""),
+				checked: this._text("psAdminViewNote"),
+				stripType: "Information",
+				url: PayslipService.adminPayslipUrl(oRow.ID)
+			}), "psViewer");
+			this._viewer().then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		/**
+		 * A payslip that needs a person is fixed on Upload and release.
+		 */
+		onReviewPayslip: function () {
+			var oViewModel = this.getView().getModel("psView");
+			oViewModel.setProperty("/tab", "upload");
+			oViewModel.setProperty("/tabTitle", this._text("psTabUpload"));
+		},
+
+		_recallDialog: function () {
+			if (!this._pRecallDialog) {
+				this._pRecallDialog = Fragment.load({
+					id: this.getView().getId(),
+					name: "bsx.hrx.hrx2026.fragment.PayslipRecallDialog",
+					controller: this
+				}).then(function (oDialog) {
+					this.getView().addDependent(oDialog);
+					return oDialog;
+				}.bind(this));
+			}
+			return this._pRecallDialog;
+		},
+
+		/* =========================================================== */
 		/* helpers                                                     */
 		/* =========================================================== */
 
 		/**
 		 * Saves one payslip, under the name the service gives it.
 		 * @param {string} sId the payslip's ID
+		 * @param {boolean} [bAdmin] true for someone else's, opened as a payslip admin
 		 */
-		_download: function (sId) {
+		_download: function (sId, bAdmin) {
 			var oViewModel = this.getView().getModel("psView");
 			oViewModel.setProperty("/busy", true);
-			PayslipService.payslipFile(sId).then(this._save.bind(this)).catch(function (oError) {
+			(bAdmin ? PayslipService.adminPayslipFile(sId) : PayslipService.payslipFile(sId)).then(this._save.bind(this)).catch(function (oError) {
 				MessageBox.error(this._text("psErrorDownload"), { details: oError.message });
 			}.bind(this)).finally(function () {
 				oViewModel.setProperty("/busy", false);

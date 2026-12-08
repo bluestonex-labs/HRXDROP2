@@ -15,7 +15,7 @@
 		class="hrxModal hrxModalWide hrxPsViewer">
 		<content>
 			<VBox renderType="Bare" class="hrxPsViewerBody">
-				<MessageStrip text="{psViewer>/checked}" type="Success" showIcon="true" />
+				<MessageStrip text="{psViewer>/checked}" type="{psViewer>/stripType}" showIcon="true" />
 				<PDFViewer
 					source="{psViewer>/url}"
 					isTrustedSource="true"

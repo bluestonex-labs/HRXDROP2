@@ -29,8 +29,19 @@ const PEOPLE = [
 	{ email: "oliver.grant@example.test", employeeId: "T1003", name: "Oliver Grant", nameOnPayslip: "Oliver Grant", payroll: "P0233", office: "Apphaus", currency: "GBP", net: 2210.08 },
 	{ email: "megan.price@example.test", employeeId: "T1004", name: "Megan Price", nameOnPayslip: "Megan Price", payroll: "P0377", office: "Oswestry", currency: "GBP", net: 2687.9 },
 	{ email: "rohan.deshmukh@example.test", employeeId: "T1005", name: "Rohan Deshmukh", nameOnPayslip: "Rohan Deshmukh", payroll: "A1042", office: "Aurangabad", currency: "INR", net: 85000 },
-	{ email: "anna.nowak@example.test", employeeId: "T1006", name: "Anna Nowak", nameOnPayslip: "NOWAK Anna", payroll: "PL207", office: "Poland", currency: "PLN", net: 9850 }
+	{ email: "anna.nowak@example.test", employeeId: "T1006", name: "Anna Nowak", nameOnPayslip: "NOWAK Anna", payroll: "PL207", office: "Poland", currency: "PLN", net: 9850 },
+	// Left in September 2026, so can no longer sign in to HRX
+	{ email: "callum.reid@example.test", employeeId: "T1007", name: "Callum Reid", nameOnPayslip: "Callum Reid", payroll: "P0455", office: "Oswestry", currency: "GBP", net: 1990.4, leftAfter: "2026-09" }
 ];
+PEOPLE.forEach((p, i) => {
+	p.number = "BSX" + { Oswestry: "OSW", Apphaus: "APP", Aurangabad: "AUR", Poland: "POL" }[p.office] + String(i + 1).padStart(4, "0");
+});
+
+// Everything that happens to a payslip is recorded here (the Activity log, stage 5).
+const log = [];
+function record(by, action, detail) {
+	log.push({ At: new Date().toISOString(), By: by, Action: action, Detail: detail });
+}
 
 // The payslip admins: on the real service this is the PayslipAdmin role from the BTP
 // cockpit. Here it is a list, changed with /standin/signin?admin=true|false.
@@ -79,20 +90,41 @@ function addPayslip(person, period, extra) {
 		ExtraLabel: (extra && extra.label) || "",
 		Status: (extra && extra.status) || "Released",
 		ReleasedAt: payDate + "T09:00:00Z",
+		ReleasedBy: "Sam Evans",
+		Reason: "",
 		NameRead: person.nameOnPayslip,
 		NumberRead: person.payroll
 	});
+	return payslips[payslips.length - 1];
 }
 
 PEOPLE.forEach((person) => {
 	for (let y = 2025, m = 4; y < 2026 || m <= 11; m === 12 ? (y++, m = 1) : m++) {
-		addPayslip(person, y + "-" + pad(m));
+		const period = y + "-" + pad(m);
+		if (!person.leftAfter || period <= person.leftAfter) {
+			addPayslip(person, period);
+		}
 	}
 });
 // Helen has a December bonus payslip, and her October 2026 payslip has been recalled
 // and not yet replaced, so her page shows "being corrected".
 addPayslip(PEOPLE[0], "2025-12", { label: "Bonus", payDate: "2025-12-19", net: 850 });
-payslips.find((p) => p.email === "helen.marsh@example.test" && p.PayPeriod === "2026-10").Status = "Recalled";
+Object.assign(payslips.find((p) => p.email === "helen.marsh@example.test" && p.PayPeriod === "2026-10"), {
+	Status: "Recalled", Reason: "Wrong tax code. Corrected payslip to follow."
+});
+
+// December 2026, the pay run in progress: four matched and waiting, one that needs a
+// person, one for the leaver (send another way), one rejected; Helen and Anna have none yet.
+["sam.evans", "oliver.grant", "megan.price", "rohan.deshmukh"].forEach((name) => {
+	Object.assign(addPayslip(PEOPLE.find((p) => p.email === name + "@example.test"), "2026-12"),
+		{ Status: "Ready", ReleasedAt: null, ReleasedBy: "" });
+});
+Object.assign(addPayslip(PEOPLE[6], "2026-12"), { Status: "SendAnotherWay", ReleasedAt: null, ReleasedBy: "",
+	Reason: "Callum Reid cannot sign in to HRX" });
+Object.assign(addPayslip(PEOPLE[3], "2026-12"), { email: null, Status: "NeedsAttention", ReleasedAt: null, ReleasedBy: "",
+	NameRead: "L. Bennett", NumberRead: "", Reason: "More than one person could be \u201cL. Bennett\u201d" });
+Object.assign(addPayslip(PEOPLE[3], "2026-12"), { email: null, Status: "Rejected", ReleasedAt: null, ReleasedBy: "",
+	NameRead: "", NumberRead: "", Reason: "Blank page" });
 
 /* ── what the caller may see ── */
 
@@ -104,6 +136,9 @@ function myPayslips(email) {
 		!mine.some((q) => q.Status === "Released" && q.PayPeriod === p.PayPeriod))).map((p) => {
 		const out = Object.assign({}, p);
 		delete out.email;
+		// The owner is told a payslip is being corrected, never why, and not who released it
+		delete out.Reason;
+		delete out.ReleasedBy;
 		if (p.Status !== "Released") {
 			out.NetPay = null;
 			out.Currency = null;
@@ -112,6 +147,69 @@ function myPayslips(email) {
 		}
 		return out;
 	}).sort((a, b) => (b.PayDate + b.ExtraLabel).localeCompare(a.PayDate + a.ExtraLabel));
+}
+
+/* ── the payslip admins' view of everything ── */
+
+// The month being paid now: this calendar month.
+function runPeriod() {
+	const now = new Date();
+	return now.getFullYear() + "-" + pad(now.getMonth() + 1);
+}
+
+function adminRow(p) {
+	const person = PEOPLE.find((q) => q.email === p.email) || null;
+	return {
+		ID: p.ID,
+		EmployeeID: person ? person.employeeId : null,
+		EmployeeName: person ? person.name : null,
+		EmployeeNumber: person ? person.number : null,
+		Office: person ? person.office : null,
+		CanSignIn: person ? !person.leftAfter : null,
+		PayPeriod: p.PayPeriod,
+		PayDate: p.PayDate,
+		NetPay: p.NetPay,
+		Currency: p.Currency,
+		ExtraLabel: p.ExtraLabel,
+		Status: p.Status,
+		Reason: p.Reason,
+		ReleasedAt: p.ReleasedAt,
+		ReleasedBy: p.ReleasedBy,
+		NameRead: p.NameRead,
+		NumberRead: p.NumberRead
+	};
+}
+
+// Applies the $filter the app sends: clauses joined by "and", each "Field op 'value'"
+// (eq, ne, ge, le) or a bracketed "or" of them. Enough for the app, not all of OData.
+function matchesFilter(row, filter) {
+	if (!filter) {
+		return true;
+	}
+	const test = (clause) => {
+		const m = /^\s*(\w+)\s+(eq|ne|ge|le)\s+(?:'((?:[^']|'')*)'|(null|true|false))\s*$/.exec(clause);
+		if (!m) {
+			throw new Error("The stand-in cannot read this filter: " + clause);
+		}
+		const value = m[3] !== undefined ? m[3].replace(/''/g, "'") : JSON.parse(m[4]);
+		const field = row[m[1]];
+		return { eq: field === value, ne: field !== value, ge: String(field) >= value, le: String(field) <= value }[m[2]];
+	};
+	return filter.split(/\s+and\s+/).every((part) => {
+		const inner = /^\s*\((.*)\)\s*$/.exec(part);
+		return inner ? inner[1].split(/\s+or\s+/).some(test) : test(part);
+	});
+}
+
+function matchesSearch(row, search) {
+	const q = (search || "").replace(/^"|"$/g, "").trim().toLowerCase();
+	return !q || [row.EmployeeName, row.EmployeeNumber, row.NameRead].some((v) => v && v.toLowerCase().includes(q));
+}
+
+function adminRows(query) {
+	return payslips.map(adminRow).filter((r) => matchesFilter(r, query.get("$filter")) && matchesSearch(r, query.get("$search")))
+		.sort((a, b) => b.PayPeriod.localeCompare(a.PayPeriod) || (!a.EmployeeName) - (!b.EmployeeName) ||
+			(a.EmployeeName || "").localeCompare(b.EmployeeName || "") || a.ID.localeCompare(b.ID));
 }
 
 function fiscalYearOf(period) {
@@ -170,6 +268,9 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <EntitySet Name="MyPayslips" EntityType="PayslipService.MyPayslips"/>
         <FunctionImport Name="myAccess" Function="PayslipService.myAccess"/>
         <FunctionImport Name="downloadBundle" Function="PayslipService.downloadBundle"/>
+        <EntitySet Name="Payslips" EntityType="PayslipService.Payslips"/>
+        <FunctionImport Name="adminSummary" Function="PayslipService.adminSummary"/>
+        <ActionImport Name="recall" Action="PayslipService.recall"/>
       </EntityContainer>
       <EntityType Name="MyPayslips" HasStream="true">
         <Key><PropertyRef Name="ID"/></Key>
@@ -295,6 +396,94 @@ const server = http.createServer((req, res) => {
 		}
 		const entries = set.payslips.map((p) => ({ name: fileNameOf(p, person), data: pdfOf(p, person) }));
 		return sendFile(res, files.zip(entries), "application/zip", set.name + ".zip");
+	}
+
+	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
+	if (/^\/(Payslips|adminSummary|recall)/.test(rest) && !admins.has(person.email)) {
+		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
+	}
+
+	// This month's pay run at a glance, and the offices to filter by.
+	if (rest === "/adminSummary()") {
+		const run = runPeriod();
+		const active = PEOPLE.filter((p) => !p.leftAfter);
+		const releasedFor = new Set(payslips.filter((p) => p.PayPeriod === run && p.Status === "Released" && !p.ExtraLabel).map((p) => p.email));
+		const anyFor = new Set(payslips.filter((p) => p.PayPeriod === run && p.email && !["Rejected", "Replaced"].includes(p.Status)).map((p) => p.email));
+		return send(res, 200, {
+			value: JSON.stringify({
+				runPeriod: run,
+				needsAttention: payslips.filter((p) => ["NeedsAttention", "SendAnotherWay"].includes(p.Status)).length,
+				ready: payslips.filter((p) => ["Ready", "Scheduled"].includes(p.Status)).length,
+				releasedForRun: releasedFor.size,
+				activePeople: active.length,
+				missingForRun: active.filter((p) => !anyFor.has(p.email)).length,
+				offices: [...new Set(PEOPLE.map((p) => p.office))].sort(),
+				years: [...new Set(payslips.map((p) => fiscalYearOf(p.PayPeriod)))].sort().reverse()
+			})
+		});
+	}
+
+	// Everyone's payslips, filtered, searched and a page at a time.
+	if (rest === "/Payslips/$count") {
+		return send(res, 200, String(adminRows(url.searchParams).length));
+	}
+	if (rest === "/Payslips") {
+		let rows;
+		try {
+			rows = adminRows(url.searchParams);
+		} catch (e) {
+			return send(res, 400, { error: { message: e.message } });
+		}
+		const skip = Number(url.searchParams.get("$skip")) || 0;
+		const top = url.searchParams.has("$top") ? Number(url.searchParams.get("$top")) : rows.length;
+		const select = url.searchParams.get("$select");
+		let page = rows.slice(skip, skip + top);
+		if (select) {
+			const fields = select.split(",");
+			page = page.map((r) => Object.fromEntries(fields.map((f) => [f, r[f]])));
+		}
+		const body = { value: page };
+		if (url.searchParams.get("$count") === "true") {
+			body["@odata.count"] = rows.length;
+		}
+		return send(res, 200, body);
+	}
+
+	// Someone else's payslip, opened by a payslip admin: recorded.
+	match = /^\/Payslips\(([0-9a-f-]{36})\)\/content$/.exec(rest);
+	if (match) {
+		const payslip = payslips.find((p) => p.ID === match[1]);
+		if (!payslip) {
+			return send(res, 404, { error: { message: "No such payslip." } });
+		}
+		const owner = PEOPLE.find((p) => p.email === payslip.email) || { name: payslip.NameRead || "unknown", office: "" };
+		record(person.name, "Viewed", owner.name + ", " + periodLabel(payslip.PayPeriod));
+		return sendFile(res, pdfOf(payslip, owner), "application/pdf", fileNameOf(payslip, owner));
+	}
+
+	// Recall released payslips, with a reason. Their owners see "being corrected".
+	if (rest === "/recall" && req.method === "POST") {
+		let body = "";
+		req.on("data", (chunk) => {
+			body += chunk;
+		});
+		req.on("end", () => {
+			let args;
+			try {
+				args = JSON.parse(body || "{}");
+			} catch (e) {
+				return send(res, 400, { error: { message: "Not JSON" } });
+			}
+			const reason = String(args.reason || "").trim();
+			if (!reason) {
+				return send(res, 400, { error: { message: "A reason is needed to recall payslips." } });
+			}
+			const chosen = payslips.filter((p) => (args.payslips || []).includes(p.ID) && p.Status === "Released");
+			chosen.forEach((p) => Object.assign(p, { Status: "Recalled", Reason: reason }));
+			record(person.name, "Recalled", chosen.length + " payslip" + (chosen.length === 1 ? "" : "s") + ": " + reason);
+			return send(res, 200, { value: JSON.stringify({ recalled: chosen.length }) });
+		});
+		return undefined;
 	}
 
 	return send(res, 404, { error: { message: "Not in the stand-in yet: " + rest } });

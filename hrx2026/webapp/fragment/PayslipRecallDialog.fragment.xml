@@ -1,0 +1,37 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- Recall the ticked payslips. The reason is kept in the record; the people
+	     affected are only told their payslip is being corrected. -->
+	<Dialog
+		id="payslipRecallDialog"
+		title="{adm>/recallTitle}"
+		class="hrxModal">
+		<content>
+			<VBox renderType="Bare" class="hrxPsSection">
+				<Text text="{i18n>psRecallText}" />
+				<MessageStrip text="{i18n>psRecallDownloaded}" type="Warning" showIcon="true" />
+				<Label text="{i18n>psRecallReason}" labelFor="payslipRecallReason" required="true" class="hrxModalLabel" />
+				<TextArea
+					id="payslipRecallReason"
+					value="{adm>/recallReason}"
+					valueLiveUpdate="true"
+					rows="3"
+					width="100%"
+					placeholder="{i18n>psRecallReasonHint}" />
+			</VBox>
+		</content>
+		<beginButton>
+			<Button
+				text="{i18n>psRecallConfirm}"
+				type="Reject"
+				enabled="{= !!${adm>/recallReason}.trim() }"
+				press=".onConfirmRecall"
+				class="hrxModalBtn hrxModalBtnDanger" />
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>psCancel}" press=".onCancelRecall" class="hrxModalBtn hrxModalBtnGhost" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

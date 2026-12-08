@@ -23,6 +23,19 @@ sap.ui.define([
 	var pLoad = null;
 
 	/**
+	 * @param {object} oParams query options; empty ones are left out
+	 * @returns {string} "?$filter=...&..." or ""
+	 */
+	function queryString(oParams) {
+		var aParts = Object.keys(oParams).filter(function (sKey) {
+			return oParams[sKey] !== undefined && oParams[sKey] !== null && oParams[sKey] !== "";
+		}).map(function (sKey) {
+			return sKey + "=" + encodeURIComponent(oParams[sKey]);
+		});
+		return aParts.length ? "?" + aParts.join("&") : "";
+	}
+
+	/**
 	 * Fetches a file (a PDF or a zip) from the service, with the name the service gives
 	 * it. Files are not JSON, so this does not go through Hrx.request; a timed-out
 	 * sign-in answers with the sign-in page (HTML), which is reported as an error.
@@ -133,6 +146,95 @@ sap.ui.define([
 		 */
 		bundleFile: function (sKind) {
 			return getFile(ROOT + "/downloadBundle(kind='" + sKind + "')");
+		},
+
+		/* ---- payslip admins only: the service refuses everyone else ---- */
+
+		/**
+		 * This month's pay run at a glance.
+		 * @returns {Promise<object>} runPeriod ("yyyy-MM"), needsAttention, ready,
+		 * releasedForRun, activePeople, missingForRun, offices and years (financial
+		 * years with payslips, newest first)
+		 */
+		adminSummary: function () {
+			return Hrx.request(ROOT + "/adminSummary()").then(Hrx._unwrap);
+		},
+
+		/**
+		 * A page of everyone's payslips. Each: ID, EmployeeID, EmployeeName,
+		 * EmployeeNumber, Office, CanSignIn, PayPeriod, PayDate, NetPay, Currency,
+		 * ExtraLabel, Status, Reason, ReleasedAt, ReleasedBy, NameRead, NumberRead.
+		 * @param {object} oQuery filter (OData $filter), search, skip and top
+		 * @returns {Promise<{rows: Array<object>, count: number}>} the page and how many match in all
+		 */
+		listPayslips: function (oQuery) {
+			return Hrx.request(ROOT + "/Payslips" + queryString({
+				$filter: oQuery.filter,
+				$search: oQuery.search,
+				$skip: oQuery.skip,
+				$top: oQuery.top,
+				$count: "true"
+			})).then(function (oJson) {
+				return { rows: oJson.value || [], count: oJson["@odata.count"] || 0 };
+			});
+		},
+
+		/**
+		 * @param {string} sFilter an OData $filter
+		 * @param {string} [sSearch] search text
+		 * @returns {Promise<number>} how many payslips match
+		 */
+		countPayslips: function (sFilter, sSearch) {
+			return Hrx.request(ROOT + "/Payslips/$count" + queryString({ $filter: sFilter, $search: sSearch })).then(Number);
+		},
+
+		/**
+		 * The IDs of every payslip that matches, not just the page on screen - for
+		 * "Select all".
+		 * @param {string} sFilter an OData $filter
+		 * @param {string} [sSearch] search text
+		 * @returns {Promise<Array<string>>} the IDs
+		 */
+		payslipIds: function (sFilter, sSearch) {
+			return Hrx.request(ROOT + "/Payslips" + queryString({ $filter: sFilter, $search: sSearch, $select: "ID" })).then(function (oJson) {
+				return (oJson.value || []).map(function (o) {
+					return o.ID;
+				});
+			});
+		},
+
+		/**
+		 * The address of anyone's payslip, for a payslip admin's viewer. The service
+		 * records every opening in the activity log.
+		 * @param {string} sId the payslip's ID
+		 * @returns {string} the address
+		 */
+		adminPayslipUrl: function (sId) {
+			return ROOT + "/Payslips(" + sId + ")/content";
+		},
+
+		/**
+		 * Anyone's payslip as a file, for a payslip admin (recorded, as a view is).
+		 * @param {string} sId the payslip's ID
+		 * @returns {Promise<{blob: Blob, fileName: string}>} the file
+		 */
+		adminPayslipFile: function (sId) {
+			return getFile(this.adminPayslipUrl(sId));
+		},
+
+		/**
+		 * Hides released payslips from their owners at once, with a reason (kept in the
+		 * record; the owner is only told it is being corrected).
+		 * @param {Array<string>} aIds the payslips
+		 * @param {string} sReason why
+		 * @returns {Promise<{recalled: number}>} how many were recalled
+		 */
+		recall: function (aIds, sReason) {
+			return Hrx.request(ROOT + "/recall", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ payslips: aIds, reason: sReason })
+			}).then(Hrx._unwrap);
 		}
 	};
 });

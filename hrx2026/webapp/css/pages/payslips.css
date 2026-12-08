@@ -149,3 +149,46 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* ── All payslips (payslip admins) ── */
+.hrxApp .hrxPayslips .hrxPsTiles4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="ok"] { border-top-color: var(--mint); }
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="warn"] { border-top-color: var(--amber); }
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="crit"] { border-top-color: var(--signal); }
+
+.hrxApp .hrxPayslips .hrxPsTileValueSm {
+	font-size: 28px;
+}
+
+.hrxApp .hrxPayslips .hrxPsTools {
+	display: flex;
+	gap: 8px;
+	padding: 14px 20px 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsFilters {
+	display: flex;
+	gap: 6px;
+	margin: 12px 20px;
+}
+
+.hrxApp .hrxPayslips .hrxPsMore {
+	padding: 10px;
+}
+
+.hrxApp .hrxPayslips .hrxPsRecallBar {
+	display: flex;
+	gap: 12px;
+	padding: 12px 20px;
+	border-top: 1px solid var(--line);
+	background: var(--frost);
+}
+
+@media (max-width: 1200px) {
+	.hrxApp .hrxPayslips .hrxPsTiles4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
