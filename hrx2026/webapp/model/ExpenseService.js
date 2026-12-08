@@ -194,10 +194,10 @@ sap.ui.define([
 
 	// Everything of a claim the pages show, including trip data and line assignments.
 	// The receipt itself is left out: it is read separately, only when someone opens it.
-	var ITEM_FIELDS = "ID,IsActiveEntity,expenseDate,expenseType_code,destination,merchant,reasonForTrip,trip_ID,vatType," +
+	var ITEM_FIELDS = "ID,IsActiveEntity,expenseDate,expenseType_code,destination,merchant,reasonForTrip,trip_ID,hotelRegion,hotelNights,vatType," +
 		"grossAmount,netAmount,vatAmount,originalAmount,originalCurrency,fxRate,fxTargetCurrency," +
 		"receiptAttached,receiptFileName,receiptMimeType,notes";
-	var MILEAGE_FIELDS = "ID,IsActiveEntity,tripDate,destination,reasonForTrip,trip_ID,engineType,milesCount,ratePerMile,totalAmount";
+	var MILEAGE_FIELDS = "ID,IsActiveEntity,tripDate,destination,reasonForTrip,trip_ID,engineType,vehicleType,passengerCount,annualBusinessMilesBeforeSegment,mileageBandAcknowledged,milesCount,ratePerMile,totalAmount";
 	var TRIP_FIELDS = "ID,IsActiveEntity,reason,startDate,endDate,rechargeable,projectCode,projectName";
 	var CLAIM_EXPAND = "items($select=" + ITEM_FIELDS + ";$orderby=expenseDate),mileageClaims($select=" +
 		MILEAGE_FIELDS + ";$orderby=tripDate),trips($select=" + TRIP_FIELDS + ";$orderby=startDate)";
@@ -215,6 +215,13 @@ sap.ui.define([
 		 */
 		whoAmI: function () {
 			return send(EXPENSE_ROOT + "/whoami()");
+		},
+
+		/** @returns {Promise<object>} the current published mileage and hotel guidance */
+		policyGuidance: function () {
+			return send(functionUrl(EXPENSE_ROOT, "policyGuidance")).then(function (oJson) {
+				return oJson && oJson.value;
+			});
 		},
 
 		/**
@@ -320,6 +327,10 @@ sap.ui.define([
 
 		updateMileage: function (sMileageId, oChanges) {
 			return send(EXPENSE_ROOT + "/" + draftPath("MyMileageClaims", sMileageId, false), jsonRequest("PATCH", oChanges));
+		},
+
+		mileage: function (sMileageId, bActive) {
+			return send(EXPENSE_ROOT + "/" + draftPath("MyMileageClaims", sMileageId, bActive) + query({ $select: MILEAGE_FIELDS }));
 		},
 
 		removeMileage: function (sMileageId) {

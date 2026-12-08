@@ -73,6 +73,46 @@ sap.ui.define([
 		assert.strictEqual(ExpenseClaims.mileageCountText(undefined), "—", "an omitted service value is shown as a dash");
 		assert.strictEqual(ExpenseClaims.mileageCountText(0), "0", "a numeric zero is preserved");
 		assert.strictEqual(ExpenseClaims.mileageCountText(12.5), "12.5", "entered miles are preserved");
+		var oGuidance = { mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05" };
+		assert.ok(ExpenseClaims.missingMileageFields({ tripDate: "2026-08-01", vehicleType: "" }, "UK", oGuidance).includes("vehicle"), "a new UK policy-year line asks for an explicit vehicle type");
+		assert.ok(ExpenseClaims.missingMileageFields({ tripDate: "2026-08-01", vehicleType: "LEGACY_UNKNOWN" }, "UK", oGuidance).includes("vehicle"), "unknown history is not treated as own car/van");
+		assert.notOk(ExpenseClaims.missingMileageFields({ tripDate: "2026-08-01", vehicleType: "MOTORCYCLE" }, "UK", oGuidance).includes("vehicle"), "a supported vehicle type satisfies the field");
+		assert.notOk(ExpenseClaims.missingMileageFields({ tripDate: "2026-08-01", vehicleType: "" }, "IN", oGuidance).includes("vehicle"), "the UK field rule does not block other countries");
+	});
+
+	QUnit.test("own-car segments use an unverified declaration and split at 10,000 miles", function (assert) {
+		var oGuidance = {
+			mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000,
+			carVanFirstRate: 0.55, carVanLaterRate: 0.25,
+			carVanAutomaticBandAvailable: false
+		};
+		var oLine = {
+			ID: "car-1", tripDate: "2026-08-01", destination: "Test", reasonForTrip: "Meeting", milesCount: 1500,
+			vehicleType: "OWN_CAR_VAN", isFirstCarVanSegment: true, annualBusinessMilesBeforeSegment: 9000,
+			ratePerMile: 0.55, mileageBandAcknowledged: true
+		};
+		assert.notOk(ExpenseClaims.missingMileageFields(oLine, "UK", oGuidance, [oLine]).includes("vehicle"), "own car is selectable without claiming Finance verified the band");
+		assert.ok(ExpenseClaims.missingMileageFields(oLine, "UK", oGuidance, [oLine]).includes("mileageBandCrossing"), "a segment crossing the band boundary must be split");
+		assert.strictEqual(ExpenseClaims.mileageSplitDetails(oLine, [oLine], oGuidance).firstMiles, 1000, "the split action can calculate miles remaining in the first band");
+		assert.strictEqual(ExpenseClaims.mileageSplitDetails(oLine, [oLine], oGuidance).remainingMiles, 500, "the split action preserves the remainder at the later rate");
+		assert.notOk(ExpenseClaims.mileageBandCrossesThreshold(oLine, [{
+			ID: "car-1", tripDate: oLine.tripDate, vehicleType: oLine.vehicleType, milesCount: 1000,
+			annualBusinessMilesBeforeSegment: 9000
+		}], oGuidance), "ending exactly at the boundary is not a crossing");
+
+		var oSplitFirst = Object.assign({}, oLine, { milesCount: 1000, annualBusinessMilesBeforeSegment: 9000 });
+		var oSplitSecond = { ID: "car-2", tripDate: "2026-08-02", vehicleType: "OWN_CAR_VAN", milesCount: 250, annualBusinessMilesBeforeSegment: 10000, ratePerMile: 0.25, mileageBandAcknowledged: true };
+		assert.notOk(ExpenseClaims.mileageBandCrossesThreshold(oSplitFirst, [oSplitFirst, oSplitSecond], oGuidance), "a segment ending exactly at 10,000 does not cross the band");
+		assert.notOk(ExpenseClaims.mileageBandCrossesThreshold(oSplitSecond, [oSplitFirst, oSplitSecond], oGuidance), "the next segment starts at the new band");
+		assert.strictEqual(ExpenseClaims.mileageRateForSegment(oSplitFirst, [oSplitFirst, oSplitSecond], oGuidance), 0.55, "the first split segment uses the lower-mileage rate");
+		assert.strictEqual(ExpenseClaims.mileageRateForSegment(oSplitSecond, [oSplitFirst, oSplitSecond], oGuidance), 0.25, "the remainder uses the later rate");
+		assert.ok(ExpenseClaims.missingMileageFields(Object.assign({}, oSplitSecond, { ratePerMile: 0.55 }), "UK", oGuidance, [oSplitFirst, oSplitSecond]).includes("mileageRateBand"), "the selected rate must match declared miles before the segment");
+
+		oLine.mileageBandAcknowledged = false;
+		assert.ok(ExpenseClaims.missingMileageFields(oLine, "UK", oGuidance, [oLine]).includes("mileageAcknowledgement"), "the claimant must acknowledge the unverified declaration");
+		oLine.mileageBandAcknowledged = true;
+		oLine.ratePerMile = 0.24;
+		assert.ok(ExpenseClaims.missingMileageFields(oLine, "UK", oGuidance, [oLine]).includes("mileageRate"), "only the two published car/van rates are accepted");
 	});
 
 	QUnit.test("rows sort by date ascending and undated rows stay last", function (assert) {
@@ -159,6 +199,32 @@ sap.ui.define([
 		assert.deepEqual(limitRows(aItems[0], aItems).map(function (oRow) { return oRow.label; }), ["exCheckWithinMealLimit"], "line of a day within the limit");
 		assert.deepEqual(limitRows(aItems[1], aItems).map(function (oRow) { return oRow.label; }), ["exCheckWithinMealLimit"], "second line of that day");
 		assert.deepEqual(limitRows(aItems[2], aItems).map(function (oRow) { return oRow.label; }), ["exCheckOverMealLimit"], "another day, over the limit on its own first line");
+	});
+
+	QUnit.module("ExpenseClaims: travel policy guidance");
+
+	QUnit.test("UK mileage and hotel notes are shown only for UK claims", function (assert) {
+		var oBundle = {
+			getText: function (sKey) { return sKey; }
+		};
+		var oUkGuidance = ExpenseClaims.policyGuidance("UK", oBundle);
+
+		assert.strictEqual(oUkGuidance.mileage, "exMileagePolicyNote", "the mileage note comes from i18n");
+		assert.strictEqual(oUkGuidance.hotel, "exHotelPolicyNote", "the hotel note comes from i18n");
+		assert.strictEqual(ExpenseClaims.policyGuidance("IN", oBundle), null, "UK limits are not shown for India claims");
+		assert.strictEqual(ExpenseClaims.policyGuidance("UK", null), null, "no note is built without the text bundle");
+		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {
+			mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000,
+			carVanFirstRate: 0.55, carVanLaterRate: 0.25, motorcycleRate: 0.24, passengerRate: 0.05, bicycleRate: 0.20,
+			bicycleEffectiveFrom: "2026-12-08", carVanAutomaticBandAvailable: false,
+			carVanReconciliationAction: "Ask Finance", companyEvNote: "EV unsupported",
+			hotelStatus: "Proposed", hotelPublishedOn: "2026-12-07", hotelCentralLondonLimit: 180,
+			hotelMajorCityLimit: 130, hotelOtherUkLimit: 110, mileageHistoryNote: "history note",
+			hotelExceptionNote: "exception note", overseasHotelNote: "overseas note"
+		});
+		assert.strictEqual(oPublished.mileage, "exMileagePolicyDynamic", "published rates use the service contract");
+		assert.strictEqual(oPublished.hotel, "exHotelPolicyDynamic", "published hotel limits use the service contract");
+		assert.strictEqual(oPublished.hotelException, "exception note", "the service hotel exception remains visible");
 	});
 
 	QUnit.module("ExpenseClaims: lines under their trips");

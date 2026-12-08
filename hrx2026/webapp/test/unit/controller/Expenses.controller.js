@@ -110,6 +110,44 @@ sap.ui.define([
 		assert.strictEqual(oScroller.scrollTop, 38, "the field moves above the sticky footer with a 12px gap");
 	});
 
+	QUnit.test("threshold split saves the first band and creates the remaining mileage segment", function (assert) {
+		var done = assert.async();
+		var oOldUpdateMileage = ExpenseService.updateMileage;
+		var oOldMileage = ExpenseService.mileage;
+		var oOldAddMileage = ExpenseService.addMileage;
+		var oFirstChanges;
+		var oRemainder;
+		var oClaim = { ID: "claim-split", country: "UK", mileageClaims: [{
+			ID: "mileage-first", tripDate: "2026-08-01", destination: "London", reasonForTrip: "Meeting", trip_ID: "trip-1",
+			engineType: "Petrol", vehicleType: "OWN_CAR_VAN", passengerCount: 1, milesCount: 1500,
+			annualBusinessMilesBeforeSegment: 9000, mileageBandAcknowledged: true, ratePerMile: 0.55
+		}] };
+		var oController = Object.create(ExpensesController.prototype);
+		oController._pWrites = Promise.resolve();
+		oController._oPolicyGuidance = { mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000, carVanFirstRate: 0.55, carVanLaterRate: 0.25 };
+		oController._model = function () { return { getProperty: function () { return oClaim; } }; };
+		oController._flushChanges = function () { return Promise.resolve(); };
+		oController._decorate = function () {};
+		oController._showError = function (oError) { assert.notOk(oError, "split writes complete without error"); };
+		ExpenseService.updateMileage = function (sId, oFields) { oFirstChanges = oFields; return Promise.resolve(); };
+		ExpenseService.mileage = function () { return Promise.resolve(Object.assign({}, oClaim.mileageClaims[0], oFirstChanges)); };
+		ExpenseService.addMileage = function (sClaimId, oFields) { oRemainder = oFields; return Promise.resolve(Object.assign({ ID: "mileage-second" }, oFields)); };
+
+		oController.onSplitMileageAtBand({ getSource: function () { return { getBindingContext: function () { return { getObject: function () { return oClaim.mileageClaims[0]; } }; } }; } });
+		setTimeout(function () {
+			ExpenseService.updateMileage = oOldUpdateMileage;
+			ExpenseService.mileage = oOldMileage;
+			ExpenseService.addMileage = oOldAddMileage;
+			assert.strictEqual(oFirstChanges.milesCount, 1000, "the first segment stops at the threshold");
+			assert.strictEqual(oFirstChanges.ratePerMile, 0.55, "the first segment uses 55p");
+			assert.strictEqual(oRemainder.milesCount, 500, "the remainder preserves the untravelled miles");
+			assert.strictEqual(oRemainder.ratePerMile, 0.25, "the remainder uses 25p");
+			assert.strictEqual(oRemainder.annualBusinessMilesBeforeSegment, 10000, "the remainder starts at 10,000 annual miles");
+			assert.strictEqual(oClaim.mileageClaims.length, 2, "the new split line is added to the claim");
+			done();
+		}, 0);
+	});
+
 	QUnit.test("receipt OCR creates the trip and parsed line after the reading completes", function (assert) {
 		var done = assert.async();
 		var oOldReadReceipt = ExpenseService.readReceipt;

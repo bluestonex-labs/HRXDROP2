@@ -270,7 +270,7 @@
 
 				<!-- ═════════ Settings (Admin) ═════════ -->
 				<VBox renderType="Bare" visible="{= ${eaView>/tab} === 'settings' &amp;&amp; (${eaView>/canApprove} || ${eaView>/canAdminister}) }" class="hrxExStack">
-					<VBox renderType="Bare" class="hrxExCard">
+						<VBox renderType="Bare" class="hrxExCard" visible="{eaView>/canAdminister}">
 						<VBox renderType="Bare" class="hrxExCardHead">
 							<Title text="{i18n>eaPolicyTitle}" level="H3" class="hrxExCardTitle" />
 							<Text text="{i18n>eaPolicyHint}" class="hrxExCardHint" />

@@ -134,6 +134,8 @@ sap.ui.define([
 
 			this._mTypes = {};
 			this._mPolicies = {};
+			this._oPolicyGuidance = null;
+			this._pPolicyGuidance = null;
 			this._aTaxTypes = [];
 			this._pWrites = Promise.resolve();
 			this._mPendingChanges = {};
@@ -249,6 +251,18 @@ sap.ui.define([
 			var oViewModel = this._viewModel();
 			oViewModel.setProperty("/busy", true);
 			oViewModel.setProperty("/error", "");
+			if (!this._pPolicyGuidance) {
+				this._pPolicyGuidance = ExpenseService.policyGuidance().then(function (oGuidance) {
+					this._oPolicyGuidance = oGuidance;
+					if (this._model().getProperty("/claim")) {
+						this._decorate();
+					}
+				}.bind(this)).catch(function () {
+					// Older deployments may not expose the guidance function yet. The
+					// fallback identifies which calculations this UI version cannot make.
+					this._oPolicyGuidance = null;
+				}.bind(this));
+			}
 
 			var pSetup = this._pSetup || Promise.all([ExpenseService.whoAmI(), ExpenseService.lookups()]).then(function (aAnswers) {
 				this._oMe = aAnswers[0];
@@ -303,6 +317,7 @@ sap.ui.define([
 			return {
 				items: oClaim.items || [],
 				policy: this._mPolicies[oClaim.country] || {},
+				mileageGuidance: this._oPolicyGuidance,
 				types: this._mTypes,
 				currency: oClaim.currency,
 				bundle: this._bundle()
@@ -710,6 +725,9 @@ sap.ui.define([
 			var bSortDescending = this._viewModel().getProperty("/itemSortDescending");
 			oClaim.items = ExpenseClaims.groupRowsByTrip(oClaim.items, oClaim.trips, "expenseDate", this._text("exTripGroupUnassigned"), bSortDescending);
 			oClaim.mileageClaims = ExpenseClaims.groupRowsByTrip(oClaim.mileageClaims, oClaim.trips, "tripDate", this._text("exTripGroupUnassigned"), bSortDescending);
+			if (!this._viewModel().getProperty("/readOnly")) {
+				this._syncDerivedMileageDeclarations(oClaim);
+			}
 			oClaim.tripOptions = [{ ID: "", title: this._text("exTripUnassigned") }].concat(oClaim.trips);
 			oClaim.items.forEach(function (oItem) {
 				var oTrip = mTrips[oItem.trip_ID];
@@ -717,11 +735,44 @@ sap.ui.define([
 				oItem.tripInvalid = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate || oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate;
 				oItem.tripIssueText = oItem.tripInvalid ? tripIssueText(oTrip, oItem.expenseDate, this._text.bind(this)) : "";
 			}.bind(this));
+			var aCarVanSegments = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims.filter(function (oMileage) {
+				return oClaim.country === "UK" && oMileage.vehicleType === "OWN_CAR_VAN" && this._oPolicyGuidance
+					&& oMileage.tripDate >= this._oPolicyGuidance.mileageEffectiveFrom
+					&& oMileage.tripDate <= this._oPolicyGuidance.mileageEffectiveTo;
+			}.bind(this)), "tripDate");
 			oClaim.mileageClaims.forEach(function (oMileage) {
 				var oTrip = mTrips[oMileage.trip_ID];
+				var bMileagePolicyYear = oClaim.country === "UK" && this._oPolicyGuidance
+					&& oMileage.tripDate >= this._oPolicyGuidance.mileageEffectiveFrom
+					&& oMileage.tripDate <= this._oPolicyGuidance.mileageEffectiveTo;
 				oMileage.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
 				oMileage.tripInvalid = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate || oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate;
 				oMileage.tripIssueText = oMileage.tripInvalid ? tripIssueText(oTrip, oMileage.tripDate, this._text.bind(this)) : "";
+				oMileage.vehicleInvalid = ExpenseClaims.mileageVehicleInvalid(oMileage, oClaim.country, this._oPolicyGuidance);
+				oMileage.isFirstCarVanSegment = aCarVanSegments[0] === oMileage;
+				oMileage.isMileagePolicyYear = !!bMileagePolicyYear;
+				oMileage.mileageBandCrossing = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear
+					&& ExpenseClaims.mileageBandCrossesThreshold(oMileage, oClaim.mileageClaims, this._oPolicyGuidance || {});
+				oMileage.mileageAckInvalid = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear && oMileage.mileageBandAcknowledged !== true;
+				oMileage.annualMilesInvalid = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear && oMileage.isFirstCarVanSegment
+					&& !(Number(oMileage.annualBusinessMilesBeforeSegment) >= 0);
+				oMileage.vehicleIssueText = "";
+				if (oMileage.vehicleInvalid) {
+					if (oMileage.vehicleType === "COMPANY_ELECTRIC_CAR" && this._oPolicyGuidance) {
+						oMileage.vehicleIssueText = this._oPolicyGuidance.companyEvNote;
+					} else if (oMileage.vehicleType === "BICYCLE" && this._oPolicyGuidance) {
+						oMileage.vehicleIssueText = this._text("exBicycleNotYetSupported", [this._oPolicyGuidance.bicycleEffectiveFrom]);
+					} else {
+						oMileage.vehicleIssueText = this._text("exStateAddVehicle");
+					}
+				}
+				oMileage.expectedMileageRate = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear
+					? ExpenseClaims.mileageRateForSegment(oMileage, oClaim.mileageClaims, this._oPolicyGuidance || {}) : null;
+				oMileage.mileageRateInvalid = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear
+					&& ([Number(this._oPolicyGuidance.carVanFirstRate), Number(this._oPolicyGuidance.carVanLaterRate)].indexOf(Number(oMileage.ratePerMile)) < 0
+						|| (oMileage.expectedMileageRate !== null && Number(oMileage.ratePerMile) !== oMileage.expectedMileageRate));
+				oMileage.mileageRateIssueText = oMileage.expectedMileageRate !== null && Number(oMileage.ratePerMile) !== oMileage.expectedMileageRate
+					? this._text("exMileageRateForDeclaredBand", [Math.round(oMileage.expectedMileageRate * 100)]) : "";
 			}.bind(this));
 			var fnTaxRate = this._taxRateFor(oClaim.country);
 			var oContext = this._checkContext(oClaim);
@@ -823,16 +874,19 @@ sap.ui.define([
 			}).map(function (oItem) {
 				return oItem.typeText + ": " + oItem.fixReasonsText;
 			}).concat(oClaim.mileageClaims.filter(function (oMileage) {
-				return !!oMileage.tripIssueText;
+				return !!oMileage.tripIssueText || !!oMileage.vehicleIssueText;
 			}).map(function (oMileage) {
-				return this._text("exMileage") + ": " + oMileage.tripIssueText;
+				return this._text("exMileage") + ": " + [oMileage.tripIssueText, oMileage.vehicleIssueText].filter(Boolean).join(" · ");
 			}, this)).join("\n");
 
+			oClaim.policyGuidance = ExpenseClaims.policyGuidance(oClaim.country, this._bundle(), this._oPolicyGuidance);
 			var oPolicy = this._mPolicies[oClaim.country] || {};
 			oClaim.mileageClaims.forEach(function (oMileage) {
 				var fAmount = ExpenseClaims.round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
-				oMileage.rateText = ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
-				oMileage.amountText = ExpenseClaims.money(fAmount, oClaim.currency);
+				oMileage.ratePending = !!oMileage.ratePending;
+				oMileage.rateText = oMileage.vehicleInvalid ? this._text("exMileageRateUnavailable")
+					: oMileage.ratePending ? this._text("exMileageRatePending") : ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
+				oMileage.amountText = (oMileage.ratePending || oMileage.vehicleInvalid) ? "—" : ExpenseClaims.money(fAmount, oClaim.currency);
 				oMileage.milesCountText = ExpenseClaims.mileageCountText(oMileage.milesCount);
 				oMileage.milesText = this._text("exMilesAtRate", [oMileage.milesCount, oMileage.rateText]);
 			}.bind(this));
@@ -842,6 +896,10 @@ sap.ui.define([
 			var sTaxName = this._text(oClaim.country === "IN" ? "exGst" : "exVat");
 			oClaim.totalText = ExpenseClaims.money(oTotals.total, oClaim.currency);
 			oClaim.totalSub = this._text("exTotalSub", [ExpenseClaims.money(oTotals.net, oClaim.currency), sTaxName, ExpenseClaims.money(oTotals.tax, oClaim.currency)]);
+			if (oClaim.mileageClaims.some(function (oMileage) { return oMileage.ratePending || oMileage.vehicleInvalid; })) {
+				oClaim.totalText = "—";
+				oClaim.totalSub = this._text("exMileageRecalcPending");
+			}
 			oClaim.itemsHint = this._text(oClaim.items.length === 1 ? "exOneItem" : "exItemCount", [oClaim.items.length]);
 			oClaim.mileageHint = this._text(oClaim.mileageClaims.length === 1 ? "exOneTrip" : "exTripCount", [oClaim.mileageClaims.length]);
 
@@ -920,7 +978,16 @@ sap.ui.define([
 					if (oChange.kind === "trip") {
 						return ExpenseService.updateTrip(oChange.id, oChange.fields);
 					}
-					return ExpenseService.updateMileage(oChange.id, oChange.fields);
+					return ExpenseService.updateMileage(oChange.id, oChange.fields).then(function () {
+						return ExpenseService.mileage(oChange.id, false);
+					}).then(function (oSavedMileage) {
+						var oLocalMileage = oClaim.mileageClaims.find(function (oMileage) { return oMileage.ID === oChange.id; });
+						if (oLocalMileage) {
+							Object.assign(oLocalMileage, oSavedMileage);
+							oLocalMileage.ratePending = false;
+							this._decorate();
+						}
+					}.bind(this));
 				}).catch(this._showError.bind(this));
 			}.bind(this));
 
@@ -1082,6 +1149,9 @@ sap.ui.define([
 			var oItem = this._itemOf(oControl);
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
+			if (sField === "hotelNights") {
+				vValue = vValue === "" ? null : Math.max(1, Math.floor(Number(vValue) || 1));
+			}
 			oItem[sField] = vValue;
 
 			var oChanges = {};
@@ -1159,8 +1229,8 @@ sap.ui.define([
 		 * @returns {string} e.g. "Add a reason", or "Add reason · type" for several
 		 */
 		_missingFieldsText: function (aMissing) {
-			var mSingle = { date: "exStateAddDate", type: "exStateAddType", reason: "exStateAddReason", gross: "exStateAddAmount" };
-			var mName = { date: "exStateFieldDate", type: "exStateFieldType", reason: "exStateFieldReason", gross: "exStateFieldAmount" };
+			var mSingle = { date: "exStateAddDate", type: "exStateAddType", reason: "exStateAddReason", gross: "exStateAddAmount", vehicle: "exStateAddVehicle", mileageAcknowledgement: "exMileageAckRequired", annualMiles: "exAnnualMilesRequired", mileageRate: "exMileageRateRequired", mileageRateBand: "exMileageRateRequired", mileageBandCrossing: "exMileageSplitAtBand" };
+			var mName = { date: "exStateFieldDate", type: "exStateFieldType", reason: "exStateFieldReason", gross: "exStateFieldAmount", vehicle: "exStateFieldVehicle", mileageAcknowledgement: "exStateFieldMileageAcknowledgement", annualMiles: "exStateFieldAnnualMiles", mileageRate: "exStateFieldMileageRate", mileageRateBand: "exStateFieldMileageRate", mileageBandCrossing: "exMileageBandSplitField" };
 			if (aMissing.length === 1) {
 				return this._text(mSingle[aMissing[0]]);
 			}
@@ -1221,6 +1291,19 @@ sap.ui.define([
 					var aTripRows = oDomRef && oDomRef.querySelectorAll(sSelector);
 					var oInvalidField = aTripRows && aTripRows[iTripIndex] && aTripRows[iTripIndex].querySelector("[aria-invalid='true']");
 					this._focusFieldAboveBar(oInvalidField);
+				}.bind(this), 0);
+				return;
+			}
+			var oMileage = oClaim.mileageClaims.find(function (oCandidate) { return oCandidate.ID === sFirst; });
+			if (oMileage) {
+				var iMileageIndex = oClaim.mileageClaims.indexOf(oMileage);
+				this._decorate();
+				setTimeout(function () {
+					var oDomRef = this.getView().getDomRef();
+					var bPhone = this.getView().getViewName().indexOf("MobileExpenses") >= 0;
+					var aRows = oDomRef && oDomRef.querySelectorAll(bPhone ? ".hrxMbReqs .hrxMbExCard.hrxMbExEdit" : ".hrxExMileRow");
+					var iRow = bPhone ? oClaim.items.length + iMileageIndex : iMileageIndex;
+					this._focusFieldAboveBar(aRows && aRows[iRow] && aRows[iRow].querySelector("[aria-invalid='true']"));
 				}.bind(this), 0);
 				return;
 			}
@@ -1470,17 +1553,21 @@ sap.ui.define([
 
 		onAddMileage: function () {
 			var oClaim = this._model().getProperty("/claim");
-			var oPolicy = this._mPolicies[oClaim.country] || {};
 			this._ensureTrip(oClaim).then(function (oTrip) {
 				return this._queueWrite(function () {
 					return ExpenseService.addMileage(oClaim.ID, {
 					tripDate: null,
 					trip_ID: oTrip.ID,
 					engineType: "Petrol",
-					ratePerMile: Number(oPolicy.mileageRate) || 0.25
+					vehicleType: "",
+					passengerCount: 0,
+					ratePerMile: null,
+					annualBusinessMilesBeforeSegment: null,
+					mileageBandAcknowledged: false
 					});
 				});
 			}.bind(this)).then(function (oMileage) {
+				oMileage.ratePending = true;
 				oClaim.mileageClaims.push(oMileage);
 				this._decorate();
 			}.bind(this)).catch(this._showError.bind(this));
@@ -1505,12 +1592,19 @@ sap.ui.define([
 			var oControl = oEvent.getSource();
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sField = oControl.data("field");
-			var vValue = this._fieldValue(oControl);
+			var vValue = oControl.isA("sap.m.CheckBox") ? oControl.getSelected() : this._fieldValue(oControl);
 			if (sField === "milesCount") {
 				// Miles are saved to two decimals, so the amount and the service agree
 				vValue = this._amountOrNull(vValue);
+			} else if (sField === "passengerCount") {
+				vValue = vValue === "" ? 0 : Math.max(0, Math.floor(Number(vValue) || 0));
+			} else if (sField === "ratePerMile" || sField === "annualBusinessMilesBeforeSegment") {
+				vValue = vValue === null || vValue === "" ? null : this._amountOrNull(vValue);
 			}
 			oMileage[sField] = vValue;
+			if (this._model().getProperty("/claim/country") === "UK" && ["tripDate", "vehicleType", "passengerCount", "milesCount", "ratePerMile", "annualBusinessMilesBeforeSegment", "mileageBandAcknowledged"].indexOf(sField) >= 0) {
+				oMileage.ratePending = true;
+			}
 			if (sField === "milesCount") {
 				oControl.setValue(vValue === null ? "" : String(vValue));
 			}
@@ -1518,7 +1612,83 @@ sap.ui.define([
 			var oChanges = {};
 			oChanges[sField] = vValue;
 			this._changed("mileage", oMileage.ID, oChanges);
+			if (this._model().getProperty("/claim/country") === "UK" && ["tripDate", "vehicleType", "milesCount", "annualBusinessMilesBeforeSegment"].indexOf(sField) >= 0) {
+				this._syncDerivedMileageDeclarations(this._model().getProperty("/claim"));
+			}
 			this._decorate();
+		},
+
+		_syncDerivedMileageDeclarations: function (oClaim) {
+			var oGuidance = this._oPolicyGuidance;
+			if (!oGuidance) { return; }
+			var aSegments = ExpenseClaims.sortRowsByDate((oClaim.mileageClaims || []).filter(function (oRow) {
+				return oClaim.country === "UK" && oRow.vehicleType === "OWN_CAR_VAN"
+					&& oRow.tripDate >= oGuidance.mileageEffectiveFrom && oRow.tripDate <= oGuidance.mileageEffectiveTo;
+			}), "tripDate");
+			if (aSegments.length < 2) { return; }
+			var fMilesBefore = Number(aSegments[0].annualBusinessMilesBeforeSegment);
+			if (!(fMilesBefore >= 0)) { return; }
+			for (var i = 0; i < aSegments.length; i++) {
+				var oSegment = aSegments[i];
+				if (i > 0 && Number(oSegment.annualBusinessMilesBeforeSegment) !== fMilesBefore) {
+					oSegment.annualBusinessMilesBeforeSegment = fMilesBefore;
+					this._changed("mileage", oSegment.ID, { annualBusinessMilesBeforeSegment: fMilesBefore });
+				}
+				var fMiles = Number(oSegment.milesCount);
+				if (!(fMiles >= 0)) { return; }
+				fMilesBefore += fMiles;
+			}
+		},
+
+		onSplitMileageAtBand: function (oEvent) {
+			var oMileage = oEvent.getSource().getBindingContext("ex").getObject();
+			var oClaim = this._model().getProperty("/claim");
+			var oSplit = ExpenseClaims.mileageSplitDetails(oMileage, oClaim.mileageClaims, this._oPolicyGuidance || {});
+			if (!oSplit || !(oSplit.firstMiles > 0) || !(oSplit.remainingMiles > 0)) {
+				return;
+			}
+			var fFirstRate = Number(this._oPolicyGuidance.carVanFirstRate);
+			var fLaterRate = Number(this._oPolicyGuidance.carVanLaterRate);
+			if (!(fFirstRate > 0) || !(fLaterRate > 0)) { return; }
+			var oFirstFields = {
+				milesCount: oSplit.firstMiles,
+				ratePerMile: fFirstRate
+			};
+			var oRemainder = {
+				tripDate: oMileage.tripDate,
+				destination: oMileage.destination,
+				reasonForTrip: oMileage.reasonForTrip,
+				trip_ID: oMileage.trip_ID,
+				engineType: oMileage.engineType,
+				vehicleType: "OWN_CAR_VAN",
+				passengerCount: oMileage.passengerCount || 0,
+				annualBusinessMilesBeforeSegment: oSplit.remainingBefore,
+				mileageBandAcknowledged: true,
+				milesCount: oSplit.remainingMiles,
+				ratePerMile: fLaterRate
+			};
+
+			this._flushChanges().then(function () {
+				return this._queueWrite(function () {
+					return ExpenseService.updateMileage(oMileage.ID, oFirstFields);
+				});
+			}.bind(this)).then(function () {
+				return this._queueWrite(function () {
+					return ExpenseService.mileage(oMileage.ID, false);
+				});
+			}.bind(this)).then(function (oSavedMileage) {
+				var oCurrent = oClaim.mileageClaims.find(function (oRow) { return oRow.ID === oMileage.ID; });
+				if (oCurrent) {
+					Object.assign(oCurrent, oSavedMileage);
+					oCurrent.ratePending = false;
+				}
+				return this._queueWrite(function () {
+					return ExpenseService.addMileage(oClaim.ID, oRemainder);
+				});
+			}.bind(this)).then(function (oCreated) {
+				oClaim.mileageClaims.push(oCreated);
+				this._decorate();
+			}.bind(this)).catch(this._showError.bind(this));
 		},
 
 		onRemoveMileage: function (oEvent) {

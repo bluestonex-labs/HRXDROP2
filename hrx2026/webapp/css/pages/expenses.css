@@ -489,6 +489,17 @@
 	color: var(--txt-3);
 }
 
+.hrxExpenses .hrxExPolicyNote,
+.hrxApp .hrxPhone .hrxMbExPolicyNote {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.hrxExpenses .hrxExPolicyNote {
+	margin: 8px 0;
+}
+
 .hrxExpenses .hrxExPadded {
 	padding: 18px 20px;
 }
@@ -1743,9 +1754,11 @@
 
 	/* A mobile mileage row is a labelled card, not a compressed table. */
 	.hrxExpenses .hrxExMileTable .sapMListTblHeader { display: none; }
+	.hrxExpenses .hrxExMileTable { overflow-x: visible; }
 	.hrxExpenses .hrxExMileTable .sapMListTbl {
 		display: block;
 		width: 100%;
+		min-width: 0;
 	}
 	.hrxExpenses .hrxExMileTable .sapMListTbl > tbody {
 		display: flex;
@@ -1755,10 +1768,16 @@
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 38px;
+		grid-auto-rows: min-content;
+		align-content: start;
 		gap: 10px 8px;
 		margin: 10px 12px;
 		padding: 12px;
+		box-sizing: border-box;
 		width: calc(100% - 24px);
+		min-width: 0;
+		max-width: calc(100% - 24px);
+		flex: 0 0 calc(100% - 24px);
 		height: auto !important;
 		min-height: 0;
 		border: 1px solid var(--line);
@@ -1784,8 +1803,31 @@
 		font-weight: 700;
 		color: var(--txt-2);
 	}
+	.hrxExpenses .hrxExMileField > .sapMLabel { display: block; }
 	.hrxExpenses .hrxExMileField .sapMInputBase,
 	.hrxExpenses .hrxExMileField .sapMSlt { width: 100%; min-width: 0; }
+	.hrxExpenses .hrxExMileageAck.sapMCb {
+		display: flex;
+		align-items: flex-start;
+		width: 100%;
+		min-height: 0;
+		height: auto !important;
+		overflow: visible;
+	}
+	.hrxExpenses .hrxExMileageAck .sapMCbLabel {
+		display: block;
+		flex: 1 1 auto;
+		min-width: 0;
+		height: auto;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		line-height: 1.35;
+	}
+	.hrxExpenses .hrxExMileTable .hrxExMileRow > .sapMListTblCell {
+		min-height: 0;
+		height: auto !important;
+		overflow: visible !important;
+	}
 	.hrxExpenses .hrxExMileSummary .hrxExMileMobileSummary {
 		display: block;
 		white-space: nowrap;
@@ -2204,6 +2246,14 @@
 	background: rgba(38, 170, 226, .04);
 }
 
+.hrxExpenses .hrxExMileTable {
+	overflow-x: auto;
+}
+
+.hrxExpenses .hrxExMileTable .sapMListTbl {
+	min-width: 1400px;
+}
+
 .hrxExpenses .hrxExMileTable .sapMListTblRow .sapMText.hrxExStrong {
 	font-weight: 400;
 }
@@ -2250,6 +2300,44 @@
 	border-bottom: 1px solid var(--line-soft);
 }
 
+.hrxExpenses .hrxExMileageAck.sapMCb {
+	display: flex;
+	align-items: flex-start;
+	width: 100%;
+	height: auto !important;
+	min-height: 0;
+}
+
+.hrxExpenses .hrxExMileageAck .sapMCbLabel {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	line-height: 1.35;
+}
+
 .hrxExpenses .hrxExMileTable .sapMListTblRow:last-child .sapMListTblCell {
 	border-bottom: none;
+}
+
+/* The desktop table minimum width is declared later in this file. On phones the
+   table must shrink to the card before its row is laid out as a stacked form. */
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExMileTable { overflow-x: visible; }
+	.hrxExpenses .hrxExMileTable .sapMListTbl {
+		width: 100%;
+		min-width: 0;
+	}
+	.hrxExpenses .hrxExMileTable .sapMListTbl > tbody {
+		width: 100%;
+		min-width: 0;
+	}
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
+		width: calc(100% - 24px);
+		max-width: calc(100% - 24px);
+		min-width: 0;
+		flex-basis: calc(100% - 24px);
+	}
 }

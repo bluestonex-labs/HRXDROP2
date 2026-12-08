@@ -197,13 +197,91 @@ sap.ui.define([], function () {
 	}
 
 	/** @returns {string[]} the fields a mileage line still needs */
-	function missingMileageFields(oMileage) {
+	function missingMileageFields(oMileage, sCountry, oGuidance, aMileage) {
 		var aMissing = [];
 		if (isBlank(oMileage.tripDate)) { aMissing.push("date"); }
 		if (isBlank(oMileage.destination)) { aMissing.push("destination"); }
 		if (isBlank(oMileage.reasonForTrip)) { aMissing.push("reason"); }
 		if (!(Number(oMileage.milesCount) > 0)) { aMissing.push("miles"); }
+		if (mileageVehicleInvalid(oMileage, sCountry, oGuidance)) { aMissing.push("vehicle"); }
+		if (oMileage.vehicleType === "OWN_CAR_VAN" && sCountry === "UK" && oGuidance
+			&& oMileage.tripDate >= oGuidance.mileageEffectiveFrom && oMileage.tripDate <= oGuidance.mileageEffectiveTo) {
+			if (oMileage.mileageBandAcknowledged !== true) { aMissing.push("mileageAcknowledgement"); }
+			if (oMileage.isFirstCarVanSegment && !(Number(oMileage.annualBusinessMilesBeforeSegment) >= 0)) { aMissing.push("annualMiles"); }
+			var aAllowedRates = [Number(oGuidance.carVanFirstRate), Number(oGuidance.carVanLaterRate)];
+			if (aAllowedRates.indexOf(Number(oMileage.ratePerMile)) < 0) { aMissing.push("mileageRate"); }
+			var fExpectedRate = mileageRateForSegment(oMileage, aMileage || [], oGuidance);
+			if (fExpectedRate !== null && Number(oMileage.ratePerMile) !== fExpectedRate) { aMissing.push("mileageRateBand"); }
+			if (mileageBandCrossesThreshold(oMileage, aMileage || [], oGuidance)) { aMissing.push("mileageBandCrossing"); }
+		}
 		return aMissing;
+	}
+
+	function mileageBandCrossesThreshold(oTarget, aMileage, oGuidance) {
+		return !!mileageSplitDetails(oTarget, aMileage, oGuidance);
+	}
+
+	function mileageRateForSegment(oTarget, aMileage, oGuidance) {
+		var fMilesBefore = mileageBeforeSegment(oTarget, aMileage, oGuidance);
+		var fFirstRate = Number(oGuidance.carVanFirstRate);
+		var fLaterRate = Number(oGuidance.carVanLaterRate);
+		if (fMilesBefore === null || !(fFirstRate > 0) || !(fLaterRate > 0)) { return null; }
+		return fMilesBefore < (Number(oGuidance.carVanFirstBandMiles) || 10000) ? fFirstRate : fLaterRate;
+	}
+
+	function mileageBeforeSegment(oTarget, aMileage, oGuidance) {
+		var aCars = (aMileage || []).filter(function (oLine) {
+			return oLine.vehicleType === "OWN_CAR_VAN" && oLine.tripDate >= oGuidance.mileageEffectiveFrom
+				&& oLine.tripDate <= oGuidance.mileageEffectiveTo;
+		});
+		if (!aCars.length && oTarget.vehicleType === "OWN_CAR_VAN" && oTarget.tripDate >= oGuidance.mileageEffectiveFrom
+			&& oTarget.tripDate <= oGuidance.mileageEffectiveTo) { aCars = [oTarget]; }
+		aCars = sortRowsByDate(aCars, "tripDate");
+		var fMilesBefore = Number(aCars[0] && aCars[0].annualBusinessMilesBeforeSegment);
+		if (!(fMilesBefore >= 0)) { return null; }
+		for (var i = 0; i < aCars.length; i++) {
+			if (aCars[i].ID === oTarget.ID) { return fMilesBefore; }
+			fMilesBefore += Number(aCars[i].milesCount) || 0;
+		}
+		return null;
+	}
+
+	function mileageSplitDetails(oTarget, aMileage, oGuidance) {
+		var aCars = (aMileage || []).filter(function (oLine) {
+			return oLine.vehicleType === "OWN_CAR_VAN" && oLine.tripDate >= oGuidance.mileageEffectiveFrom
+				&& oLine.tripDate <= oGuidance.mileageEffectiveTo;
+		});
+		if (!aCars.length && oTarget.vehicleType === "OWN_CAR_VAN" && oTarget.tripDate >= oGuidance.mileageEffectiveFrom
+			&& oTarget.tripDate <= oGuidance.mileageEffectiveTo) { aCars = [oTarget]; }
+		aCars = sortRowsByDate(aCars, "tripDate");
+		var fMilesBefore = Number(aCars[0] && aCars[0].annualBusinessMilesBeforeSegment);
+		if (!(fMilesBefore >= 0)) { return null; }
+		var fBand = Number(oGuidance.carVanFirstBandMiles) || 10000;
+		for (var i = 0; i < aCars.length; i++) {
+			var oLine = aCars[i];
+			var fMiles = Number(oLine.milesCount) || 0;
+			var fEnd = fMilesBefore + fMiles;
+			if (oLine.ID === oTarget.ID && fMilesBefore < fBand && fEnd > fBand) {
+				return {
+					firstMiles: round2(fBand - fMilesBefore),
+					remainingMiles: round2(fEnd - fBand),
+					milesBefore: fMilesBefore,
+					remainingBefore: fBand
+				};
+			}
+			fMilesBefore = fEnd;
+		}
+		return null;
+	}
+
+	function mileageVehicleInvalid(oMileage, sCountry, oGuidance) {
+		var bPublishedMileage = sCountry === "UK" && oGuidance && oMileage.tripDate >= oGuidance.mileageEffectiveFrom
+			&& oMileage.tripDate <= oGuidance.mileageEffectiveTo;
+		if (!bPublishedMileage) { return false; }
+		var sVehicle = oMileage.vehicleType;
+		return isBlank(sVehicle) || sVehicle === "LEGACY_UNKNOWN" || sVehicle === "COMPANY_ELECTRIC_CAR"
+			|| ["OWN_CAR_VAN", "MOTORCYCLE", "BICYCLE"].indexOf(sVehicle) < 0
+			|| (sVehicle === "BICYCLE" && oGuidance.bicycleEffectiveFrom && oMileage.tripDate < oGuidance.bicycleEffectiveFrom);
 	}
 
 	/**
@@ -400,7 +478,7 @@ sap.ui.define([], function () {
 			var oTrip = mTrips[oMileage.trip_ID];
 			var bTripMismatch = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate ||
 				(oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate);
-			if (missingMileageFields(oMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso()) || bTripMismatch) {
+			if (missingMileageFields(oMileage, oClaim.country, oContext.mileageGuidance, aMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso()) || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oMileage.ID;
 			}
@@ -487,6 +565,62 @@ sap.ui.define([], function () {
 		return bSystemKey ? "" : (sNumber || "");
 	}
 
+	/**
+	 * UK policy guidance shown beside claim inputs. The service owns mileage totals;
+	 * own-car band choice is explicitly declared by the claimant and is not verified.
+	 * @param {string} sCountry claim country
+	 * @param {sap.base.i18n.ResourceBundle} oBundle application text bundle
+	 * @returns {{mileage: string, hotel: string}|null} notes for UK claims only
+	 */
+	function policyGuidance(sCountry, oBundle, oPublished) {
+		if (sCountry !== "UK" || !oBundle) {
+			return null;
+		}
+		if (oPublished) {
+			return {
+				carVanFirstRate: Number(oPublished.carVanFirstRate),
+				carVanLaterRate: Number(oPublished.carVanLaterRate),
+				carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [Math.round(Number(oPublished.carVanFirstRate) * 100)]),
+				carVanLaterRateText: oBundle.getText("exMileageRateDynamic", [Math.round(Number(oPublished.carVanLaterRate) * 100)]),
+				mileage: oBundle.getText("exMileagePolicyDynamic", [
+					oPublished.mileageEffectiveFrom, oPublished.mileageEffectiveTo,
+					Math.round(Number(oPublished.carVanFirstRate) * 100), oPublished.carVanFirstBandMiles,
+					Math.round(Number(oPublished.carVanLaterRate) * 100), Math.round(Number(oPublished.motorcycleRate) * 100),
+					Math.round(Number(oPublished.passengerRate) * 100), Math.round(Number(oPublished.bicycleRate) * 100),
+					oPublished.bicycleEffectiveFrom
+				]),
+				mileageHistory: oPublished.mileageHistoryNote,
+			mileageDeclaration: oBundle.getText("exMileageClaimantDeclaration"),
+				mileageUnsupported: oPublished.companyEvNote,
+				mileageUnknown: oBundle.getText("exMileageUnknown"),
+				hotel: oBundle.getText("exHotelPolicyDynamic", [
+					oPublished.hotelStatus, oPublished.hotelPublishedOn,
+					Number(oPublished.hotelCentralLondonLimit).toFixed(0), Number(oPublished.hotelMajorCityLimit).toFixed(0),
+					Number(oPublished.hotelOtherUkLimit).toFixed(0)
+				]),
+				hotelOverseas: oPublished.overseasHotelNote,
+				hotelException: oPublished.hotelExceptionNote,
+				hotelAdvisory: oBundle.getText("exHotelAdvisoryOnly")
+			};
+		}
+		return {
+			carVanFirstRate: 0.55,
+			carVanLaterRate: 0.25,
+			carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [55]),
+			carVanLaterRateText: oBundle.getText("exMileageRateDynamic", [25]),
+			mileage: oBundle.getText("exMileagePolicyNote"),
+			mileageHistory: oBundle.getText("exMileageFallbackNote"),
+			mileageDeclaration: oBundle.getText("exMileageClaimantDeclaration"),
+			mileageUnsupported: oBundle.getText("exMileageUnsupported"),
+			mileageCompanyRates: "",
+			mileageUnknown: oBundle.getText("exMileageUnknown"),
+			hotel: oBundle.getText("exHotelPolicyNote"),
+			hotelOverseas: oBundle.getText("exHotelPolicyOverseas"),
+			hotelException: oBundle.getText("exHotelPolicyApprovals"),
+			hotelAdvisory: oBundle.getText("exHotelAdvisoryOnly")
+		};
+	}
+
 	return {
 		STATUS: STATUS,
 		CURRENCY_OF_COUNTRY: CURRENCY_OF_COUNTRY,
@@ -503,12 +637,18 @@ sap.ui.define([], function () {
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,
+		mileageVehicleInvalid: mileageVehicleInvalid,
+		mileageBandCrossesThreshold: mileageBandCrossesThreshold,
+		mileageSplitDetails: mileageSplitDetails,
+		mileageBeforeSegment: mileageBeforeSegment,
+		mileageRateForSegment: mileageRateForSegment,
 		itemChecks: itemChecks,
 		readiness: readiness,
 		linesFromReading: linesFromReading,
 		isEditable: isEditable,
 		isPending: isPending,
 		employeeNumberText: employeeNumberText,
+		policyGuidance: policyGuidance,
 
 		/**
 		 * @param {string} sState a UI5 value state (None, Information, Success, Warning, Error)
