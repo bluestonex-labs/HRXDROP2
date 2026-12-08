@@ -550,6 +550,21 @@ sap.ui.define([], function () {
 	}
 
 	/**
+	 * What is wrong between a line and the trip it is assigned to. A line with no trip is fine:
+	 * it is not forced onto one.
+	 * @param {object|undefined} oTrip the line's trip, empty when none is chosen
+	 * @param {string} sDate the line's date (expense date or trip date)
+	 * @returns {string} "" when fine, else "lineDate" (line has no date), "tripDates" (trip has
+	 *   no start or end) or "outside" (date is not within the trip's dates)
+	 */
+	function tripProblem(oTrip, sDate) {
+		if (!oTrip) { return ""; }
+		if (!sDate) { return "lineDate"; }
+		if (!oTrip.startDate || !oTrip.endDate) { return "tripDates"; }
+		return sDate < oTrip.startDate || sDate > oTrip.endDate ? "outside" : "";
+	}
+
+	/**
 	 * What is left to do before a claim can be submitted.
 	 * @param {object} oClaim the claim
 	 * @param {object} oContext as for itemChecks
@@ -583,8 +598,7 @@ sap.ui.define([], function () {
 			}
 			var oChecks = itemChecks(oItem, oContext);
 			var oTrip = mTrips[oItem.trip_ID];
-			var bTripMismatch = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate ||
-				(oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate);
+			var bTripMismatch = !!tripProblem(oTrip, oItem.expenseDate);
 			if (missingItemFields(oItem).length || oChecks.you.length || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oItem.ID;
@@ -595,8 +609,7 @@ sap.ui.define([], function () {
 		});
 		aMileage.forEach(function (oMileage) {
 			var oTrip = mTrips[oMileage.trip_ID];
-			var bTripMismatch = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate ||
-				(oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate);
+			var bTripMismatch = !!tripProblem(oTrip, oMileage.tripDate);
 			if (missingMileageFields(oMileage, oClaim.country, oContext.mileageGuidance, aMileage).length || (oMileage.tripDate && oMileage.tripDate > todayIso()) || bTripMismatch) {
 				iToFix++;
 				sFirst = sFirst || oMileage.ID;
@@ -770,6 +783,7 @@ sap.ui.define([], function () {
 		defaultTaxOf: defaultTaxOf,
 		taxAfterTypeChange: taxAfterTypeChange,
 		appliedTax: appliedTax,
+		tripProblem: tripProblem,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,

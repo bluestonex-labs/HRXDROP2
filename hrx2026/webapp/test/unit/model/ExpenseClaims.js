@@ -66,6 +66,35 @@ sap.ui.define([
 		assert.strictEqual(oReady.firstToFix, "hotel", "Show next can focus the affected line");
 	});
 
+	QUnit.test("a line with no trip assigned is valid and does not count as a line to fix", function (assert) {
+		var oItem = mealItem("no-trip", "2026-11-24", 95);
+		var oMileage = { ID: "m-1", tripDate: "2026-11-24", destination: "Leeds", reasonForTrip: "Client visit", milesCount: 10, vehicleType: "OWN_CAR_VAN" };
+		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12", items: [oItem], mileageClaims: [oMileage], trips: [] }, {
+			items: [oItem], policy: {}, types: { FOOD: { description: "Meals" } }, currency: "GBP", bundle: BUNDLE
+		});
+		assert.strictEqual(oReady.toFix, 0, "an expense line and a mileage line with no trip are nothing to fix");
+		assert.strictEqual(ExpenseClaims.tripProblem(undefined, "2026-11-24"), "", "no trip is not a problem");
+		assert.strictEqual(ExpenseClaims.tripProblem(undefined, ""), "", "no trip and no date is not a trip problem");
+	});
+
+	QUnit.test("a chosen trip is still checked against the line date", function (assert) {
+		var oTrip = { ID: "trip-1", startDate: "2026-12-10", endDate: "2026-12-18" };
+		assert.strictEqual(ExpenseClaims.tripProblem(oTrip, "2026-12-12"), "", "date inside the trip is fine");
+		assert.strictEqual(ExpenseClaims.tripProblem(oTrip, "2026-11-24"), "outside", "date before the trip is flagged");
+		assert.strictEqual(ExpenseClaims.tripProblem(oTrip, "2026-12-19"), "outside", "date after the trip is flagged");
+		assert.strictEqual(ExpenseClaims.tripProblem(oTrip, ""), "lineDate", "a line without a date cannot be checked");
+		assert.strictEqual(ExpenseClaims.tripProblem({ ID: "t" }, "2026-12-12"), "tripDates", "a trip without dates is flagged");
+	});
+
+	QUnit.test("a mileage line outside its selected trip dates is still the next line to fix", function (assert) {
+		var oTrip = { ID: "trip-1", reason: "Manchester Meetup", startDate: "2026-12-10", endDate: "2026-12-18" };
+		var oMileage = { ID: "m-2", trip_ID: "trip-1", tripDate: "2026-11-24", destination: "Leeds", reasonForTrip: "Client visit", milesCount: 10, vehicleType: "OWN_CAR_VAN" };
+		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12", items: [], mileageClaims: [oMileage], trips: [oTrip] }, {
+			items: [], policy: {}, types: {}, currency: "GBP", bundle: BUNDLE
+		});
+		assert.strictEqual(oReady.firstToFix, "m-2", "the mileage line outside the trip is flagged");
+	});
+
 	QUnit.module("ExpenseClaims: date order");
 
 	QUnit.test("new mileage shows a placeholder instead of null miles", function (assert) {

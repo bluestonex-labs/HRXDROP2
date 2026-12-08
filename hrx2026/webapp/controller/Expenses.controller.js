@@ -42,11 +42,10 @@ sap.ui.define([
 		return oDate ? oDisplayDate.format(oDate) : "";
 	}
 
-	function tripIssueText(oTrip, sDate, fnText) {
-		if (!oTrip) { return fnText("exTripSelectIssue"); }
-		if (!sDate) { return fnText("exTripItemDateIssue"); }
-		if (!oTrip.startDate || !oTrip.endDate) { return fnText("exTripDatesIssue"); }
-		if (sDate < oTrip.startDate || sDate > oTrip.endDate) {
+	function tripIssueText(sProblem, oTrip, fnText) {
+		if (sProblem === "lineDate") { return fnText("exTripItemDateIssue"); }
+		if (sProblem === "tripDates") { return fnText("exTripDatesIssue"); }
+		if (sProblem === "outside") {
 			return fnText("exTripDateMismatch", [[displayDate(oTrip.startDate), displayDate(oTrip.endDate)].join(" – ")]);
 		}
 		return "";
@@ -737,8 +736,10 @@ sap.ui.define([
 			oClaim.items.forEach(function (oItem) {
 				var oTrip = mTrips[oItem.trip_ID];
 				oItem.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
-				oItem.tripInvalid = !oTrip || !oItem.expenseDate || !oTrip.startDate || !oTrip.endDate || oItem.expenseDate < oTrip.startDate || oItem.expenseDate > oTrip.endDate;
-				oItem.tripIssueText = oItem.tripInvalid ? tripIssueText(oTrip, oItem.expenseDate, this._text.bind(this)) : "";
+				// No trip chosen is allowed; a chosen trip must fit the line
+				oItem.tripProblem = ExpenseClaims.tripProblem(oTrip, oItem.expenseDate);
+				oItem.tripInvalid = !!oItem.tripProblem;
+				oItem.tripIssueText = tripIssueText(oItem.tripProblem, oTrip, this._text.bind(this));
 			}.bind(this));
 			var aCarVanSegments = ExpenseClaims.sortRowsByDate(oClaim.mileageClaims.filter(function (oMileage) {
 				return oClaim.country === "UK" && oMileage.vehicleType === "OWN_CAR_VAN" && this._oPolicyGuidance
@@ -751,8 +752,9 @@ sap.ui.define([
 					&& oMileage.tripDate >= this._oPolicyGuidance.mileageEffectiveFrom
 					&& oMileage.tripDate <= this._oPolicyGuidance.mileageEffectiveTo;
 				oMileage.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
-				oMileage.tripInvalid = !oTrip || !oMileage.tripDate || !oTrip.startDate || !oTrip.endDate || oMileage.tripDate < oTrip.startDate || oMileage.tripDate > oTrip.endDate;
-				oMileage.tripIssueText = oMileage.tripInvalid ? tripIssueText(oTrip, oMileage.tripDate, this._text.bind(this)) : "";
+				oMileage.tripProblem = ExpenseClaims.tripProblem(oTrip, oMileage.tripDate);
+				oMileage.tripInvalid = !!oMileage.tripProblem;
+				oMileage.tripIssueText = tripIssueText(oMileage.tripProblem, oTrip, this._text.bind(this));
 				oMileage.vehicleInvalid = ExpenseClaims.mileageVehicleInvalid(oMileage, oClaim.country, this._oPolicyGuidance);
 				oMileage.isFirstCarVanSegment = aCarVanSegments[0] === oMileage;
 				oMileage.isMileagePolicyYear = !!bMileagePolicyYear;
@@ -857,7 +859,13 @@ sap.ui.define([
 					oItem.issues.push({ key: "missing-fields", label: this._text("exMissingFieldsIssue"), detail: this._missingFieldsText(aMissing), need: "you" });
 				}
 				if (oItem.tripInvalid) {
-					oItem.issues.push({ key: "trip-date", label: this._text("exTripAssignmentIssue"), detail: oItem.tripIssueText, need: "you" });
+					// "Trip dates do not include this expense date" only fits a date outside the trip
+					oItem.issues.push({
+						key: "trip-date",
+						label: oItem.tripProblem === "outside" ? this._text("exTripAssignmentIssue") : oItem.tripIssueText,
+						detail: oItem.tripProblem === "outside" ? oItem.tripIssueText : "",
+						need: "you"
+					});
 				}
 				var aFixReasons = oChecks.you.map(function (oCheck) {
 					return oCheck.label + (oCheck.detail ? ": " + oCheck.detail : "");
