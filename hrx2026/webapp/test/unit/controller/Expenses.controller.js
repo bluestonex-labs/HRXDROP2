@@ -177,6 +177,24 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.test("a mileage control without a field name is not written as the property null", function (assert) {
+		var aChanges = [];
+		var oController = Object.create(ExpensesController.prototype);
+		oController._changed = function (sKind, sId, oChanges) { aChanges.push(oChanges); };
+		oController._decorate = function () {};
+		oController._model = function () { return { getProperty: function () { return "UK"; } }; };
+		var oControl = {
+			getBindingContext: function () { return { getObject: function () { return { ID: "mileage-1" }; } }; },
+			data: function () { return null; },
+			isA: function () { return false; },
+			getValue: function () { return "50"; }
+		};
+
+		oController.onMileageFieldChange({ getSource: function () { return oControl; } });
+
+		assert.deepEqual(aChanges, [], "nothing is queued for a PATCH");
+	});
+
 	QUnit.test("receipt OCR creates the trip and parsed line after the reading completes", function (assert) {
 		var done = assert.async();
 		var oOldReadReceipt = ExpenseService.readReceipt;

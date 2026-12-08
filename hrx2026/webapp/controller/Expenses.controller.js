@@ -1593,6 +1593,10 @@ sap.ui.define([
 			var oControl = oEvent.getSource();
 			var oMileage = oControl.getBindingContext("ex").getObject();
 			var sField = oControl.data("field");
+			if (!sField) {
+				// A control without its field name would be written as the property "null"
+				return;
+			}
 			var vValue = oControl.isA("sap.m.CheckBox") ? oControl.getSelected() : this._fieldValue(oControl);
 			if (sField === "milesCount") {
 				// Miles are saved to two decimals, so the amount and the service agree
