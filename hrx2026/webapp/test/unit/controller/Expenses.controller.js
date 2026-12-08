@@ -208,6 +208,18 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.test("the Expenses views show no stacked policy guidance boxes", function (assert) {
+		var aViews = ["Expenses", "MobileExpenses"];
+		return Promise.all(aViews.map(function (sView) {
+			return fetch(sap.ui.require.toUrl("bsx/hrx/hrx2026/view/" + sView + ".view.xml")).then(function (oResponse) {
+				return oResponse.text();
+			}).then(function (sXml) {
+				assert.ok(sXml.indexOf("<mvc:View") >= 0, sView + " view was read");
+				assert.notOk(/<MessageStrip[^\n]*policyGuidance/.test(sXml), sView + " has no information strip bound to the policy guidance");
+			});
+		}));
+	});
+
 	QUnit.test("a mileage control without a field name is not written as the property null", function (assert) {
 		var aChanges = [];
 		var oController = Object.create(ExpensesController.prototype);

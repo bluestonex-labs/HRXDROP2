@@ -489,17 +489,6 @@
 	color: var(--txt-3);
 }
 
-.hrxExpenses .hrxExPolicyNote,
-.hrxApp .hrxPhone .hrxMbExPolicyNote {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-.hrxExpenses .hrxExPolicyNote {
-	margin: 8px 0;
-}
-
 .hrxExpenses .hrxExPadded {
 	padding: 18px 20px;
 }

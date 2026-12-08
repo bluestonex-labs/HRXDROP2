@@ -116,13 +116,6 @@
 								icon="sap-icon://sort" tooltip="{i18n>exSortDateTooltip}" press=".onToggleItemDateSort"
 								visible="{= ${ex>/claim/items}.length > 0 }" type="Transparent" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 						</HBox>
-							<VBox renderType="Bare" visible="{= !!${ex>/claim/policyGuidance} }" class="hrxMbExPolicyNote">
-								<Text text="{i18n>exHotelPolicyHeading}" class="hrxMbReqSub" />
-								<MessageStrip text="{ex>/claim/policyGuidance/hotel}" type="Information" showIcon="true" class="hrxMbExStrip" />
-										<MessageStrip text="{ex>/claim/policyGuidance/hotelOverseas}" type="Information" showIcon="true" class="hrxMbExStrip" />
-										<MessageStrip text="{ex>/claim/policyGuidance/hotelException}" type="Information" showIcon="true" class="hrxMbExStrip" />
-										<MessageStrip text="{ex>/claim/policyGuidance/hotelAdvisory}" type="Information" showIcon="true" class="hrxMbExStrip" />
-							</VBox>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/items', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbExGroupRow">
 							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->
@@ -244,13 +237,6 @@
 							<Button text="{i18n>exAddMileage}" icon="sap-icon://add" press=".onAddMileage" visible="{= !${exView>/readOnly} }"
 								class="hrxIcon-plus hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 						</HBox>
-						<VBox renderType="Bare" visible="{= !!${ex>/claim/policyGuidance} }" class="hrxMbExPolicyNote">
-							<Text text="{i18n>exMileagePolicyHeading}" class="hrxMbReqSub" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileage}" type="Information" showIcon="true" class="hrxMbExStrip" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageHistory}" type="Information" showIcon="true" class="hrxMbExStrip" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageDeclaration}" type="Information" showIcon="true" class="hrxMbExStrip" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageUnsupported}" type="Information" showIcon="true" class="hrxMbExStrip" />
-						</VBox>
 						<VBox renderType="Bare" items="{path: 'ex>/claim/mileageClaims', templateShareable: false}" class="hrxMbReqs">
 							<VBox renderType="Bare" class="hrxMbExGroupRow">
 							<!-- The trip's header above its first row: reason, dates, rechargeable and project -->

@@ -307,13 +307,6 @@
 								<Button text="{i18n>exAddItem}" icon="sap-icon://add" type="Emphasized" press=".onAddItem" visible="{= !${exView>/readOnly} }" class="hrxIcon-plus hrxExPrimary" />
 							</HBox>
 						</HBox>
-						<VBox renderType="Bare" visible="{= !!${ex>/claim/policyGuidance} }" class="hrxExPolicyNote">
-							<Text text="{i18n>exHotelPolicyHeading}" class="hrxExCardHint" />
-							<MessageStrip text="{ex>/claim/policyGuidance/hotel}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/hotelOverseas}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/hotelException}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/hotelAdvisory}" type="Information" showIcon="true" />
-						</VBox>
 
 						<!-- Drop zone: each receipt dropped here is read and becomes a line -->
 						<core:HTML
@@ -600,13 +593,6 @@
 							</VBox>
 							<Button text="{i18n>exAddMileage}" icon="sap-icon://add" type="Emphasized" press=".onAddMileage" visible="{= !${exView>/readOnly} }" class="hrxIcon-plus hrxExPrimary" />
 						</HBox>
-						<VBox renderType="Bare" visible="{= !!${ex>/claim/policyGuidance} }" class="hrxExPolicyNote">
-							<Text text="{i18n>exMileagePolicyHeading}" class="hrxExCardHint" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileage}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageHistory}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageDeclaration}" type="Information" showIcon="true" />
-							<MessageStrip text="{ex>/claim/policyGuidance/mileageUnsupported}" type="Information" showIcon="true" />
-						</VBox>
 											<Table items="{path: 'ex>/claim/mileageClaims', sorter: [{path: 'groupKey', group: '.tripGroup'}, {path: 'tripDate'}], templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
 								<Column width="7%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
