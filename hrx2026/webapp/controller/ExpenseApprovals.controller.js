@@ -326,6 +326,7 @@ sap.ui.define([
 					receiptStored: ExpenseClaims.hasReceiptFile(oItem),
 					dateText: displayDate(oItem.expenseDate),
 					typeText: oItem.merchant || (this._mTypes[oItem.expenseType_code] || {}).description || oItem.expenseType_code,
+					boughtInText: oItem.boughtOutsideUK ? this._text("eaBoughtInOutsideUK") : "",
 					netText: ExpenseClaims.money(oItem.netAmount, oClaim.currency),
 					taxText: ExpenseClaims.money(oItem.vatAmount, oClaim.currency),
 					grossText: ExpenseClaims.money(oItem.grossAmount, oClaim.currency),

@@ -82,6 +82,35 @@ sap.ui.define([
 		assert.strictEqual(oReview.groups[1].items[0].ID, "legacy", "legacy tripless approvals remain visible");
 	});
 
+	QUnit.test("the review shows the line description and marks a line bought outside the UK", function (assert) {
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._taxRateFor = function () { return function () { return 0; }; };
+		oController._text = function (sKey) { return sKey; };
+		oController._mTypes = { OTHER: { description: "Other business expense" } };
+		var oReview = oController._reviewModel({
+			ID: "claim-2", country: "UK", currency: "GBP", claimPeriod: "2026-12",
+			trips: [{ ID: "trip-1", reason: "Client visit" }],
+			items: [
+				{ ID: "abroad", trip_ID: "trip-1", expenseDate: "2026-12-03", expenseType_code: "OTHER", reasonForTrip: "Conference pass in Paris", boughtOutsideUK: true, grossAmount: 50, netAmount: 50, vatAmount: 0 },
+				{ ID: "home", trip_ID: "trip-1", expenseDate: "2026-12-04", expenseType_code: "OTHER", boughtOutsideUK: false, grossAmount: 5, netAmount: 5, vatAmount: 0 }
+			],
+			mileageClaims: []
+		});
+		var mById = {};
+		oReview.groups[0].items.forEach(function (oItem) { mById[oItem.ID] = oItem; });
+
+		assert.strictEqual(mById.abroad.reasonForTrip, "Conference pass in Paris", "the employee's description reaches the review line");
+		assert.strictEqual(mById.abroad.boughtInText, "eaBoughtInOutsideUK", "a line bought outside the UK says so");
+		assert.strictEqual(mById.home.boughtInText, "", "a UK line shows nothing");
+
+		return fetch(sap.ui.require.toUrl("bsx/hrx/hrx2026/fragment/ExpenseReviewDialog.fragment.xml")).then(function (oResponse) {
+			return oResponse.text();
+		}).then(function (sXml) {
+			assert.ok(sXml.indexOf("{ea>reasonForTrip}") >= 0, "the dialog binds the description");
+			assert.ok(sXml.indexOf("{ea>boughtInText}") >= 0, "the dialog binds the Bought in text");
+		});
+	});
+
 	QUnit.module("Expense approvals: expense categories");
 
 	QUnit.test("Admin can add a blank category draft and cancel it", function (assert) {
