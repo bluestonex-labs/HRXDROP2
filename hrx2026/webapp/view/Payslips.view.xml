@@ -153,7 +153,8 @@
 								value="{adm>/search}"
 								placeholder="{i18n>psSearchEmployees}"
 								search=".onAllSearch"
-								width="260px" />
+								width="100%"
+								class="hrxPsSearch" />
 							<!-- One picker for the period: all months, a whole financial year, or one month -->
 							<Select selectedKey="{adm>/period}" items="{adm>/periods}" change=".onAllFilterChange" icon="sap-icon://calendar">
 								<core:Item key="{adm>key}" text="{adm>text}" />

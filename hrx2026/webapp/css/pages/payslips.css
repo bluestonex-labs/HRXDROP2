@@ -231,10 +231,23 @@
 	font-size: 28px;
 }
 
+/* Search, period, office and status in one row; the search box gives up room first,
+   and the row only wraps when the screen is too narrow for all four */
 .hrxApp .hrxPayslips .hrxPsTools {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	padding: 14px 20px 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsTools > .hrxPsSearch {
+	flex: 1 1 160px;
+	max-width: 280px;
+	min-width: 160px;
+}
+
+.hrxApp .hrxPayslips .hrxPsTools > .sapMSlt {
+	flex: 0 0 auto;
 }
 
 .hrxApp .hrxPayslips .hrxPsMore {
