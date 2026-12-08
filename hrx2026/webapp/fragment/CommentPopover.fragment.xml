@@ -5,13 +5,14 @@
 	<!-- A day's work description, in a speech bubble pointing at the day's comment
 	     button rather than a box over the whole page. Save writes it onto the day,
 	     Cancel (or Esc) leaves the day as it was, and clicking anywhere else keeps
-	     what was typed, as Save does. -->
+	     what was typed, as Save does. It is at least 320px wide and grows to fit a long
+	     project name on one line; only a name too long for the screen needs scrolling. -->
 	<Popover
 		id="timesheetCommentPopover"
 		showHeader="false"
 		showArrow="true"
 		placement="PreferredBottomOrFlip"
-		contentWidth="320px"
+		contentMinWidth="320px"
 		afterOpen=".onCommentOpened"
 		beforeClose=".onCommentClosing"
 		class="hrxTsCommentPop">
