@@ -600,12 +600,12 @@ sap.ui.define([
 				kind: sKind,
 				title: this._exceptionTitle(oRow),
 				reason: oRow.Reason,
-				read: this._text("psReadAs", [oRow.NameRead || "\u2014", oRow.NumberRead || "\u2014", oRow.PayDate ? formatter.date(oRow.PayDate) : "\u2014"]),
+				read: this._text("psReadAs", [oRow.NameRead || "\u2014", oRow.NumberRead || "\u2014", oRow.PayDate ? formatter.date(oRow.PayDate) : "\u2014"]) +
+					(aCandidates.length ? " \u00b7 " + this._text("psSuggested", [aCandidates.map(function (c) {
+						return c.Name;
+					}).join(" or ")]) : ""),
 				fileName: oRow.FileName || "",
 				help: this._text("psHelp" + sKind),
-				suggested: aCandidates.length ? this._text("psSuggested", [aCandidates.map(function (c) {
-					return c.Name + " (" + c.Number + ")";
-				}).join(", ")]) : "",
 				url: PayslipService.adminPayslipUrl(oRow.ID),
 				canChoose: sKind !== "CannotSignIn",
 				showMode: sKind === "Duplicate",
@@ -791,11 +791,9 @@ sap.ui.define([
 			var iDays = Math.round((oPayDay - oToday) / 864e5);
 			var sWhen = iDays > 1 ? this._text("psInDays", [iDays]) : iDays === 1 ? this._text("psTomorrow") :
 				iDays === 0 ? this._text("psToday") : this._text("psDaysAgo", [-iDays]);
-			var aNames = oSummary.notReleasedNames || [];
 			return this._text("psPayDayBanner", [periodText(oSummary.runPeriod),
 				oPayDay.toLocaleDateString("en-GB", { weekday: "short" }) + " " + formatter.date(oPayDay), sWhen,
-				oSummary.releasedForRun, oSummary.activePeople]) +
-				(aNames.length ? " " + this._text("psNothingYetFor", [aNames.join(", ")]) : "");
+				oSummary.releasedForRun, oSummary.activePeople]);
 		},
 
 		onWrongFileType: function (oEvent) {
@@ -882,7 +880,7 @@ sap.ui.define([
 		/**
 		 * @param {object} oSummary an upload's summary from the service
 		 * @returns {object} what the summary shows: the main line (and whether anything
-		 * needs attention), who has nothing in the batch, who cannot sign in, what was ignored
+		 * needed attention) and what was ignored
 		 */
 		_summaryLines: function (oSummary) {
 			var aPeriods = oSummary.periods || [];
@@ -893,11 +891,6 @@ sap.ui.define([
 				main: this._text("psSummaryMain", [oSummary.sorted, sPeriods, oSummary.matched, oSummary.attention]) +
 					(aIgnored.length ? " " + this._text(aIgnored.length === 1 ? "psIgnoredOne" : "psIgnoredCount", [aIgnored.length]) : ""),
 				mainType: oSummary.attention ? "Warning" : "Success",
-				nothingFor: oSummary.nothingFor && oSummary.nothingFor.length ?
-					this._text("psNothingFor", [oSummary.nothingFor.length, oSummary.nothingFor.join(", ")]) : "",
-				cannotSignIn: !oSummary.cannotSignIn || !oSummary.cannotSignIn.length ? "" : oSummary.cannotSignIn.length === 1 ?
-					this._text("psCannotSignInOne", [oSummary.cannotSignIn[0]]) :
-					this._text("psCannotSignIn", [oSummary.cannotSignIn.length, oSummary.cannotSignIn.join(", ")]),
 				ignored: aIgnored.length ? this._text("psIgnoredList", [aIgnored.map(function (o) {
 					return o.name + " (" + o.reason + ")";
 				}).join(", ")]) : ""

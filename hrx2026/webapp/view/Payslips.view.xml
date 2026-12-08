@@ -239,7 +239,6 @@
 				<VBox visible="{= ${psView>/tab} === 'upload' }" renderType="Bare" class="hrxPsSection">
 					<!-- How close pay day is, and who has a released payslip -->
 					<MessageStrip text="{up>/banner}" type="Information" showIcon="true" enableFormattedText="true" visible="{= !!${up>/banner} }" />
-					<MessageStrip text="{i18n>psUploadInfo}" type="Information" showIcon="true" />
 					<!-- Someone else's upload is being sorted: uploading waits for it -->
 					<MessageStrip text="{up>/lockText}" type="Warning" showIcon="true" visible="{up>/locked}" />
 
@@ -275,11 +274,9 @@
 						</VBox>
 					</VBox>
 
-					<!-- After sorting: what was sorted, who has nothing, who cannot sign in, what was ignored -->
+					<!-- After sorting: what the last upload held. Who still needs fixing or has nothing is in the cards below, kept current. -->
 					<VBox visible="{= !!${up>/summary} }" renderType="Bare" class="hrxPsSection">
 						<MessageStrip text="{up>/summary/main}" type="{up>/summary/mainType}" showIcon="true" enableFormattedText="true" />
-						<MessageStrip text="{up>/summary/nothingFor}" type="Warning" showIcon="true" enableFormattedText="true" visible="{= !!${up>/summary/nothingFor} }" />
-						<MessageStrip text="{up>/summary/cannotSignIn}" type="Error" showIcon="true" enableFormattedText="true" visible="{= !!${up>/summary/cannotSignIn} }" />
 						<Text text="{up>/summary/ignored}" visible="{= !!${up>/summary/ignored} }" class="hrxPsTileSub" />
 					</VBox>
 
@@ -312,7 +309,6 @@
 								<MessageStrip text="{fix>/sel/reason}" type="Warning" showIcon="true" />
 								<Text text="{fix>/sel/help}" />
 								<Text text="{fix>/sel/read}" class="hrxPsTileSub" />
-								<Text text="{fix>/sel/suggested}" visible="{= !!${fix>/sel/suggested} }" class="hrxPsTileSub" />
 
 								<!-- The payslip itself, to check the name and date printed on it -->
 								<PDFViewer

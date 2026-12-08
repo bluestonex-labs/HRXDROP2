@@ -458,7 +458,6 @@ const server = http.createServer((req, res) => {
 				activePeople: active.length,
 				missingForRun: active.filter((p) => !anyFor.has(p.email) && !uploads.notExpected.has(run + "|" + p.email)).length,
 				payDay: payDateOf(run),
-				notReleasedNames: active.filter((p) => !releasedFor.has(p.email)).map((p) => p.name),
 				offices: [...new Set(PEOPLE.map((p) => p.office))].sort(),
 				years: [...new Set(payslips.map((p) => fiscalYearOf(p.PayPeriod)))].sort().reverse()
 			})
