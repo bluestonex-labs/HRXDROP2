@@ -1557,11 +1557,15 @@ sap.ui.define([
 			var sEnd = oCal.end ? Backend.isoDate(oCal.end) : "";
 			var oFirst = this._mondayOf(oMonth);
 			var aDays = [];
+			// Choosing leave: the days of the week this person does not work are not
+			// leave, so they are greyed out (a range can still run across them)
+			var aWorks = (oModel.getProperty("/user") || {}).workDays || [false, true, true, true, true, true, false];
 
 			for (var i = 0; i < 42; i++) {
 				var oDate = new Date(oFirst.getFullYear(), oFirst.getMonth(), oFirst.getDate() + i);
 				var sDate = Backend.isoDate(oDate);
 				var bPast = oCal.mode === "range" && sDate < sToday;
+				var bOff = oCal.mode === "range" && !aWorks[oDate.getDay()];
 				var sRange = "none";
 
 				if (sDate === sStart && sDate === sEnd) {
@@ -1578,9 +1582,9 @@ sap.ui.define([
 					date: sDate,
 					text: String(oDate.getDate()),
 					muted: oDate.getMonth() !== oMonth.getMonth(),
-					enabled: !bPast,
+					enabled: !bPast && !bOff,
 					range: sRange,
-					tooltip: bPast ? this.getText("homeDpPast") : ""
+					tooltip: bPast ? this.getText("homeDpPast") : bOff ? this.getText("mlDayOffTooltip") : ""
 				});
 			}
 
