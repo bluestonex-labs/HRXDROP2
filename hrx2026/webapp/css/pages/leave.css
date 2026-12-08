@@ -503,8 +503,12 @@
 	border-color: var(--line-soft);
 }
 
+/* A day the person does not work (their work pattern; weekends for most): greyed out,
+   as it is never taken as leave */
 .hrxApp .hrxMyLeave .hrxLeaveMonthDay[data-cell~="weekend"] {
 	background: var(--frost);
+	color: var(--txt-3);
+	border-color: var(--line-soft);
 }
 
 /* Booked days: Holiday as in the design (ice glow, #85B7EB edge, bold); the other

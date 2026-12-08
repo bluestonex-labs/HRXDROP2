@@ -887,6 +887,9 @@ sap.ui.define([
 							managerName: fullName(oManager),
 							managerEmail: oManager ? lower(oManager.WorkEmail) : "",
 							annualLeaveQuota: String(fQuota),
+							// The days of the week they work (Sunday first), from their work
+							// pattern: the leave pickers grey out the others, which are never booked
+							workDays: scheduleOf(oUser).works,
 							noOfAvailedLeaves: String(fUsed),
 							balanceLeaves: String(fQuota - fUsed)
 						},
