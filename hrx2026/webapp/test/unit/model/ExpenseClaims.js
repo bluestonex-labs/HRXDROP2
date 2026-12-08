@@ -283,6 +283,28 @@ sap.ui.define([
 		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oSaved, { ratePending: true, milesCount: 101, totalAmount: 65 }), "UK", 0.05), 65.65, "an edited line ignores the old stored amount");
 	});
 
+	QUnit.test("View receipt is offered only for a line with a stored file", function (assert) {
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ receiptAttached: true, receiptMimeType: "image/jpeg", receiptFileName: "a.jpg" }), true, "file name and type stored");
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ receiptAttached: true, receiptFileName: "a.jpg" }), true, "a file name is enough");
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ receiptAttached: true, receiptMimeType: null, receiptFileName: null }), false, "marked attached, nothing stored: the service answers 204 and the tab stays blank");
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ receiptAttached: true, receiptMimeType: "", receiptFileName: "" }), false, "empty strings count as nothing");
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ receiptAttached: false, receiptFileName: "a.jpg" }), false, "not attached");
+		assert.strictEqual(ExpenseClaims.hasReceiptFile({ fileName: "a.jpg" }), true, "a journey attachment with a file name");
+	});
+
+	QUnit.test("choosing an expense type preselects its default tax unless the user chose one", function (assert) {
+		var mDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD", "UK|TAXI": "EX" };
+
+		assert.strictEqual(ExpenseClaims.defaultTaxOf(mDefaults, "UK", "FLIGHT"), "ZR", "the country's default");
+		assert.strictEqual(ExpenseClaims.defaultTaxOf(mDefaults, "IN", "FLIGHT"), "", "none for another country");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "STD" }, "", "UK", mDefaults), "ZR", "a new line takes the default");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: null }, null, "UK", mDefaults), "ZR", "a line without tax takes the default");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "MEALS", vatType: "STD" }, "FLIGHT", "UK", mDefaults), null, "a type without a default leaves the line alone");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "TAXI", vatType: "ZR" }, "FLIGHT", "UK", mDefaults), "EX", "moves from the old type's default to the new type's");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "EX" }, "", "UK", mDefaults), null, "a tax type that is not the old default is kept");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "STD", vatTypeTouched: true }, "", "UK", mDefaults), null, "a tax type the user changed is never overwritten");
+	});
+
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
 		var oBundle = { getText: function (sKey) { return sKey; } };
 		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {

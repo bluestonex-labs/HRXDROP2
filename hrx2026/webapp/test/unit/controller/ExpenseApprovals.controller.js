@@ -85,9 +85,11 @@ sap.ui.define([
 	QUnit.module("Expense approvals: expense categories");
 
 	QUnit.test("Admin can add a blank category draft and cancel it", function (assert) {
-		var mView = { canAdminister: true, expenseTypeEntryOpen: false };
+		var mView = { canAdminister: true, expenseTypeEntryOpen: false, typeTaxCountry: "UK" };
 		var mModel = { expenseTypes: [] };
 		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._text = function (sKey) { return sKey; };
+		oController._aTaxTypes = [];
 		oController._viewModel = function () {
 			return {
 				getProperty: function (sPath) { return mView[sPath.slice(1)]; },
@@ -102,7 +104,7 @@ sap.ui.define([
 		};
 
 		oController.onAddExpenseType();
-		assert.deepEqual(mModel.expenseTypes[0], { code: "", description: "", requiresReceipt: false, isNew: true }, "new row starts blank and uses only the contract fields");
+		assert.deepEqual(mModel.expenseTypes[0], { code: "", description: "", requiresReceipt: false, isNew: true, taxOptions: [{ code: "", text: "eaTaxNone" }], defaultTax: "", defaultTaxSaved: "" }, "new row starts blank, with no default tax");
 		assert.strictEqual(mView.expenseTypeEntryOpen, true, "the add action is held while this row is open");
 
 		oController.onCancelExpenseType({
@@ -204,6 +206,53 @@ sap.ui.define([
 		});
 	});
 
+	QUnit.test("the Expense Types table shows each category's default tax for the picked country and saves a change", function (assert) {
+		var fnOldSave = ExpenseService.saveTypeTaxDefault;
+		var fnOldSaveType = ExpenseService.saveExpenseType;
+		var aSaved = [];
+		var mView = { canAdminister: true, typeTaxCountry: "UK", expenseTypeEntryOpen: false };
+		var mModel = { expenseTypes: [{ code: "FLIGHT", description: "Flight", isNew: false }, { code: "TRAIN", description: "Train", isNew: false }] };
+		var oController = Object.create(ExpenseApprovalsController.prototype);
+		oController._viewModel = function () {
+			return { getProperty: function (sPath) { return mView[sPath.slice(1)]; }, setProperty: function (sPath, vValue) { mView[sPath.slice(1)] = vValue; } };
+		};
+		oController._model = function () {
+			return { getProperty: function (sPath) { return mModel[sPath.slice(1)]; }, setProperty: function (sPath, vValue) { mModel[sPath.slice(1)] = vValue; } };
+		};
+		oController._text = function (sKey) { return sKey; };
+		oController._saveExpenseType = function (pSave) { return pSave; };
+		oController._aTaxTypes = [{ country: "UK", code: "STD", description: "Standard", rate: 0.2 }, { country: "UK", code: "ZR", description: "Zero", rate: 0 }, { country: "IN", code: "GST", description: "GST", rate: 0.18 }];
+		oController._aTypeTaxDefaults = [{ country: "UK", expenseType_code: "FLIGHT", vatType: "ZR" }, { country: "IN", expenseType_code: "TRAIN", vatType: "GST" }];
+		ExpenseService.saveExpenseType = function () { return Promise.resolve(); };
+		ExpenseService.saveTypeTaxDefault = function (sCountry, sCode, sVatType, bExists) { aSaved.push([sCountry, sCode, sVatType, bExists]); return Promise.resolve(); };
+
+		oController._showTypeTaxDefaults();
+		assert.deepEqual(mModel.expenseTypes.map(function (oType) { return oType.defaultTax; }), ["ZR", ""], "UK: Flight has a default, Train none");
+		assert.deepEqual(mModel.expenseTypes[0].taxOptions.map(function (oOption) { return oOption.code; }), ["", "STD", "ZR"], "None plus the country's tax types");
+
+		mView.typeTaxCountry = "IN";
+		oController.onTypeTaxCountryChange();
+		assert.deepEqual(mModel.expenseTypes.map(function (oType) { return oType.defaultTax; }), ["", "GST"], "India shows its own defaults");
+
+		mView.typeTaxCountry = "UK";
+		oController._showTypeTaxDefaults();
+		mModel.expenseTypes[0].defaultTax = "";
+		mModel.expenseTypes[1].defaultTax = "STD";
+		var fnSave = function (oType) {
+			return oController.onSaveExpenseType({ getSource: function () { return { getBindingContext: function () { return { getObject: function () { return oType; } }; } }; } });
+		};
+		fnSave(mModel.expenseTypes[0]);
+		fnSave(mModel.expenseTypes[1]);
+		fnSave({ code: "TAXI", description: "Taxi", isNew: false, defaultTax: "", defaultTaxSaved: "" });
+
+		return Promise.resolve().then(function () {}).then(function () {
+			assert.deepEqual(aSaved, [["UK", "FLIGHT", "", true], ["UK", "TRAIN", "STD", false]], "clearing removes the default, a new default is created, an unchanged row sends nothing");
+		}).finally(function () {
+			ExpenseService.saveTypeTaxDefault = fnOldSave;
+			ExpenseService.saveExpenseType = fnOldSaveType;
+		});
+	});
+
 	QUnit.test("Settings does not fetch audit entries until an Admin selects the audit log", function (assert) {
 		var fnOldPolicies = ExpenseService.policies;
 		var fnOldApprovers = ExpenseService.approvers;
@@ -238,6 +287,7 @@ sap.ui.define([
 			};
 		};
 		oController._countryName = function (sCountry) { return sCountry; };
+		oController._text = function (sKey) { return sKey; };
 		oController._mTypes = {};
 		oController._aTaxTypes = [];
 

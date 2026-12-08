@@ -305,7 +305,13 @@
 								<Title text="{i18n>eaExpenseTypesTitle}" level="H3" class="hrxExCardTitle" />
 								<Text text="{i18n>eaExpenseTypesHint}" class="hrxExCardHint" />
 							</VBox>
-							<Button text="{i18n>eaAddExpenseType}" icon="sap-icon://add" press=".onAddExpenseType" enabled="{= !${eaView>/expenseTypeEntryOpen} }" class="hrxExGhost" />
+							<HBox renderType="Bare" alignItems="Center" class="hrxExTypeActions">
+								<Label text="{i18n>eaExpenseTypeDefaultTaxCountry}" labelFor="typeTaxCountry" />
+								<Select id="typeTaxCountry" selectedKey="{eaView>/typeTaxCountry}" items="{path: 'eaView>/typeTaxCountries', templateShareable: false}" change=".onTypeTaxCountryChange" enabled="{= !${eaView>/expenseTypeEntryOpen} }">
+									<core:Item key="{eaView>code}" text="{eaView>text}" />
+								</Select>
+								<Button text="{i18n>eaAddExpenseType}" icon="sap-icon://add" press=".onAddExpenseType" enabled="{= !${eaView>/expenseTypeEntryOpen} }" class="hrxExGhost" />
+							</HBox>
 						</HBox>
 						<Text text="{i18n>eaNoExpenseTypes}" visible="{= ${ea>/expenseTypes}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/expenseTypes', templateShareable: false}" visible="{= ${ea>/expenseTypes}.length > 0 }" class="hrxExTable hrxExExpenseTypes">
@@ -313,6 +319,7 @@
 								<Column width="20%"><Text text="{i18n>eaExpenseTypeCode}" /></Column>
 								<Column><Text text="{i18n>eaExpenseTypeDescription}" /></Column>
 								<Column width="22%"><Text text="{i18n>eaExpenseTypeRequiresReceipt}" /></Column>
+								<Column width="22%"><Text text="{i18n>eaExpenseTypeDefaultTax}" /></Column>
 								<Column hAlign="End" width="18%" />
 							</columns>
 							<items>
@@ -330,6 +337,12 @@
 										<VBox renderType="Bare">
 											<Label text="{i18n>eaExpenseTypeRequiresReceipt}" class="hrxExTaxMobileLabel" />
 											<CheckBox selected="{ea>requiresReceipt}" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaExpenseTypeDefaultTax}" class="hrxExTaxMobileLabel" />
+											<Select selectedKey="{ea>defaultTax}" items="{path: 'ea>taxOptions', templateShareable: false}" width="100%">
+												<core:Item key="{ea>code}" text="{ea>text}" />
+											</Select>
 										</VBox>
 										<HBox renderType="Bare" class="hrxExTypeActions">
 											<Button text="{i18n>eaSave}" type="Emphasized" press=".onSaveExpenseType" class="hrxExPrimary" />

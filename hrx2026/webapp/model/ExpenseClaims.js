@@ -206,6 +206,45 @@ sap.ui.define([], function () {
 		return round2(fAmount);
 	}
 
+	/**
+	 * Whether a line has a receipt file the service can send back. A line can be marked
+	 * as having a receipt without a stored file; opening it would give a blank page.
+	 * @param {object} oItem expense line (or journey attachment with fileName)
+	 * @returns {boolean} true when a file name or type is stored
+	 */
+	function hasReceiptFile(oItem) {
+		return !!(oItem && (oItem.receiptAttached || oItem.fileName) && (oItem.receiptMimeType || oItem.receiptFileName || oItem.fileName));
+	}
+
+	/**
+	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
+	 * @param {string} sCountry claim country
+	 * @param {string} sType expense type code
+	 * @returns {string} the default tax code, or "" when none is set
+	 */
+	function defaultTaxOf(mDefaults, sCountry, sType) {
+		return (mDefaults && mDefaults[sCountry + "|" + sType]) || "";
+	}
+
+	/**
+	 * The tax type a line should switch to when its expense type changes: the new type's
+	 * default, unless the user already chose another tax type on the line.
+	 * @param {object} oItem the line, with its new expenseType_code and current vatType
+	 * @param {string} sOldType the expense type before the change
+	 * @param {string} sCountry claim country
+	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
+	 * @returns {string|null} the tax code to set, or null to leave the line alone
+	 */
+	function taxAfterTypeChange(oItem, sOldType, sCountry, mDefaults) {
+		var sNew = defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code);
+		if (oItem.vatTypeTouched || !sNew) {
+			return null;
+		}
+		var sCurrent = oItem.vatType || "STD";
+		var sOldDefault = defaultTaxOf(mDefaults, sCountry, sOldType) || "STD";
+		return sCurrent === sOldDefault && sNew !== sCurrent ? sNew : null;
+	}
+
 	function claimTotals(oClaim, fnTaxRate) {
 		var fNet = 0;
 		var fTax = 0;
@@ -693,6 +732,9 @@ sap.ui.define([], function () {
 		taxSplit: taxSplit,
 		claimTotals: claimTotals,
 		mileageAmount: mileageAmount,
+		hasReceiptFile: hasReceiptFile,
+		defaultTaxOf: defaultTaxOf,
+		taxAfterTypeChange: taxAfterTypeChange,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,

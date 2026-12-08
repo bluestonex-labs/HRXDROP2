@@ -380,9 +380,9 @@
 									<!-- The design's paperclip: blue once a receipt is on the line (opens it),
 									     grey while there is none (attaches one) -->
 									<HBox renderType="Bare" class="hrxExActs">
-										<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
-										<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
-										<Text text="—" visible="{= !${ex>receiptAttached} &amp;&amp; !!${exView>/readOnly} }" />
+										<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptStored} &amp;&amp; !${exView>/readOnly} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
+										<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptStored} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
+										<Text text="—" visible="{= !${ex>receiptStored} &amp;&amp; !!${exView>/readOnly} }" />
 									</HBox>
 									<ObjectStatus text="{ex>stateText}" state="{ex>stateState}" visible="{= !!${ex>stateText} }" class="hrxExPill" />
 									<HBox renderType="Bare" class="hrxExActs">
@@ -571,8 +571,8 @@
 										</VBox>
 										<ObjectStatus text="{ex>stateText}" state="{ex>stateState}" visible="{= !!${ex>stateText} }" class="hrxExPill" />
 										<HBox renderType="Bare" class="hrxExActs">
-											<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} &amp;&amp; !${ex>reading} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
-											<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptAttached} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
+											<Button icon="sap-icon://attachment" tooltip="{i18n>exAttachReceipt}" visible="{= !${ex>receiptStored} &amp;&amp; !${exView>/readOnly} &amp;&amp; !${ex>reading} }" press=".onAttachReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn" />
+											<Button icon="sap-icon://attachment" tooltip="{ex>receiptFileName}" visible="{= !!${ex>receiptStored} }" press=".onOpenReceipt" type="Transparent" class="hrxIcon-clip hrxExIconBtn hrxExIconBtnOn" />
 											<Button icon="sap-icon://delete" tooltip="{i18n>exRemove}" press=".onRemoveItem" type="Transparent" visible="{= !${exView>/readOnly} &amp;&amp; !${ex>reading} }" class="hrxIcon-trash hrxExIconBtn hrxExIconBtnDel" />
 										</HBox>
 									</cells>

@@ -137,6 +137,7 @@ sap.ui.define([
 			this._oPolicyGuidance = null;
 			this._pPolicyGuidance = null;
 			this._aTaxTypes = [];
+			this._mTaxDefaults = {};
 			this._pWrites = Promise.resolve();
 			this._mPendingChanges = {};
 
@@ -275,6 +276,10 @@ sap.ui.define([
 					this._mPolicies[oPolicy.country] = oPolicy;
 				}.bind(this));
 				this._aTaxTypes = oLookups.taxTypes;
+				this._mTaxDefaults = {};
+				(oLookups.typeTaxDefaults || []).forEach(function (oDefault) {
+					this._mTaxDefaults[oDefault.country + "|" + oDefault.expenseType_code] = oDefault.vatType;
+				}.bind(this));
 				this._model().setProperty("/types", oLookups.types);
 			}.bind(this));
 			this._pSetup = pSetup;
@@ -813,6 +818,7 @@ sap.ui.define([
 				var aMissing = ExpenseClaims.missingItemFields(oItem);
 				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 
+				oItem.receiptStored = ExpenseClaims.hasReceiptFile(oItem);
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
 				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
 				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");
@@ -1150,6 +1156,7 @@ sap.ui.define([
 			var oItem = this._itemOf(oControl);
 			var sField = oControl.data("field");
 			var vValue = this._fieldValue(oControl);
+			var sOldType = oItem.expenseType_code;
 			if (sField === "hotelNights") {
 				vValue = vValue === "" ? null : Math.max(1, Math.floor(Number(vValue) || 1));
 			}
@@ -1157,6 +1164,16 @@ sap.ui.define([
 
 			var oChanges = {};
 			oChanges[sField] = vValue;
+			if (sField === "vatType") {
+				// The user chose this tax type, so a later type change keeps it
+				oItem.vatTypeTouched = true;
+			} else if (sField === "expenseType_code") {
+				var sTax = ExpenseClaims.taxAfterTypeChange(oItem, sOldType, this._model().getProperty("/claim/country"), this._mTaxDefaults);
+				if (sTax) {
+					oItem.vatType = sTax;
+					oChanges.vatType = sTax;
+				}
+			}
 			this._changed("item", oItem.ID, oChanges);
 			this._decorate();
 		},
@@ -1415,6 +1432,9 @@ sap.ui.define([
 
 		onOpenReceipt: function (oEvent) {
 			var oItem = this._itemOf(oEvent.getSource());
+			if (!ExpenseClaims.hasReceiptFile(oItem)) {
+				return;
+			}
 			window.open(ExpenseService.myReceiptUrl(oItem.ID, oItem.IsActiveEntity !== false), "_blank");
 		},
 

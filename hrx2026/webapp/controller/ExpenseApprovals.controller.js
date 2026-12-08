@@ -67,6 +67,8 @@ sap.ui.define([
 				comment: "",
 				dash: { from: isoDaysAgo(90), to: ExpenseClaims.todayIso(), country: "UK" },
 				hist: { from: "", to: "", status: "All", country: "ALL", query: "" },
+				typeTaxCountry: "UK",
+				typeTaxCountries: [],
 				historyStatuses: [{ key: "All", text: this._text("exStatusAll") }].concat(
 					["Submitted", "FirstApproved", "Approved", "Returned", "Rejected"].map(function (sKey) {
 						return { key: sKey, text: ExpenseClaims.statusOf(sKey, this._bundle()).text };
@@ -320,6 +322,7 @@ sap.ui.define([
 			var aItems = ExpenseClaims.sortRowsByDate(oClaim.items, "expenseDate").map(function (oItem) {
 				var bForeign = !!oItem.originalCurrency && oItem.originalCurrency !== oClaim.currency;
 				return Object.assign({}, oItem, {
+					receiptStored: ExpenseClaims.hasReceiptFile(oItem),
 					dateText: displayDate(oItem.expenseDate),
 					typeText: oItem.merchant || (this._mTypes[oItem.expenseType_code] || {}).description || oItem.expenseType_code,
 					netText: ExpenseClaims.money(oItem.netAmount, oClaim.currency),
@@ -370,6 +373,11 @@ sap.ui.define([
 
 		onOpenReviewReceipt: function (oEvent) {
 			var oItem = oEvent.getSource().getBindingContext("ea").getObject();
+			if (!ExpenseClaims.hasReceiptFile(oItem)) {
+				// No stored file: the service would answer with an empty page
+				MessageToast.show(this._text("eaNoReceipt"));
+				return;
+			}
 			window.open(ExpenseService.approvalReceiptUrl(oItem.ID), "_blank");
 		},
 
@@ -532,7 +540,10 @@ sap.ui.define([
 					return Object.assign({}, oStep, { byText: oStep.by || "", atText: displayDateTime(oStep.at) });
 				});
 				oJourney.attachments = (oJourney.attachments || []).map(function (oAttachment) {
-					return Object.assign({}, oAttachment, { grossText: ExpenseClaims.money(oAttachment.gross, oJourney.currency) });
+					return Object.assign({}, oAttachment, {
+						receiptStored: !!oAttachment.fileName,
+						grossText: ExpenseClaims.money(oAttachment.gross, oJourney.currency)
+					});
 				});
 				this._model().setProperty("/journey", oJourney);
 				return this._openDialog("_pJourneyDialog", "bsx.hrx.hrx2026.fragment.ExpenseJourneyDialog");
@@ -545,6 +556,10 @@ sap.ui.define([
 
 		onOpenJourneyReceipt: function (oEvent) {
 			var oAttachment = oEvent.getSource().getBindingContext("ea").getObject();
+			if (!oAttachment.receiptStored) {
+				MessageToast.show(this._text("eaNoReceipt"));
+				return;
+			}
 			window.open(ExpenseService.approvalReceiptUrl(oAttachment.itemID), "_blank");
 		},
 
@@ -627,9 +642,12 @@ sap.ui.define([
 				aAnswers[4].forEach(function (oType) {
 					this._mTypes[oType.code] = oType;
 				}.bind(this));
+				this._aTypeTaxDefaults = aAnswers[3];
+				this._viewModel().setProperty("/typeTaxCountries", this._taxCountries());
 				this._model().setProperty("/expenseTypes", aAnswers[4].map(function (oType) {
 					return Object.assign({}, oType, { isNew: false });
 				}));
+				this._showTypeTaxDefaults();
 				this._model().setProperty("/taxDefaults", aAnswers[3].map(function (oRow) {
 					return Object.assign({}, oRow, {
 						countryName: this._countryName(oRow.country),
@@ -642,6 +660,49 @@ sap.ui.define([
 					});
 				}.bind(this)));
 			}.bind(this));
+		},
+
+		/** @returns {Array<object>} the countries that have tax types, for the Default tax country picker */
+		_taxCountries: function () {
+			var aCountries = [];
+			this._aTaxTypes.forEach(function (oTaxType) {
+				if (aCountries.indexOf(oTaxType.country) < 0) {
+					aCountries.push(oTaxType.country);
+				}
+			});
+			return aCountries.map(function (sCountry) {
+				return { code: sCountry, text: this._countryName(sCountry) };
+			}.bind(this));
+		},
+
+		/** @returns {Array<object>} "None" plus the tax types of the picked country */
+		_typeTaxOptions: function () {
+			var sCountry = this._viewModel().getProperty("/typeTaxCountry");
+			return [{ code: "", text: this._text("eaTaxNone") }].concat(this._aTaxTypes.filter(function (oTaxType) {
+				return oTaxType.country === sCountry;
+			}).map(function (oTaxType) {
+				return { code: oTaxType.code, text: oTaxType.description + " (" + Math.round(Number(oTaxType.rate) * 100) + "%)" };
+			}));
+		},
+
+		/** Puts each category's default tax for the picked country in its row */
+		_showTypeTaxDefaults: function () {
+			var sCountry = this._viewModel().getProperty("/typeTaxCountry");
+			var aOptions = this._typeTaxOptions();
+			this._model().setProperty("/expenseTypes", (this._model().getProperty("/expenseTypes") || []).map(function (oType) {
+				var oDefault = (this._aTypeTaxDefaults || []).find(function (oRow) {
+					return oRow.country === sCountry && oRow.expenseType_code === oType.code;
+				});
+				return Object.assign({}, oType, {
+					taxOptions: aOptions,
+					defaultTax: oDefault ? oDefault.vatType : "",
+					defaultTaxSaved: oDefault ? oDefault.vatType : ""
+				});
+			}.bind(this)));
+		},
+
+		onTypeTaxCountryChange: function () {
+			this._showTypeTaxDefaults();
 		},
 
 		onLoadAuditLog: function () {
@@ -700,7 +761,7 @@ sap.ui.define([
 				return;
 			}
 			var aTypes = this._model().getProperty("/expenseTypes") || [];
-			var oNewType = { code: "", description: "", requiresReceipt: false, isNew: true };
+			var oNewType = { code: "", description: "", requiresReceipt: false, isNew: true, taxOptions: this._typeTaxOptions(), defaultTax: "", defaultTaxSaved: "" };
 			this._model().setProperty("/expenseTypes", [oNewType].concat(aTypes));
 			this._viewModel().setProperty("/expenseTypeEntryOpen", true);
 		},
@@ -744,6 +805,13 @@ sap.ui.define([
 			var pSave = oType.isNew
 				? ExpenseService.createExpenseType({ code: sCode, description: sDescription, requiresReceipt: Boolean(oType.requiresReceipt) })
 				: ExpenseService.saveExpenseType(sCode, oChanges);
+			var sCountry = this._viewModel().getProperty("/typeTaxCountry");
+			if ((oType.defaultTax || "") !== (oType.defaultTaxSaved || "")) {
+				// The default tax of the picked country is saved with the category
+				pSave = pSave.then(function () {
+					return ExpenseService.saveTypeTaxDefault(sCountry, sCode, oType.defaultTax || "", !!oType.defaultTaxSaved);
+				});
+			}
 			this._saveExpenseType(pSave, sCode);
 		},
 

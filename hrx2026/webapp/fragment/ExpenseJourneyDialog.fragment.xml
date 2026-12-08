@@ -43,7 +43,8 @@
 				<Title text="{i18n>eaJourneyReceipts}" level="H4" class="hrxExDialogSection" visible="{= ${ea>/journey/attachments}.length > 0 }" />
 				<VBox items="{path: 'ea>/journey/attachments', templateShareable: false}" renderType="Bare">
 					<HBox renderType="Bare" class="hrxExJourneyStep">
-						<Link text="{ea>fileName}" press=".onOpenJourneyReceipt" />
+						<Link text="{ea>fileName}" press=".onOpenJourneyReceipt" visible="{= !!${ea>receiptStored} }" />
+						<Text text="{i18n>eaNoReceipt}" visible="{= !${ea>receiptStored} }" class="hrxExLineSub" />
 						<Text text="{= ${ea>expenseType} + ' · ' + ${ea>grossText} }" class="hrxExLineSub" />
 					</HBox>
 				</VBox>

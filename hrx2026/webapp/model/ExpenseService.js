@@ -417,15 +417,18 @@ sap.ui.define([
 		/**
 		 * The lists the claim screen picks from: expense types, tax types and the policy
 		 * per country.
-		 * @returns {Promise<object>} { types, taxTypes, policies }
+		 * @returns {Promise<object>} { types, taxTypes, policies, typeTaxDefaults }
 		 */
 		lookups: function () {
 			return Promise.all([
 				send(EXPENSE_ROOT + "/ExpenseTypes"),
 				send(EXPENSE_ROOT + "/TaxTypes"),
-				send(EXPENSE_ROOT + "/Policies")
+				send(EXPENSE_ROOT + "/Policies"),
+				send(EXPENSE_ROOT + "/TypeTaxDefaults").catch(function () {
+					return { value: [] };
+				})
 			]).then(function (aAnswers) {
-				return { types: aAnswers[0].value, taxTypes: aAnswers[1].value, policies: aAnswers[2].value };
+				return { types: aAnswers[0].value, taxTypes: aAnswers[1].value, policies: aAnswers[2].value, typeTaxDefaults: aAnswers[3].value };
 			});
 		},
 
@@ -626,6 +629,35 @@ sap.ui.define([
 				return send(sDraft + "/ApprovalService.draftActivate", jsonRequest("POST", {}));
 			}).catch(function (oError) {
 				// Leave no draft behind to block the next edit
+				return send(sDraft, { method: "DELETE" }).catch(function () {
+					return null;
+				}).then(function () {
+					throw oError;
+				});
+			});
+		},
+
+		/**
+		 * Sets, changes or clears the default tax of one expense type in one country.
+		 * @param {string} sCountry UK or IN
+		 * @param {string} sType expense type code
+		 * @param {string} sVatType the tax code, or "" for none
+		 * @param {boolean} bExists whether a default is set today
+		 * @returns {Promise<*>} resolves when saved
+		 */
+		saveTypeTaxDefault: function (sCountry, sType, sVatType, bExists) {
+			var sKey = "country=" + odataString(sCountry) + ",expenseType_code=" + odataString(sType);
+			var sRoot = APPROVAL_ROOT + "/TypeTaxDefaults";
+			if (sVatType && bExists) {
+				return this.saveSetting("TypeTaxDefaults", sKey, { vatType: sVatType });
+			}
+			if (!sVatType) {
+				return bExists ? send(sRoot + "(" + sKey + ",IsActiveEntity=true)", { method: "DELETE" }) : Promise.resolve();
+			}
+			var sDraft = sRoot + "(" + sKey + ",IsActiveEntity=false)";
+			return send(sRoot, jsonRequest("POST", { country: sCountry, expenseType_code: sType, vatType: sVatType })).then(function () {
+				return send(sDraft + "/ApprovalService.draftActivate", jsonRequest("POST", {}));
+			}).catch(function (oError) {
 				return send(sDraft, { method: "DELETE" }).catch(function () {
 					return null;
 				}).then(function () {

@@ -221,9 +221,9 @@
 									<Text text="{ex>splitText}" class="hrxMbReqSub"/>
 									<HBox renderType="Bare" class="hrxMbExButtons">
 										<Button text="{i18n>exAttachReceipt}" icon="sap-icon://camera" press=".onAttachReceipt"
-											visible="{= !${ex>receiptAttached} &amp;&amp; !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+											visible="{= !${ex>receiptStored} &amp;&amp; !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 										<Button text="{i18n>exViewReceipt}" icon="sap-icon://show" press=".onOpenReceipt"
-											visible="{= !!${ex>receiptAttached} }" class="hrxIcon-eye hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
+											visible="{= !!${ex>receiptStored} }" class="hrxIcon-eye hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 										<Button text="{i18n>exRemove}" icon="sap-icon://delete" press=".onRemoveItem"
 											visible="{= !${exView>/readOnly} }" class="hrxIcon-trash hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/>
 									</HBox>
