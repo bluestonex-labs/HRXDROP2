@@ -256,6 +256,50 @@ sap.ui.define([
 		assert.strictEqual(oItem.vatType, "EX", "a tax type picked by hand is never overwritten");
 	});
 
+	QUnit.test("a new line starts on the standard tax type and keeps it through a type without a default", function (assert) {
+		var done = assert.async();
+		var fnOldAddItem = ExpenseService.addItem;
+		var oPosted;
+		var oClaim = { ID: "claim-1", trips: [{ ID: "trip-1" }], items: [] };
+		var oController = Object.create(ExpensesController.prototype);
+		oController._mTaxDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD" };
+		oController._model = function () { return { getProperty: function (sPath) { return sPath === "/claim" ? oClaim : "UK"; } }; };
+		oController._ensureTrip = function () { return Promise.resolve(oClaim.trips[0]); };
+		oController._queueWrite = function (fnWrite) { return fnWrite(); };
+		oController._decorate = function () {};
+		oController._changed = function () {};
+		oController._itemOf = function () { return oClaim.items[0]; };
+		oController.getView = function () { return { getDomRef: function () { return null; } }; };
+		ExpenseService.addItem = function (sClaimId, oItem) {
+			oPosted = oItem;
+			return Promise.resolve(Object.assign({ ID: "item-1", expenseType_code: null }, oItem));
+		};
+
+		oController.onAddItem();
+		setTimeout(function () {
+			ExpenseService.addItem = fnOldAddItem;
+			var oItem = oClaim.items[0];
+			assert.strictEqual(oPosted.vatType, "STD", "the new line is saved with the standard tax type");
+			assert.strictEqual(oItem.vatType, "STD", "and shows it in the model");
+
+			var fnPick = function (sField, sValue) {
+				oItem[sField] = sValue;
+				oController.onItemFieldChange({ getSource: function () {
+					return { data: function () { return sField; }, isA: function () { return true; }, getSelectedKey: function () { return sValue; } };
+				} });
+			};
+			oItem.typeBeforeChange = oItem.expenseType_code;
+			fnPick("expenseType_code", "CAR_HIRE");
+			assert.strictEqual(oItem.vatType, "STD", "Car Hire has no default and stays on STD");
+			fnPick("expenseType_code", "FLIGHT");
+			assert.strictEqual(oItem.vatType, "ZR", "the preselected STD is not a hand pick, so Flight gives ZR");
+			fnPick("vatType", "EX");
+			fnPick("expenseType_code", "HOTEL");
+			assert.strictEqual(oItem.vatType, "EX", "a hand pick is not overwritten by a category change");
+			done();
+		}, 0);
+	});
+
 	QUnit.test("a mileage control without a field name is not written as the property null", function (assert) {
 		var aChanges = [];
 		var oController = Object.create(ExpensesController.prototype);

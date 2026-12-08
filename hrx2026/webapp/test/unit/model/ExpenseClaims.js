@@ -303,6 +303,7 @@ sap.ui.define([
 		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "TAXI", vatType: "ZR" }, "FLIGHT", "UK", mDefaults), "EX", "moves from the old type's default to the new type's");
 		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "EX" }, "", "UK", mDefaults), null, "a tax type that is not the old default is kept");
 		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "STD", vatTypeTouched: true }, "", "UK", mDefaults), null, "a tax type the user changed is never overwritten");
+		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "HOTEL", vatType: "ZR", originalCurrency: "EUR" }, "FLIGHT", "UK", mDefaults), null, "a line paid abroad stays zero rated");
 	});
 
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
@@ -321,6 +322,18 @@ sap.ui.define([
 	});
 
 	QUnit.module("ExpenseClaims: lines under their trips");
+
+	QUnit.test("claims are listed newest submitted first, claim number breaking a tie", function (assert) {
+		var aSorted = ExpenseClaims.newestFirst([
+			{ claimNumber: "INEXP2", submittedAt: "2026-07-17T09:00:00Z" },
+			{ claimNumber: "UKEXP12", submittedAt: "2026-12-08T16:24:00Z" },
+			{ claimNumber: "UKEXP13", submittedAt: "2026-12-08T16:24:00Z" },
+			{ claimNumber: "UKEXP9", submittedAt: null },
+			{ claimNumber: "UKEXP10", submittedAt: "2026-12-01T10:00:00Z" }
+		]);
+		assert.deepEqual(aSorted.map(function (oClaim) { return oClaim.claimNumber; }),
+			["UKEXP13", "UKEXP12", "UKEXP10", "INEXP2", "UKEXP9"], "newest first, same time by claim number, no time last");
+	});
 
 	QUnit.test("rows follow the claim's trips, oldest first, rows without a trip last", function (assert) {
 		var aTrips = [

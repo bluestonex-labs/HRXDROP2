@@ -261,8 +261,10 @@ sap.ui.define([
 					});
 				});
 			}).then(function (aRows) {
-				aRows.sort(function (oA, oB) {
-					return Number(oB.mine) - Number(oA.mine);
+				// Newest submitted claim first
+				var aNewest = ExpenseClaims.newestFirst(aRows.map(function (oRow) { return oRow.claim; }));
+				aRows = aNewest.map(function (oClaim) {
+					return aRows.find(function (oRow) { return oRow.claim === oClaim; });
 				});
 				this._model().setProperty("/awaitingMine", aRows.filter(function (oRow) {
 					return oRow.mine;
@@ -499,7 +501,7 @@ sap.ui.define([
 
 		_loadHistory: function () {
 			return ExpenseService.history().then(function (aClaims) {
-				this._model().setProperty("/history", aClaims.map(function (oClaim) {
+				this._model().setProperty("/history", ExpenseClaims.newestFirst(aClaims).map(function (oClaim) {
 					var oStatus = ExpenseClaims.statusOf(oClaim.status, this._bundle());
 					return Object.assign({}, oClaim, {
 						employeeName: oClaim.employeeName || oClaim.createdBy,

@@ -75,6 +75,23 @@ sap.ui.define([], function () {
 			String(oToday.getDate()).padStart(2, "0");
 	}
 
+	/**
+	 * Claims newest first: by submitted date and time, claim number (high to low) when two were
+	 * submitted at the same moment. A claim without a submitted time goes last.
+	 * @param {object[]} aClaims claims with submittedAt and claimNumber
+	 * @returns {object[]} a new list, newest first
+	 */
+	function newestFirst(aClaims) {
+		return (aClaims || []).slice().sort(function (oA, oB) {
+			var iTimeA = oA.submittedAt ? new Date(oA.submittedAt).getTime() : -Infinity;
+			var iTimeB = oB.submittedAt ? new Date(oB.submittedAt).getTime() : -Infinity;
+			if (iTimeA !== iTimeB) {
+				return iTimeA < iTimeB ? 1 : -1;
+			}
+			return String(oB.claimNumber || "").localeCompare(String(oA.claimNumber || ""), undefined, { numeric: true });
+		});
+	}
+
 	function hasNumber(vValue) {
 		return vValue !== null && vValue !== undefined && vValue !== "" && !isNaN(Number(vValue));
 	}
@@ -237,7 +254,8 @@ sap.ui.define([], function () {
 	 */
 	function taxAfterTypeChange(oItem, sOldType, sCountry, mDefaults) {
 		var sNew = defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code);
-		if (oItem.vatTypeTouched || !sNew) {
+		// A line paid abroad stays zero rated, and a tax type the user chose stays as chosen
+		if (oItem.vatTypeTouched || oItem.originalCurrency || !sNew) {
 			return null;
 		}
 		if (!oItem.vatType) {
@@ -727,6 +745,7 @@ sap.ui.define([], function () {
 		countryName: countryName,
 		SCREENSHOT_NOTE: SCREENSHOT_NOTE,
 		sortRowsByDate: sortRowsByDate,
+		newestFirst: newestFirst,
 		groupRowsByTrip: groupRowsByTrip,
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,

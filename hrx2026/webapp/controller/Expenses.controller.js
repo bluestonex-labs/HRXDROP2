@@ -1057,7 +1057,8 @@ sap.ui.define([
 			var oClaim = this._model().getProperty("/claim");
 			this._ensureTrip(oClaim).then(function (oTrip) {
 				return this._queueWrite(function () {
-					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID });
+					// A new line starts on the standard tax type, the one the totals already use
+					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID, vatType: "STD" });
 				});
 			}.bind(this)).then(function (oItem) {
 				oItem.open = true;

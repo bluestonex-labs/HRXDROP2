@@ -455,7 +455,7 @@ sap.ui.define([
 		},
 
 		awaitingDecision: function () {
-			return send(APPROVAL_ROOT + "/Approvals" + query({ $orderby: "submittedAt" })).then(function (oJson) {
+			return send(APPROVAL_ROOT + "/Approvals" + query({ $orderby: "submittedAt desc" })).then(function (oJson) {
 				return oJson.value;
 			});
 		},
