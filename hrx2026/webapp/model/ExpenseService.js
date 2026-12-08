@@ -219,9 +219,8 @@ sap.ui.define([
 
 		/** @returns {Promise<object>} the current published mileage and hotel guidance */
 		policyGuidance: function () {
-			return send(functionUrl(EXPENSE_ROOT, "policyGuidance")).then(function (oJson) {
-				return oJson && oJson.value;
-			});
+			// A function that returns a structured type answers with the object itself, not { value }.
+			return send(functionUrl(EXPENSE_ROOT, "policyGuidance"));
 		},
 
 		/**

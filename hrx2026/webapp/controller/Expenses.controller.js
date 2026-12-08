@@ -988,7 +988,7 @@ sap.ui.define([
 							this._decorate();
 						}
 					}.bind(this));
-				}).catch(this._showError.bind(this));
+				}.bind(this)).catch(this._showError.bind(this));
 			}.bind(this));
 
 			return this._pWrites.then(function () {

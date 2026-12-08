@@ -148,6 +148,35 @@ sap.ui.define([
 		}, 0);
 	});
 
+	QUnit.test("saving a mileage change refreshes the saved row and rate without an error", function (assert) {
+		var done = assert.async();
+		var oOldUpdateMileage = ExpenseService.updateMileage;
+		var oOldMileage = ExpenseService.mileage;
+		var iDecorations = 0;
+		var aErrors = [];
+		var oClaim = { ID: "claim-save", country: "UK", mileageClaims: [{ ID: "mileage-save", vehicleType: "OWN_CAR_VAN", milesCount: 100, ratePending: true }] };
+		var oController = Object.create(ExpensesController.prototype);
+		oController._pWrites = Promise.resolve();
+		oController._mPendingChanges = { "mileage:mileage-save": { kind: "mileage", id: "mileage-save", fields: { vehicleType: "OWN_CAR_VAN" } } };
+		oController._model = function () { return { getProperty: function () { return oClaim; } }; };
+		oController._viewModel = function () { return { setProperty: function () {} }; };
+		oController._text = function (sKey) { return sKey; };
+		oController._decorate = function () { iDecorations += 1; };
+		oController._showError = function (oError) { aErrors.push(oError); };
+		ExpenseService.updateMileage = function () { return Promise.resolve(); };
+		ExpenseService.mileage = function () { return Promise.resolve({ ID: "mileage-save", ratePerMile: 0.55, totalAmount: 55 }); };
+
+		oController._flushChanges().then(function () {
+			ExpenseService.updateMileage = oOldUpdateMileage;
+			ExpenseService.mileage = oOldMileage;
+			assert.deepEqual(aErrors.map(String), [], "the save callback runs on the controller, so no error is shown");
+			assert.strictEqual(oClaim.mileageClaims[0].ratePerMile, 0.55, "the server's rate replaces the pending rate");
+			assert.strictEqual(oClaim.mileageClaims[0].ratePending, false, "the row is no longer waiting for the server");
+			assert.strictEqual(iDecorations, 1, "the claim is decorated again with the saved row");
+			done();
+		});
+	});
+
 	QUnit.test("receipt OCR creates the trip and parsed line after the reading completes", function (assert) {
 		var done = assert.async();
 		var oOldReadReceipt = ExpenseService.readReceipt;
