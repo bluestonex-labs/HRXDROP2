@@ -365,6 +365,8 @@ sap.ui.define([
 			var oFirst = this._mondayOnOrBefore(oMonth);
 			var oLast = this._addDays(this._firstOfMonth(this._addMonths(oMonth, 1)), -1);
 			var aCells = [];
+			// The days of the week this person does not work are greyed out, as in the picker
+			var aWorks = (this.getModel("mlView").getProperty("/user") || {}).workDays || [false, true, true, true, true, true, false];
 
 			for (var oDay = oFirst; oDay <= oLast || aCells.length % 7 !== 0; oDay = this._addDays(oDay, 1)) {
 				var sDate = this._isoDate(oDay);
@@ -374,7 +376,7 @@ sap.ui.define([
 				if (oDay.getMonth() !== oMonth.getMonth()) {
 					aState.push("muted");
 				}
-				if (oDay.getDay() === 0 || oDay.getDay() === 6) {
+				if (!aWorks[oDay.getDay()]) {
 					aState.push("weekend");
 				}
 				if (sDate === sToday) {
@@ -471,15 +473,20 @@ sap.ui.define([
 			var oFirst = this._mondayOnOrBefore(oMonth);
 			var aCells = [];
 
+			// The days of the week this person works; the others are not leave, so they
+			// are greyed out (a range can still run across them)
+			var aWorks = (this.getModel("mlView").getProperty("/user") || {}).workDays || [false, true, true, true, true, true, false];
+
 			for (var i = 0; i < 42; i++) {
 				var oDay = this._addDays(oFirst, i);
 				var bPast = oDay < oToday;
+				var bOff = !aWorks[oDay.getDay()];
 				var aState = ["day"];
 
 				if (oDay.getMonth() !== oMonth.getMonth()) {
 					aState.push("muted");
 				}
-				if (bPast) {
+				if (bPast || bOff) {
 					aState.push("disabled");
 				}
 				if (this._sameDay(oDay, this._oPickStart)) {
@@ -496,8 +503,8 @@ sap.ui.define([
 					date: this._isoDate(oDay),
 					label: String(oDay.getDate()),
 					state: aState.join(" "),
-					enabled: !bPast,
-					tooltip: bPast ? this.getText("mlPastDateTooltip") : ""
+					enabled: !bPast && !bOff,
+					tooltip: bPast ? this.getText("mlPastDateTooltip") : bOff ? this.getText("mlDayOffTooltip") : ""
 				});
 			}
 
