@@ -40,6 +40,9 @@ sap.ui.define([
 		{ key: "rejected", textKey: "psFilterRejected", filter: "(Status eq 'Rejected')" }
 	];
 
+	// The reasons a person can need no payslip for a pay run (plan, D5)
+	var NOT_EXPECTED_REASONS = ["psNeUnpaid", "psNeStarter", "psNeLeft", "psNeNotOnPayroll", "psNeOther"];
+
 	// How each status is shown: its text and its colour (ObjectStatus state).
 	var STATUS_LOOK = {
 		NeedsAttention: { textKey: "psStatusAttention", state: "Warning" },
@@ -152,6 +155,23 @@ sap.ui.define([
 				progressText: "",
 				summary: null
 			}), "up");
+
+			// Fixing what needs a person: the queue, the payslip being fixed (sel) and the
+			// choices made for it (form), and who has nothing for this month's pay run.
+			this.getView().setModel(new JSONModel({
+				items: [],
+				selectedId: "",
+				sel: null,
+				people: [],
+				months: [],
+				form: { employee: "", period: "", mode: "", extraLabel: "Bonus" },
+				missing: [],
+				missingTitle: "",
+				period: "",
+				rejectReason: "",
+				ne: { employee: "", name: "", reason: "", note: "" },
+				neReasons: []
+			}), "fix");
 
 			this.getOwnerComponent().getRouter().getRoute("payslips")
 				.attachPatternMatched(this._onRouteMatched, this);
@@ -466,6 +486,298 @@ sap.ui.define([
 				MessageBox.error(this._text("psErrorUpload"), { details: oError.message });
 			}.bind(this));
 			this._poll();
+			this._loadExceptions();
+		},
+
+		/* ---- What needs a person (exceptions) and who is missing ---- */
+
+		/**
+		 * Reads the payslips that need a person, the people they can be sorted to and
+		 * who has nothing for this month's pay run. Keeps the one being fixed selected
+		 * while it is still in the queue.
+		 * @param {string} [sSelect] a payslip to select (from Review on All payslips)
+		 * @returns {Promise} settles once loaded
+		 */
+		_loadExceptions: function (sSelect) {
+			var oFix = this.getView().getModel("fix");
+			return Promise.all([
+				PayslipService.listPayslips({ filter: "(Status eq 'NeedsAttention' or Status eq 'SendAnotherWay')", skip: 0, top: 500 }),
+				oFix.getProperty("/people").length ? Promise.resolve(null) : PayslipService.people(),
+				PayslipService.missingPeople()
+			]).then(function (aResults) {
+				this._aExceptions = aResults[0].rows;
+				oFix.setProperty("/items", this._aExceptions.map(function (oRow) {
+					return {
+						ID: oRow.ID,
+						title: this._exceptionTitle(oRow),
+						issue: oRow.Reason,
+						period: periodText(oRow.PayPeriod),
+						manual: oRow.Status === "SendAnotherWay"
+					};
+				}, this));
+				if (aResults[1]) {
+					oFix.setProperty("/people", aResults[1].map(function (oPerson) {
+						return { key: oPerson.EmployeeID, text: oPerson.Name, more: oPerson.Number + " \u00b7 " + oPerson.Office +
+							(oPerson.CanSignIn ? "" : " \u00b7 " + this._text("psLeft")) };
+					}, this));
+				}
+				var oMissing = aResults[2];
+				oFix.setProperty("/period", oMissing.period);
+				oFix.setProperty("/months", this._monthChoices(oMissing.period));
+				oFix.setProperty("/missingTitle", this._text("psMissingTitle", [periodText(oMissing.period)]));
+				oFix.setProperty("/missing", oMissing.people.map(function (oPerson) {
+					return {
+						EmployeeID: oPerson.EmployeeID,
+						name: oPerson.Name,
+						more: oPerson.Number + " \u00b7 " + oPerson.Office,
+						notExpected: !!oPerson.NotExpected,
+						status: oPerson.NotExpected ? this._text("psNotExpectedAs", [oPerson.NotExpected.Reason]) +
+							(oPerson.NotExpected.Note ? " \u2013 " + oPerson.NotExpected.Note : "") : this._text("psNoPayslipYet")
+					};
+				}, this));
+
+				var sKeep = sSelect || oFix.getProperty("/selectedId");
+				var bStillThere = this._aExceptions.some(function (oRow) {
+					return oRow.ID === sKeep;
+				});
+				this._showException(bStillThere ? sKeep : (this._aExceptions[0] && this._aExceptions[0].ID) || "");
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorExceptions"), { details: oError.message });
+			}.bind(this));
+		},
+
+		/**
+		 * What a payslip in the queue is called: the person when HRX is sure who it is,
+		 * otherwise the name as read (in quotes), otherwise its file name.
+		 * @param {object} oRow a payslip that needs a person
+		 * @returns {string} its title
+		 */
+		_exceptionTitle: function (oRow) {
+			var bSure = oRow.EmployeeName && oRow.Kind !== "LowConfidence";
+			if (bSure) {
+				return oRow.EmployeeName;
+			}
+			if (oRow.NameRead) {
+				return "\u201c" + oRow.NameRead + "\u201d";
+			}
+			return oRow.FileName || this._text("psNoNameRead");
+		},
+
+		/**
+		 * @param {string} sRun this month's pay run, "yyyy-MM"
+		 * @returns {Array<object>} it and the 23 months before it - never a future month
+		 */
+		_monthChoices: function (sRun) {
+			var aParts = sRun.split("-").map(Number);
+			var aMonths = [];
+			for (var i = 0; i < 24; i++) {
+				var oMonth = new Date(aParts[0], aParts[1] - 1 - i, 1);
+				var sKey = oMonth.getFullYear() + "-" + String(oMonth.getMonth() + 1).padStart(2, "0");
+				aMonths.push({ key: sKey, text: periodText(sKey) });
+			}
+			return aMonths;
+		},
+
+		/**
+		 * Opens one payslip in the fix panel: what was read, what is wrong, what to do,
+		 * and the choices filled in with what HRX could work out.
+		 * @param {string} sId the payslip
+		 */
+		_showException: function (sId) {
+			var oFix = this.getView().getModel("fix");
+			var oRow = (this._aExceptions || []).filter(function (o) {
+				return o.ID === sId;
+			})[0];
+			oFix.setProperty("/selectedId", oRow ? sId : "");
+			if (!oRow) {
+				oFix.setProperty("/sel", null);
+				return;
+			}
+			var sKind = oRow.Kind || (oRow.Status === "SendAnotherWay" ? "CannotSignIn" : "NoMatch");
+			var aCandidates = oRow.Candidates || [];
+			oFix.setProperty("/sel", {
+				ID: oRow.ID,
+				kind: sKind,
+				title: this._exceptionTitle(oRow),
+				reason: oRow.Reason,
+				read: this._text("psReadAs", [oRow.NameRead || "\u2014", oRow.NumberRead || "\u2014", oRow.PayDate ? formatter.date(oRow.PayDate) : "\u2014"]),
+				fileName: oRow.FileName || "",
+				help: this._text("psHelp" + sKind),
+				suggested: aCandidates.length ? this._text("psSuggested", [aCandidates.map(function (c) {
+					return c.Name + " (" + c.Number + ")";
+				}).join(", ")]) : "",
+				url: PayslipService.adminPayslipUrl(oRow.ID),
+				canChoose: sKind !== "CannotSignIn",
+				showMode: sKind === "Duplicate",
+				canSend: sKind === "CannotSignIn",
+				canRetry: sKind === "Unreadable" || sKind === "NoName"
+			});
+			oFix.setProperty("/form", {
+				// What HRX could work out: the matched person (or the only suggestion) and the month
+				employee: oRow.EmployeeID || (aCandidates.length === 1 ? aCandidates[0].EmployeeID : ""),
+				period: sKind === "NoDate" || sKind === "FutureDate" ? "" : oRow.PayPeriod,
+				mode: "",
+				extraLabel: "Bonus"
+			});
+		},
+
+		onSelectException: function (oEvent) {
+			var oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+			this._showException(oItem.getBindingContext("fix").getProperty("ID"));
+		},
+
+		/**
+		 * Confirm: sorts the payslip to the person and month chosen. If they already have
+		 * a payslip for that month, the service says so and the panel asks whether this
+		 * one is an extra payslip or replaces it.
+		 */
+		onFixConfirm: function () {
+			var oFix = this.getView().getModel("fix");
+			var oSel = oFix.getProperty("/sel");
+			var oForm = oFix.getProperty("/form");
+			if (!oForm.employee || !oForm.period) {
+				MessageBox.warning(this._text("psChoosePersonMonth"));
+				return;
+			}
+			if (oSel.showMode && !oForm.mode) {
+				MessageBox.warning(this._text("psChooseMode"));
+				return;
+			}
+			this._fixAction(PayslipService.resolve({
+				payslip: oSel.ID,
+				employee: oForm.employee,
+				period: oForm.period,
+				mode: oForm.mode || undefined,
+				extraLabel: oForm.mode === "extra" ? oForm.extraLabel : undefined
+			}), "psFixed").catch(function (oError) {
+				// A second payslip for that month: ask whether it is extra or a replacement
+				if (oError.status === 409) {
+					oFix.setProperty("/sel/showMode", true);
+					oFix.setProperty("/sel/help", this._text("psHelpDuplicate"));
+				}
+			}.bind(this));
+		},
+
+		onFixModeSelect: function (oEvent) {
+			this.getView().getModel("fix").setProperty("/form/mode", oEvent.getParameter("selectedIndex") === 0 ? "extra" : "replace");
+		},
+
+		onFixMarkSent: function () {
+			this._fixAction(PayslipService.markSent(this.getView().getModel("fix").getProperty("/sel/ID")), "psMarkedSent").catch(function () { /* shown by _fixAction */ });
+		},
+
+		onFixRetry: function () {
+			var sId = this.getView().getModel("fix").getProperty("/sel/ID");
+			this._fixAction(PayslipService.retry(sId).then(function (oResult) {
+				if (oResult.status === "NeedsAttention" || oResult.status === "SendAnotherWay") {
+					MessageBox.information(this._text("psRetryStill", [oResult.reason]));
+				}
+				return oResult;
+			}.bind(this)), "psRetried").catch(function () { /* shown by _fixAction */ });
+		},
+
+		onFixReject: function () {
+			this.getView().getModel("fix").setProperty("/rejectReason", "");
+			this._dialog("_pRejectDialog", "bsx.hrx.hrx2026.fragment.PayslipRejectDialog").then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onConfirmReject: function () {
+			var oFix = this.getView().getModel("fix");
+			var sReason = oFix.getProperty("/rejectReason").trim();
+			if (!sReason) {
+				return;
+			}
+			this._closeDialog("_pRejectDialog");
+			this._fixAction(PayslipService.reject(oFix.getProperty("/sel/ID"), sReason), "psRejected").catch(function () { /* shown by _fixAction */ });
+		},
+
+		onCancelReject: function () {
+			this._closeDialog("_pRejectDialog");
+		},
+
+		/**
+		 * Runs one fix, then reads the queue, the missing list and the banner again.
+		 * @param {Promise} pAction the service call
+		 * @param {string} sDoneKey the text to show when it worked
+		 * @returns {Promise} rejects (after showing the service's message) when it failed
+		 */
+		_fixAction: function (pAction, sDoneKey) {
+			var oViewModel = this.getView().getModel("psView");
+			oViewModel.setProperty("/busy", true);
+			return pAction.then(function (oResult) {
+				MessageToast.show(this._text(sDoneKey));
+				this._loadUpload();
+				return oResult;
+			}.bind(this)).catch(function (oError) {
+				// A second payslip for the month is a question (extra or replace?), not a failure
+				if (oError.status === 409) {
+					MessageBox.information(oError.message);
+				} else {
+					MessageBox.error(oError.message);
+				}
+				throw oError;
+			}).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
+		},
+
+		/**
+		 * "Not expected": records that someone needs no payslip for this pay run, with
+		 * a reason, so they stop counting as missing.
+		 * @param {sap.ui.base.Event} oEvent the button press on their row
+		 */
+		onNotExpected: function (oEvent) {
+			var oPerson = oEvent.getSource().getBindingContext("fix").getObject();
+			var oFix = this.getView().getModel("fix");
+			oFix.setProperty("/neReasons", NOT_EXPECTED_REASONS.map(function (sKey) {
+				return { key: this._text(sKey), text: this._text(sKey) };
+			}, this));
+			oFix.setProperty("/ne", { employee: oPerson.EmployeeID, name: oPerson.name, reason: this._text(NOT_EXPECTED_REASONS[0]), note: "" });
+			this._dialog("_pNotExpectedDialog", "bsx.hrx.hrx2026.fragment.PayslipNotExpectedDialog").then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onConfirmNotExpected: function () {
+			var oFix = this.getView().getModel("fix");
+			var oNe = oFix.getProperty("/ne");
+			this._closeDialog("_pNotExpectedDialog");
+			this._fixAction(PayslipService.markNotExpected({
+				employee: oNe.employee,
+				period: oFix.getProperty("/period"),
+				reason: oNe.reason,
+				note: oNe.note.trim()
+			}), "psMarkedNotExpected").catch(function () { /* shown by _fixAction */ });
+		},
+
+		onCancelNotExpected: function () {
+			this._closeDialog("_pNotExpectedDialog");
+		},
+
+		onExpectedAgain: function (oEvent) {
+			var oPerson = oEvent.getSource().getBindingContext("fix").getObject();
+			this._fixAction(PayslipService.undoNotExpected(oPerson.EmployeeID, this.getView().getModel("fix").getProperty("/period")),
+				"psExpectedAgain").catch(function () { /* shown by _fixAction */ });
+		},
+
+		_dialog: function (sKey, sName) {
+			if (!this[sKey]) {
+				this[sKey] = Fragment.load({ id: this.getView().getId(), name: sName, controller: this }).then(function (oDialog) {
+					this.getView().addDependent(oDialog);
+					return oDialog;
+				}.bind(this));
+			}
+			return this[sKey];
+		},
+
+		_closeDialog: function (sKey) {
+			if (this[sKey]) {
+				this[sKey].then(function (oDialog) {
+					oDialog.close();
+				});
+			}
 		},
 
 		/**
@@ -943,10 +1255,13 @@ sap.ui.define([
 		/**
 		 * A payslip that needs a person is fixed on Upload and release.
 		 */
-		onReviewPayslip: function () {
+		onReviewPayslip: function (oEvent) {
+			var oRow = oEvent.getSource().getBindingContext("adm").getObject();
 			var oViewModel = this.getView().getModel("psView");
 			oViewModel.setProperty("/tab", "upload");
 			oViewModel.setProperty("/tabTitle", this._text("psTabUpload"));
+			this._loadUpload();
+			this._loadExceptions(oRow.ID);
 		},
 
 		_recallDialog: function () {

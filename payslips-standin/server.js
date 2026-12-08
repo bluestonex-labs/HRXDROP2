@@ -31,7 +31,11 @@ const PEOPLE = [
 	{ email: "rohan.deshmukh@example.test", employeeId: "T1005", name: "Rohan Deshmukh", nameOnPayslip: "Rohan Deshmukh", payroll: "A1042", office: "Aurangabad", currency: "INR", net: 85000 },
 	{ email: "anna.nowak@example.test", employeeId: "T1006", name: "Anna Nowak", nameOnPayslip: "NOWAK Anna", payroll: "PL207", office: "Poland", currency: "PLN", net: 9850 },
 	// Left in September 2026, so can no longer sign in to HRX
-	{ email: "callum.reid@example.test", employeeId: "T1007", name: "Callum Reid", nameOnPayslip: "Callum Reid", payroll: "P0455", office: "Oswestry", currency: "GBP", net: 1990.4, leftAfter: "2026-09" }
+	{ email: "callum.reid@example.test", employeeId: "T1007", name: "Callum Reid", nameOnPayslip: "Callum Reid", payroll: "P0455", office: "Oswestry", currency: "GBP", net: 1990.4, leftAfter: "2026-09" },
+	// Two Bennetts, so "L. Bennett" really could be either; and a name a payslip may misspell
+	{ email: "laura.bennett@example.test", employeeId: "T1008", name: "Laura Bennett", nameOnPayslip: "Laura Bennett", payroll: "P0612", office: "Oswestry", currency: "GBP", net: 2305.2 },
+	{ email: "liam.bennett@example.test", employeeId: "T1009", name: "Liam Bennett", nameOnPayslip: "Liam Bennett", payroll: "PL311", office: "Poland", currency: "PLN", net: 8920 },
+	{ email: "sneha.patil@example.test", employeeId: "T1010", name: "Sneha Patil", nameOnPayslip: "Sneha Patil", payroll: "A1077", office: "Aurangabad", currency: "INR", net: 71500 }
 ];
 PEOPLE.forEach((p, i) => {
 	p.number = "BSX" + { Oswestry: "OSW", Apphaus: "APP", Aurangabad: "AUR", Poland: "POL" }[p.office] + String(i + 1).padStart(4, "0");
@@ -123,11 +127,12 @@ Object.assign(payslips.find((p) => p.email === "helen.marsh@example.test" && p.P
 		{ Status: "Ready", ReleasedAt: null, ReleasedBy: "" });
 });
 Object.assign(addPayslip(PEOPLE[6], "2026-12"), { Status: "SendAnotherWay", ReleasedAt: null, ReleasedBy: "",
-	Reason: "Callum Reid cannot sign in to HRX" });
+	Reason: "Callum Reid cannot sign in to HRX", Kind: "CannotSignIn", FileName: "Payslip 2026-12-24 (13).pdf" });
 Object.assign(addPayslip(PEOPLE[3], "2026-12"), { email: null, Status: "NeedsAttention", ReleasedAt: null, ReleasedBy: "",
-	NameRead: "L. Bennett", NumberRead: "", Reason: "More than one person could be \u201cL. Bennett\u201d" });
+	NameRead: "L. Bennett", NumberRead: "", Reason: "More than one person could be \u201cL. Bennett\u201d",
+	Kind: "Ambiguous", Candidates: ["laura.bennett@example.test", "liam.bennett@example.test"], FileName: "Payslip 2026-12-24 (14).pdf" });
 Object.assign(addPayslip(PEOPLE[3], "2026-12"), { email: null, Status: "Rejected", ReleasedAt: null, ReleasedBy: "",
-	NameRead: "", NumberRead: "", Reason: "Blank page" });
+	NameRead: "", NumberRead: "", Reason: "Blank page", FileName: "Payslip 2026-12-24 (15).pdf" });
 
 /* ── what the caller may see ── */
 
@@ -179,7 +184,16 @@ function adminRow(p) {
 		ReleasedAt: p.ReleasedAt,
 		ReleasedBy: p.ReleasedBy,
 		NameRead: p.NameRead,
-		NumberRead: p.NumberRead
+		NumberRead: p.NumberRead,
+		FileName: p.FileName || "",
+		// For a payslip that needs a person: what kind of exception, who it might be, and
+		// which payslip it duplicates
+		Kind: p.Kind || "",
+		Candidates: (p.Candidates || []).map((email) => {
+			const c = PEOPLE.find((q) => q.email === email);
+			return { EmployeeID: c.employeeId, Name: c.name, Number: c.number };
+		}),
+		DuplicateOf: p.DuplicateOf || null
 	};
 }
 
@@ -281,6 +295,14 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <ActionImport Name="recall" Action="PayslipService.recall"/>
         <ActionImport Name="upload" Action="PayslipService.upload"/>
         <FunctionImport Name="currentUpload" Function="PayslipService.currentUpload"/>
+        <FunctionImport Name="people" Function="PayslipService.people"/>
+        <FunctionImport Name="missingPeople" Function="PayslipService.missingPeople"/>
+        <ActionImport Name="resolve" Action="PayslipService.resolve"/>
+        <ActionImport Name="reject" Action="PayslipService.reject"/>
+        <ActionImport Name="markSent" Action="PayslipService.markSent"/>
+        <ActionImport Name="retry" Action="PayslipService.retry"/>
+        <ActionImport Name="markNotExpected" Action="PayslipService.markNotExpected"/>
+        <ActionImport Name="undoNotExpected" Action="PayslipService.undoNotExpected"/>
       </EntityContainer>
       <EntityType Name="MyPayslips" HasStream="true">
         <Key><PropertyRef Name="ID"/></Key>
@@ -416,7 +438,8 @@ const server = http.createServer((req, res) => {
 	}
 
 	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
-	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload)/.test(rest) && !admins.has(person.email)) {
+	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected)/.test(rest) &&
+		!admins.has(person.email)) {
 		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
 	}
 
@@ -433,7 +456,7 @@ const server = http.createServer((req, res) => {
 				ready: payslips.filter((p) => ["Ready", "Scheduled"].includes(p.Status)).length,
 				releasedForRun: releasedFor.size,
 				activePeople: active.length,
-				missingForRun: active.filter((p) => !anyFor.has(p.email)).length,
+				missingForRun: active.filter((p) => !anyFor.has(p.email) && !uploads.notExpected.has(run + "|" + p.email)).length,
 				payDay: payDateOf(run),
 				notReleasedNames: active.filter((p) => !releasedFor.has(p.email)).map((p) => p.name),
 				offices: [...new Set(PEOPLE.map((p) => p.office))].sort(),
@@ -477,13 +500,55 @@ const server = http.createServer((req, res) => {
 		}
 		const owner = PEOPLE.find((p) => p.email === payslip.email) || { name: payslip.NameRead || "unknown", office: "" };
 		record(person.name, "Viewed", owner.name + ", " + periodLabel(payslip.PayPeriod));
-		return sendFile(res, pdfOf(payslip, owner), "application/pdf", fileNameOf(payslip, owner));
+		// An uploaded payslip is shown as it was uploaded; the made-up history is drawn
+		return sendFile(res, payslip.data || pdfOf(payslip, owner), "application/pdf", payslip.FileName || fileNameOf(payslip, owner));
 	}
 
 	// The running or most recent upload: its progress while sorting, its summary after.
 	if (rest === "/currentUpload()") {
 		const current = uploads.current();
 		return send(res, 200, { value: JSON.stringify(current && Object.assign(current, { IsMine: current.By === person.email })) });
+	}
+
+	// Everyone a payslip can be sorted to, for the "who is this for" picker.
+	if (rest === "/people()") {
+		return send(res, 200, { value: JSON.stringify(PEOPLE.map((p) => ({
+			EmployeeID: p.employeeId, Name: p.name, Number: p.number, Office: p.office, CanSignIn: !p.leftAfter
+		})).sort((a, b) => a.Name.localeCompare(b.Name))) });
+	}
+
+	// Who has no payslip for this month's pay run, and who of them is marked not expected.
+	if (rest === "/missingPeople()") {
+		const run = runPeriod();
+		return send(res, 200, { value: JSON.stringify({
+			period: run,
+			people: uploads.missingFor(run).map((p) => {
+				const marked = uploads.notExpected.get(run + "|" + p.email);
+				return { EmployeeID: p.employeeId, Name: p.name, Number: p.number, Office: p.office,
+					NotExpected: marked ? { Reason: marked.reason, Note: marked.note, By: marked.by } : null };
+			})
+		}) });
+	}
+
+	// Fixing exceptions and the missing list: each takes a JSON body.
+	const ACTIONS = { "/resolve": "resolve", "/reject": "reject", "/markSent": "markSent", "/retry": "retry",
+		"/markNotExpected": "markNotExpected", "/undoNotExpected": "undoNotExpected" };
+	if (ACTIONS[rest] && req.method === "POST") {
+		let raw = "";
+		req.on("data", (chunk) => {
+			raw += chunk;
+		});
+		req.on("end", () => {
+			let args;
+			try {
+				args = JSON.parse(raw || "{}");
+			} catch (e) {
+				return send(res, 400, { error: { message: "Not JSON" } });
+			}
+			const result = uploads[ACTIONS[rest]](person.name, args);
+			return send(res, result.status, result.body);
+		});
+		return undefined;
 	}
 
 	// Upload payslips (PDFs and zips, as multipart/form-data). Answers at once; the

@@ -251,6 +251,88 @@ sap.ui.define([
 		},
 
 		/**
+		 * Everyone a payslip can be sorted to, for the "who is this for" picker.
+		 * @returns {Promise<Array<object>>} EmployeeID, Name, Number, Office, CanSignIn - by name
+		 */
+		people: function () {
+			return Hrx.request(ROOT + "/people()").then(Hrx._unwrap);
+		},
+
+		/**
+		 * Who has no payslip for this month's pay run.
+		 * @returns {Promise<{period: string, people: Array<object>}>} each person: EmployeeID,
+		 * Name, Number, Office and NotExpected (Reason, Note, By) when marked as needing none
+		 */
+		missingPeople: function () {
+			return Hrx.request(ROOT + "/missingPeople()").then(Hrx._unwrap);
+		},
+
+		/**
+		 * Fixes a payslip that needs a person: who it is for, the month, and for a second
+		 * payslip in a month whether it is an extra one or replaces the first. It becomes
+		 * ready to release.
+		 * @param {object} oFix payslip (ID), employee (EmployeeID), period ("yyyy-MM"),
+		 * mode ("extra" or "replace", for a duplicate) and extraLabel (Bonus, Correction, Other)
+		 * @returns {Promise} settles once fixed
+		 */
+		resolve: function (oFix) {
+			return this._post("resolve", oFix);
+		},
+
+		/**
+		 * @param {string} sId the payslip
+		 * @param {string} sReason why it is rejected (kept in the record)
+		 * @returns {Promise} settles once rejected
+		 */
+		reject: function (sId, sReason) {
+			return this._post("reject", { payslip: sId, reason: sReason });
+		},
+
+		/**
+		 * Records that a payslip for someone who cannot sign in has been sent to them
+		 * outside HRX.
+		 * @param {string} sId the payslip
+		 * @returns {Promise} settles once recorded
+		 */
+		markSent: function (sId) {
+			return this._post("markSent", { payslip: sId });
+		},
+
+		/**
+		 * Reads a payslip again, after its reading failed.
+		 * @param {string} sId the payslip
+		 * @returns {Promise<{status: string, reason: string}>} how it came out
+		 */
+		retry: function (sId) {
+			return this._post("retry", { payslip: sId });
+		},
+
+		/**
+		 * @param {object} oMark employee, period, reason and note
+		 * @returns {Promise} settles once marked as needing no payslip for that pay run
+		 */
+		markNotExpected: function (oMark) {
+			return this._post("markNotExpected", oMark);
+		},
+
+		/**
+		 * @param {string} sEmployee the person
+		 * @param {string} sPeriod the pay run, "yyyy-MM"
+		 * @returns {Promise} settles once they are expected again
+		 */
+		undoNotExpected: function (sEmployee, sPeriod) {
+			return this._post("undoNotExpected", { employee: sEmployee, period: sPeriod });
+		},
+
+		_post: function (sAction, oBody) {
+			return Hrx.request(ROOT + "/" + sAction, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(oBody)
+			}).then(Hrx._unwrap);
+		},
+
+		/**
 		 * Hides released payslips from their owners at once, with a reason (kept in the
 		 * record; the owner is only told it is being corrected).
 		 * @param {Array<string>} aIds the payslips

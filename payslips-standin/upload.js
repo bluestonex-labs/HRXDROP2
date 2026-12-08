@@ -22,22 +22,44 @@ module.exports = function (ctx) {
 	let batch = null;
 	const seen = new Set(); // name|size of every file already uploaded
 
-	const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+	// People marked as needing no payslip for a pay run: "yyyy-MM|email" -> { reason, note, by }
+	const notExpected = new Map();
+
+	const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 		.replace(/\b(mr|mrs|ms|miss|dr)\b\.?/g, "").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean).sort().join(" ");
 
-	// What the "extraction service" reads from a dummy payslip, or null for any other PDF
+	// How many single-letter changes turn one name into another (for near matches)
+	function distance(a, b) {
+		const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+		for (let j = 1; j <= b.length; j++) {
+			d[0][j] = j;
+		}
+		for (let i = 1; i <= a.length; i++) {
+			for (let j = 1; j <= b.length; j++) {
+				d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+			}
+		}
+		return d[a.length][b.length];
+	}
+
+	/**
+	 * What the "extraction service" reads from a file: the dummy payslips carry their
+	 * details as plain text. A PDF with no such text (a scan) reads as blank; a file
+	 * that is not a PDF at all fails to read.
+	 * @returns {object|null} name, number, payDate, net, currency - or null when reading failed
+	 */
 	function read(data) {
+		if (!data || data.slice(0, 5).toString("latin1") !== "%PDF-") {
+			return null;
+		}
 		const text = data.toString("latin1");
 		const get = (label) => {
 			const m = new RegExp("\\(" + label + ":\\s+([^)]*)\\)").exec(text);
 			return m ? m[1].trim() : "";
 		};
-		if (!/DUMMY PAYSLIP/.test(text)) {
-			return null;
-		}
 		const net = /^([\d.]+)\s+([A-Z]{3})$/.exec(get("Net pay"));
 		return {
-			name: get("Employee"),
+			name: /DUMMY PAYSLIP/.test(text) ? get("Employee") : "",
 			number: get("Payroll number"),
 			payDate: /^\d{4}-\d{2}-\d{2}$/.test(get("Pay date")) ? get("Pay date") : "",
 			net: net ? net[1] : "",
@@ -45,69 +67,119 @@ module.exports = function (ctx) {
 		};
 	}
 
-	// Matches a payslip to a person: saved payroll number first, then the name
+	/**
+	 * Sorts what was read to a person, as section 7 of the plan sets out: the saved payroll
+	 * number first, then the name; anything uncertain becomes an exception of a kind.
+	 * @returns {object} person (or null), kind ("" when matched), reason and candidates (emails)
+	 */
 	function match(found) {
-		if (!found || !found.name) {
-			return { person: null, status: "NeedsAttention", reason: "No name could be read" };
+		const people = ctx.PEOPLE;
+		if (!found) {
+			return { person: null, kind: "Unreadable", reason: "This file could not be read" };
 		}
-		const byNumber = found.number && ctx.PEOPLE.find((p) => p.payroll === found.number);
-		const byName = ctx.PEOPLE.filter((p) => norm(p.name) === norm(found.name));
+		if (!found.name) {
+			return { person: null, kind: "NoName", reason: "No name could be read from this payslip" };
+		}
+		const byNumber = found.number ? people.find((p) => p.payroll === found.number) : null;
+		const byName = people.filter((p) => norm(p.name) === norm(found.name));
 		const initial = /^([A-Za-z])\.?\s+(\w+)$/.exec(found.name.trim());
-		if (initial) {
-			const could = ctx.PEOPLE.filter((p) => p.name.split(" ").pop().toLowerCase() === initial[2].toLowerCase() &&
+		if (initial && !byNumber) {
+			const could = people.filter((p) => p.name.split(" ").pop().toLowerCase() === initial[2].toLowerCase() &&
 				p.name[0].toLowerCase() === initial[1].toLowerCase());
-			if (could.length !== 1) {
-				return { person: null, status: "NeedsAttention", reason: "More than one person could be “" + found.name + "”" };
+			if (could.length > 1) {
+				return { person: null, kind: "Ambiguous", reason: "More than one person could be \u201c" + found.name + "\u201d",
+					candidates: could.map((p) => p.email) };
+			}
+			if (could.length === 1) {
+				byName.push(could[0]);
 			}
 		}
-		const person = byNumber || (byName.length === 1 ? byName[0] : null);
-		if (!person) {
-			return { person: null, status: "NeedsAttention", reason: "Nobody in HRX has this name" };
+		let person = byNumber || (byName.length === 1 ? byName[0] : null);
+		if (byNumber && byName.length === 1 && byName[0] !== byNumber) {
+			return { person: byName[0], kind: "NumberChanged", reason: "The payroll number " + found.number + " belongs to " + byNumber.name,
+				candidates: [byName[0].email, byNumber.email] };
 		}
-		if (byNumber && byName.length && byName[0] !== byNumber) {
-			return { person: byNumber, status: "NeedsAttention", reason: "Payroll number and name point to different people" };
+		if (!byNumber && byName.length === 1 && found.number && found.number !== byName[0].payroll) {
+			return { person: byName[0], kind: "NumberChanged", reason: "Payroll number has changed: " + byName[0].payroll + " is saved, the payslip says " + found.number,
+				candidates: [byName[0].email] };
+		}
+		if (!person) {
+			const near = people.filter((p) => distance(norm(p.name), norm(found.name)) <= 2);
+			if (near.length === 1) {
+				return { person: near[0], kind: "LowConfidence", reason: "Name read with low confidence: closest is " + near[0].name,
+					candidates: [near[0].email] };
+			}
+			return { person: null, kind: "NoMatch", reason: "Nobody in HRX has this name" };
 		}
 		if (person.leftAfter) {
-			return { person, status: "SendAnotherWay", reason: person.name + " cannot sign in to HRX" };
+			return { person, kind: "CannotSignIn", reason: person.name + " cannot sign in to HRX" };
 		}
-		return { person, status: "Ready", reason: "" };
+		return { person, kind: "", reason: "" };
+	}
+
+	/**
+	 * The checks on the pay period once the person is known: a date, not in the future,
+	 * and no payslip of theirs for that month already.
+	 * @returns {object} kind and reason, both "" when the payslip is in order
+	 */
+	function periodCheck(person, period, ignoreId) {
+		if (!period) {
+			return { kind: "NoDate", reason: "No date could be read from this payslip" };
+		}
+		if (period > ctx.runPeriod()) {
+			return { kind: "FutureDate", reason: "Pay date is in the future" };
+		}
+		const other = ctx.payslips.find((p) => p.ID !== ignoreId && p.email === person.email && p.PayPeriod === period &&
+			["Released", "Ready", "Scheduled"].includes(p.Status));
+		return other ? { kind: "Duplicate", reason: "Duplicate: " + person.name + " already has a payslip for " + ctx.periodLabel(period),
+			duplicateOf: other.ID } : { kind: "", reason: "" };
+	}
+
+	// Applies a read to a payslip row: sorted to a person and Ready, or an exception
+	function sortInto(row, data) {
+		const found = read(data);
+		const m = match(found);
+		const period = found && found.payDate ? found.payDate.slice(0, 7) : "";
+		let kind = m.kind;
+		let reason = m.reason;
+		let duplicateOf = null;
+		if ((!kind || kind === "NumberChanged" || kind === "LowConfidence") && m.person) {
+			const c = periodCheck(m.person, period, row.ID);
+			if (c.kind && !kind) {
+				kind = c.kind;
+				reason = c.reason;
+				duplicateOf = c.duplicateOf || null;
+			}
+		}
+		Object.assign(row, {
+			email: m.person && kind !== "NoMatch" ? m.person.email : null,
+			PayPeriod: period || row.PayPeriod,
+			PayDate: found && found.payDate || row.PayDate,
+			NetPay: found && found.net ? Number(found.net).toFixed(2) : row.NetPay,
+			Currency: found && found.currency || row.Currency,
+			Status: !kind ? "Ready" : kind === "CannotSignIn" ? "SendAnotherWay" : "NeedsAttention",
+			Kind: kind,
+			Reason: reason,
+			Candidates: m.candidates || [],
+			DuplicateOf: duplicateOf,
+			NameRead: found ? found.name : "",
+			NumberRead: found ? found.number : "",
+			data
+		});
 	}
 
 	function sortOne(item) {
-		const found = read(item.data);
-		const m = match(found);
-		const period = found && found.payDate ? found.payDate.slice(0, 7) : "";
-		let status = m.status;
-		let reason = m.reason;
-		if (status === "Ready" && !period) {
-			status = "NeedsAttention";
-			reason = "No date could be read from this payslip";
-		} else if (status === "Ready" && period > ctx.runPeriod()) {
-			status = "NeedsAttention";
-			reason = "Pay date is in the future";
-		} else if (status === "Ready" && ctx.payslips.some((p) => p.email === m.person.email && p.PayPeriod === period &&
-			["Released", "Ready", "Scheduled"].includes(p.Status))) {
-			status = "NeedsAttention";
-			reason = "Duplicate: " + m.person.name + " already has a payslip for " + ctx.periodLabel(period);
-		}
-		const person = m.person || ctx.PEOPLE[0];
-		const row = ctx.addPayslip(person, period || ctx.runPeriod(), {
-			payDate: found && found.payDate || undefined,
-			net: found && found.net ? Number(found.net) : undefined
-		});
-		Object.assign(row, {
-			email: m.person ? m.person.email : null,
-			Status: status,
-			Reason: reason,
-			ReleasedAt: null,
-			ReleasedBy: "",
-			Currency: found && found.currency || row.Currency,
-			NameRead: found ? found.name : "",
-			NumberRead: found ? found.number : "",
-			BatchID: batch.ID,
-			FileName: item.name
-		});
-		return { row, person: m.person };
+		const row = ctx.addPayslip(ctx.PEOPLE[0], ctx.runPeriod(), {});
+		Object.assign(row, { ReleasedAt: null, ReleasedBy: "", BatchID: batch.ID, FileName: item.name });
+		sortInto(row, item.data);
+		return row;
+	}
+
+	// Who has no payslip for a pay run (not counting rejected or replaced ones), and is not
+	// marked as needing none
+	function missingFor(period) {
+		return ctx.PEOPLE.filter((p) => !p.leftAfter && !ctx.payslips.some((q) => q.email === p.email &&
+			q.PayPeriod === period && !["Rejected", "Replaced"].includes(q.Status)));
 	}
 
 	function finish() {
@@ -115,8 +187,7 @@ module.exports = function (ctx) {
 		const periods = [...new Set(rows.map((p) => p.PayPeriod))].sort();
 		const run = ctx.runPeriod();
 		// Who has nothing - only for the current pay run, so loading old months lists nobody
-		const nothingFor = periods.includes(run) ? ctx.PEOPLE.filter((p) => !p.leftAfter && !ctx.payslips.some((q) =>
-			q.email === p.email && q.PayPeriod === run && !["Rejected", "Replaced"].includes(q.Status))).map((p) => p.name) : [];
+		const nothingFor = periods.includes(run) ? missingFor(run).filter((p) => !notExpected.has(run + "|" + p.email)).map((p) => p.name) : [];
 		Object.assign(batch, {
 			State: "Done",
 			FinishedAt: new Date().toISOString(),
@@ -126,7 +197,7 @@ module.exports = function (ctx) {
 				attention: rows.filter((p) => p.Status === "NeedsAttention" || p.Status === "SendAnotherWay").length,
 				periods,
 				nothingFor,
-				cannotSignIn: rows.filter((p) => p.Status === "SendAnotherWay").map((p) => ctx.PEOPLE.find((q) => q.email === p.email).name),
+				cannotSignIn: rows.filter((p) => p.Kind === "CannotSignIn").map((p) => ctx.PEOPLE.find((q) => q.email === p.email).name),
 				ignored: batch.ignored
 			}
 		});
@@ -134,8 +205,123 @@ module.exports = function (ctx) {
 			periods.map(ctx.periodLabel).join(", ") : "") + " (" + batch.Summary.matched + " matched, " + batch.Summary.attention + " need attention)");
 	}
 
+	// One payslip that needs a person, by ID
+	function exceptionRow(id) {
+		return ctx.payslips.find((p) => p.ID === id && ["NeedsAttention", "SendAnotherWay"].includes(p.Status));
+	}
+	const fail = (status, message) => ({ status, body: { error: { message } } });
+	const ok = (value) => ({ status: 200, body: { value: JSON.stringify(value) } });
+	const locked = () => batch && batch.State === "Sorting";
+
 	return {
 		LIMITS,
+
+		notExpected,
+		missingFor,
+
+		/**
+		 * Fixes an exception: the person, the month and - for a second payslip in a month -
+		 * whether it is an extra payslip or replaces the existing one. The payslip becomes
+		 * Ready, and the payroll number read is saved for the person.
+		 */
+		resolve(by, args) {
+			const row = exceptionRow(args.payslip);
+			const person = ctx.PEOPLE.find((p) => p.employeeId === args.employee);
+			if (!row) {
+				return fail(404, "That payslip no longer needs attention.");
+			}
+			if (!person) {
+				return fail(400, "Choose who this payslip is for.");
+			}
+			if (person.leftAfter) {
+				return fail(400, person.name + " cannot sign in to HRX. Send it another way instead.");
+			}
+			const period = args.period || row.PayPeriod;
+			const check = periodCheck(person, period, row.ID);
+			if (check.kind === "FutureDate") {
+				return fail(400, "A future month cannot be chosen.");
+			}
+			if (check.kind === "Duplicate" && args.mode !== "extra" && args.mode !== "replace") {
+				return fail(409, check.reason + ". Add it as an extra payslip or replace the existing one.");
+			}
+			if (check.kind === "Duplicate" && args.mode === "replace") {
+				const old = ctx.payslips.find((p) => p.ID === check.duplicateOf);
+				old.Status = "Replaced";
+				row.ReplacesID = old.ID;
+			}
+			Object.assign(row, {
+				email: person.email,
+				PayPeriod: period,
+				Status: "Ready",
+				Kind: "",
+				Reason: "",
+				Candidates: [],
+				DuplicateOf: null,
+				ExtraLabel: check.kind === "Duplicate" && args.mode === "extra" ? (args.extraLabel || "Other") : row.ExtraLabel
+			});
+			if (row.NumberRead) {
+				person.payroll = row.NumberRead;
+			}
+			ctx.record(by, "Fixed", person.name + ", " + ctx.periodLabel(period) + (row.ExtraLabel ? " (" + row.ExtraLabel + ")" : ""));
+			return ok({ ok: true });
+		},
+
+		reject(by, args) {
+			const row = exceptionRow(args.payslip);
+			const reason = String(args.reason || "").trim();
+			if (!row) {
+				return fail(404, "That payslip no longer needs attention.");
+			}
+			if (!reason) {
+				return fail(400, "Give a reason for rejecting it.");
+			}
+			Object.assign(row, { Status: "Rejected", Reason: reason, Kind: "" });
+			ctx.record(by, "Rejected", (row.FileName || "A payslip") + ": " + reason);
+			return ok({ ok: true });
+		},
+
+		// A payslip for someone who cannot sign in, sent to them outside HRX
+		markSent(by, args) {
+			const row = exceptionRow(args.payslip);
+			if (!row || row.Status !== "SendAnotherWay") {
+				return fail(404, "That payslip is not waiting to be sent another way.");
+			}
+			Object.assign(row, { Status: "Sent", Kind: "", Reason: "Sent another way" });
+			ctx.record(by, "Sent another way", ctx.PEOPLE.find((p) => p.email === row.email).name + ", " + ctx.periodLabel(row.PayPeriod));
+			return ok({ ok: true });
+		},
+
+		// Reads a payslip again (after a reading failure)
+		retry(by, args) {
+			const row = exceptionRow(args.payslip);
+			if (!row) {
+				return fail(404, "That payslip no longer needs attention.");
+			}
+			sortInto(row, row.data);
+			return ok({ status: row.Status, reason: row.Reason });
+		},
+
+		markNotExpected(by, args) {
+			const person = ctx.PEOPLE.find((p) => p.employeeId === args.employee);
+			if (!person || !args.reason) {
+				return fail(400, "Choose the person and the reason.");
+			}
+			notExpected.set(args.period + "|" + person.email, { reason: args.reason, note: args.note || "", by });
+			ctx.record(by, "Not expected", person.name + ", " + ctx.periodLabel(args.period) + ": " + args.reason + (args.note ? " (" + args.note + ")" : ""));
+			return ok({ ok: true });
+		},
+
+		undoNotExpected(by, args) {
+			const person = ctx.PEOPLE.find((p) => p.employeeId === args.employee);
+			if (!person) {
+				return fail(400, "Choose the person.");
+			}
+			notExpected.delete(args.period + "|" + person.email);
+			ctx.record(by, "Expected again", person.name + ", " + ctx.periodLabel(args.period));
+			return ok({ ok: true });
+		},
+
+		isLocked: locked,
 
 		/** @returns {object|null} the running or most recent upload, without its files */
 		current() {
@@ -242,7 +428,12 @@ module.exports = function (ctx) {
 				{ name: "Payslip " + day + " (03).pdf", data: slip("Megan Price", "P0377", day, "2690.12", "GBP") },
 				{ name: "Payslip " + day + " (04).pdf", data: slip("Ryan Walsh", "P0999", day, "2100.00", "GBP") },
 				{ name: "Payslip " + day + " (05).pdf", data: slip("Oliver Grant", "P0233", "", "2215.08", "GBP") },
+				{ name: "Payslip " + day + " (06).pdf", data: slip("L. Bennett", "", day, "2310.44", "GBP") },
+				{ name: "Payslip " + day + " (07).pdf", data: slip("Sneha Pattil", "", day, "72000.00", "INR") },
+				{ name: "Payslip " + day + " (08).pdf", data: slip("Callum Reid", "P0455", day, "1990.40", "GBP") },
+				{ name: "Payslip " + day + " (09).pdf", data: slip("Rohan Deshmukh", "A2001", day, "85120.00", "INR") },
 				{ name: "Scanned payslip.pdf", data: ctx.files.pdf(["scanned image - no text"]) },
+				{ name: "Damaged payslip.pdf", data: Buffer.from("not really a pdf") },
 				{ name: ".DS_Store", data: Buffer.from("x") },
 				{ name: "Thumbs.db", data: Buffer.from("x") },
 				{ name: "Read me.txt", data: Buffer.from("payroll export") }

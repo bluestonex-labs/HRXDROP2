@@ -282,6 +282,129 @@
 						<MessageStrip text="{up>/summary/cannotSignIn}" type="Error" showIcon="true" enableFormattedText="true" visible="{= !!${up>/summary/cannotSignIn} }" />
 						<Text text="{up>/summary/ignored}" visible="{= !!${up>/summary/ignored} }" class="hrxPsTileSub" />
 					</VBox>
+
+					<!-- ==== Needs attention: the queue on the left, the payslip being fixed on the right ==== -->
+					<VBox visible="{= ${fix>/items}.length > 0 }" renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{i18n>psAttentionTitle}" level="H2" class="hrxPsCardTitle" />
+							<Text text="{= ${fix>/items}.length + ' ' + ${i18n>psToFix} }" class="hrxPsTileSub" />
+						</HBox>
+						<HBox renderType="Bare" class="hrxPsFix">
+							<List
+								id="exceptionList"
+								items="{fix>/items}"
+								mode="SingleSelectMaster"
+								selectionChange=".onSelectException"
+								class="hrxPsQueue">
+								<CustomListItem selected="{= ${fix>ID} === ${fix>/selectedId} }" type="Active">
+									<VBox renderType="Bare" class="hrxPsQueueItem">
+										<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+											<Text text="{fix>title}" class="hrxPsPeriodText" />
+											<Text text="{fix>period}" class="hrxPsTileSub" />
+										</HBox>
+										<Text text="{fix>issue}" class="hrxPsTileSub" />
+									</VBox>
+								</CustomListItem>
+							</List>
+
+							<VBox visible="{= !!${fix>/sel} }" renderType="Bare" class="hrxPsFixPanel">
+								<Title text="{fix>/sel/title}" level="H3" class="hrxPsCardTitle" />
+								<MessageStrip text="{fix>/sel/reason}" type="Warning" showIcon="true" />
+								<Text text="{fix>/sel/help}" />
+								<Text text="{fix>/sel/read}" class="hrxPsTileSub" />
+								<Text text="{fix>/sel/suggested}" visible="{= !!${fix>/sel/suggested} }" class="hrxPsTileSub" />
+
+								<!-- The payslip itself, to check the name and date printed on it -->
+								<PDFViewer
+									source="{fix>/sel/url}"
+									isTrustedSource="true"
+									showDownloadButton="false"
+									height="320px"
+									width="100%"
+									class="hrxPsPdf" />
+
+								<!-- Who it is for, and which month: filled in with what HRX could work out -->
+								<HBox visible="{fix>/sel/canChoose}" wrap="Wrap" renderType="Bare" class="hrxPsFixFields">
+									<VBox renderType="Bare" class="hrxPsField">
+										<Label text="{i18n>psFixPerson}" labelFor="fixPerson" required="true" />
+										<ComboBox
+											id="fixPerson"
+											selectedKey="{fix>/form/employee}"
+											items="{path: 'fix>/people', templateShareable: false}"
+											placeholder="{i18n>psFixPersonHint}"
+											showSecondaryValues="true"
+											width="100%">
+											<core:ListItem key="{fix>key}" text="{fix>text}" additionalText="{fix>more}" />
+										</ComboBox>
+									</VBox>
+									<VBox renderType="Bare" class="hrxPsField">
+										<Label text="{i18n>psFixMonth}" labelFor="fixMonth" required="true" />
+										<Select
+											id="fixMonth"
+											forceSelection="false"
+											selectedKey="{fix>/form/period}"
+											items="{path: 'fix>/months', templateShareable: false}"
+											width="100%">
+											<core:Item key="{fix>key}" text="{fix>text}" />
+										</Select>
+									</VBox>
+								</HBox>
+
+								<!-- A second payslip for that month: extra, or a replacement -->
+								<VBox visible="{fix>/sel/showMode}" renderType="Bare" class="hrxPsField">
+									<Label text="{i18n>psFixMode}" />
+									<RadioButtonGroup
+										selectedIndex="{= ${fix>/form/mode} === 'extra' ? 0 : ${fix>/form/mode} === 'replace' ? 1 : -1 }"
+										select=".onFixModeSelect">
+										<RadioButton text="{i18n>psFixExtra}" />
+										<RadioButton text="{i18n>psFixReplace}" />
+									</RadioButtonGroup>
+									<Select selectedKey="{fix>/form/extraLabel}" visible="{= ${fix>/form/mode} === 'extra' }" width="200px">
+										<core:Item key="Bonus" text="{i18n>psExtraBonus}" />
+										<core:Item key="Correction" text="{i18n>psExtraCorrection}" />
+										<core:Item key="Other" text="{i18n>psExtraOther}" />
+									</Select>
+								</VBox>
+
+								<HBox wrap="Wrap" renderType="Bare" class="hrxPsRowActions">
+									<Button text="{i18n>psFixConfirm}" visible="{fix>/sel/canChoose}" press=".onFixConfirm" class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+									<Button text="{i18n>psFixSent}" visible="{fix>/sel/canSend}" press=".onFixMarkSent" class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+									<Button text="{i18n>psFixRetry}" visible="{fix>/sel/canRetry}" press=".onFixRetry" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+									<Button text="{i18n>psFixReject}" press=".onFixReject" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+								</HBox>
+							</VBox>
+						</HBox>
+					</VBox>
+
+					<!-- ==== Missing from this month's pay run: chase, or mark as not expected ==== -->
+					<VBox visible="{= ${fix>/missing}.length > 0 }" renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{fix>/missingTitle}" level="H2" class="hrxPsCardTitle" />
+							<Text text="{i18n>psMissingHint}" class="hrxPsTileSub" />
+						</HBox>
+						<Table items="{fix>/missing}" fixedLayout="false" class="hrxPsTable">
+							<columns>
+								<Column><Text text="{i18n>psColEmployee}" /></Column>
+								<Column><Text text="{i18n>psColStatus}" /></Column>
+								<Column hAlign="End"><Text text="" /></Column>
+							</columns>
+							<items>
+								<ColumnListItem>
+									<cells>
+										<VBox renderType="Bare">
+											<Text text="{fix>name}" class="hrxPsPeriodText" />
+											<Text text="{fix>more}" class="hrxPsTileSub" />
+										</VBox>
+										<Text text="{fix>status}" />
+										<HBox justifyContent="End" renderType="Bare" class="hrxPsRowActions">
+											<Button text="{i18n>psNotExpected}" visible="{= !${fix>notExpected} }" press=".onNotExpected" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+											<Button text="{i18n>psExpectedAfterAll}" visible="{fix>notExpected}" press=".onExpectedAgain" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+										</HBox>
+									</cells>
+								</ColumnListItem>
+							</items>
+						</Table>
+					</VBox>
 				</VBox>
 
 				<!-- ============================ admin tabs still to come ============================ -->

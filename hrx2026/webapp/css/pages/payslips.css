@@ -423,3 +423,56 @@
 .hrxApp .hrxPayslips .hrxPsProgress {
 	width: min(420px, 100%);
 }
+
+/* ── Needs attention: the queue beside the payslip being fixed (the design's .ps-detail) ── */
+.hrxApp .hrxPayslips .hrxPsFix {
+	display: grid;
+	grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+	min-height: 360px;
+}
+
+.hrxApp .hrxPayslips .hrxPsQueue {
+	border-right: 1px solid var(--line);
+	max-height: 820px;
+	overflow-y: auto;
+}
+
+.hrxApp .hrxPayslips .hrxPsQueueItem {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 14px;
+}
+
+.hrxApp .hrxPayslips .hrxPsFixPanel {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px 20px 20px;
+	min-width: 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsFixFields {
+	display: flex;
+	gap: 12px;
+}
+
+.hrxApp .hrxPayslips .hrxPsField {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+@media (max-width: 900px) {
+	.hrxApp .hrxPayslips .hrxPsFix {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.hrxApp .hrxPayslips .hrxPsQueue {
+		border-right: none;
+		border-bottom: 1px solid var(--line);
+		max-height: 260px;
+	}
+}

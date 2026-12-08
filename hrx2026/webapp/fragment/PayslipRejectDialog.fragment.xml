@@ -1,0 +1,32 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- Reject a payslip that should not be released (not one of ours, blank, wrong file).
+	     The reason is kept in the record. -->
+	<Dialog id="payslipRejectDialog" title="{i18n>psRejectTitle}" class="hrxModal">
+		<content>
+			<VBox renderType="Bare" class="hrxPsSection">
+				<Text text="{i18n>psRejectText}" />
+				<Label text="{i18n>psRecallReason}" labelFor="payslipRejectReason" required="true" class="hrxModalLabel" />
+				<TextArea
+					id="payslipRejectReason"
+					value="{fix>/rejectReason}"
+					valueLiveUpdate="true"
+					rows="3"
+					width="100%"
+					placeholder="{i18n>psRejectHint}" />
+			</VBox>
+		</content>
+		<beginButton>
+			<Button
+				text="{i18n>psFixReject}"
+				enabled="{= !!${fix>/rejectReason}.trim() }"
+				press=".onConfirmReject"
+				class="hrxModalBtn hrxModalBtnDanger" />
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>psCancel}" press=".onCancelReject" class="hrxModalBtn hrxModalBtnGhost" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

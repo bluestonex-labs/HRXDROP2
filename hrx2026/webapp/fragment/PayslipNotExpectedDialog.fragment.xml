@@ -1,0 +1,30 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- Someone needs no payslip for this pay run: the reason (and a note), so they stop
+	     counting as missing. Kept in the record; can be undone. -->
+	<Dialog id="payslipNotExpectedDialog" title="{i18n>psNotExpectedTitle}" class="hrxModal">
+		<content>
+			<VBox renderType="Bare" class="hrxPsSection">
+				<Text text="{fix>/ne/name}" class="hrxPsPeriodText" />
+				<Label text="{i18n>psRecallReason}" labelFor="payslipNeReason" required="true" class="hrxModalLabel" />
+				<Select
+					id="payslipNeReason"
+					selectedKey="{fix>/ne/reason}"
+					items="{path: 'fix>/neReasons', templateShareable: false}"
+					width="100%">
+					<core:Item key="{fix>key}" text="{fix>text}" />
+				</Select>
+				<Label text="{i18n>psNeNote}" labelFor="payslipNeNote" class="hrxModalLabel" />
+				<Input id="payslipNeNote" value="{fix>/ne/note}" placeholder="{i18n>psNeNoteHint}" width="100%" />
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{i18n>psNotExpected}" press=".onConfirmNotExpected" class="hrxModalBtn hrxModalBtnPrimary" />
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>psCancel}" press=".onCancelNotExpected" class="hrxModalBtn hrxModalBtnGhost" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>
