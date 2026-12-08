@@ -883,7 +883,7 @@ sap.ui.define([
 			oClaim.policyGuidance = ExpenseClaims.policyGuidance(oClaim.country, this._bundle(), this._oPolicyGuidance);
 			var oPolicy = this._mPolicies[oClaim.country] || {};
 			oClaim.mileageClaims.forEach(function (oMileage) {
-				var fAmount = ExpenseClaims.round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
+				var fAmount = ExpenseClaims.mileageAmount(oMileage, oClaim.country, oClaim.policyGuidance && oClaim.policyGuidance.passengerRate);
 				oMileage.ratePending = !!oMileage.ratePending;
 				oMileage.rateText = oMileage.vehicleInvalid ? this._text("exMileageRateUnavailable")
 					: oMileage.ratePending ? this._text("exMileageRatePending") : ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);

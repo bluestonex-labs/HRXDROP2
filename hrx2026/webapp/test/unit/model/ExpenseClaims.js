@@ -261,6 +261,28 @@ sap.ui.define([
 		assert.strictEqual(oPublished.hotelLine, "exHotelPolicyLine:180|130|110", "the published limits fill the line");
 	});
 
+	QUnit.test("a car/van line and the claim total include 5p per colleague carried", function (assert) {
+		var fnTax = function () { return 0; };
+		var oLine = { vehicleType: "OWN_CAR_VAN", milesCount: 100, ratePerMile: 0.55, passengerCount: 2 };
+		var oClaim = { country: "UK", items: [], mileageClaims: [oLine], policyGuidance: { passengerRate: 0.05 } };
+
+		assert.strictEqual(ExpenseClaims.mileageAmount(oLine, "UK", 0.05), 65, "100 miles, 2 passengers, 55p is 65.00");
+		assert.strictEqual(ExpenseClaims.claimTotals(oClaim, fnTax).total, 65, "the claim total matches the line");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oLine, { milesCount: 101 }), "UK"), 65.65, "101 miles falls back to the 5p default rate");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oLine, { passengerCount: 0 }), "UK", 0.05), 55, "no passengers, no uplift");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oLine, { vehicleType: "MOTORCYCLE", ratePerMile: 0.24 }), "UK", 0.05), 24, "only car/van lines get the uplift");
+		assert.strictEqual(ExpenseClaims.mileageAmount(oLine, "IN", 0.05), 55, "only UK claims get the uplift");
+	});
+
+	QUnit.test("a saved line shows the amount the service stored, a line waiting for the service is worked out", function (assert) {
+		var oSaved = { vehicleType: "OWN_CAR_VAN", milesCount: 100, ratePerMile: 0.55, passengerCount: 2, totalAmount: "65.0000" };
+
+		assert.strictEqual(ExpenseClaims.mileageAmount(oSaved, "UK", 0.05), 65, "the stored amount is used");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oSaved, { totalAmount: 12 }), "UK", 0.05), 12, "the service amount wins");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oSaved, { totalAmount: null }), "UK", 0.05), 65, "a draft row has no amount until Save");
+		assert.strictEqual(ExpenseClaims.mileageAmount(Object.assign({}, oSaved, { ratePending: true, milesCount: 101, totalAmount: 65 }), "UK", 0.05), 65.65, "an edited line ignores the old stored amount");
+	});
+
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
 		var oBundle = { getText: function (sKey) { return sKey; } };
 		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {

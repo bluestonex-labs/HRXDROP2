@@ -182,6 +182,30 @@ sap.ui.define([], function () {
 	 * @param {function} fnTaxRate (vatType) → rate for the claim's country
 	 * @returns {{net: number, tax: number, total: number}} the totals
 	 */
+	/**
+	 * The amount of one mileage line. A saved line shows the amount the service stored.
+	 * A line still waiting for the service (or a draft without an amount yet) is worked out
+	 * like the service does: miles x rate, plus the passenger rate for every colleague
+	 * carried on a UK own car/van line.
+	 * @param {object} oMileage mileage line
+	 * @param {string} sCountry claim country
+	 * @param {number} [fPassengerRate] published passenger rate per mile (default 0.05)
+	 * @returns {number} amount in the claim currency
+	 */
+	function mileageAmount(oMileage, sCountry, fPassengerRate) {
+		var fSaved = oMileage.totalAmount === null || oMileage.totalAmount === undefined || oMileage.totalAmount === "" ? NaN : Number(oMileage.totalAmount);
+		if (!oMileage.ratePending && isFinite(fSaved)) {
+			return round2(fSaved);
+		}
+		var fMiles = Number(oMileage.milesCount) || 0;
+		var fAmount = fMiles * (Number(oMileage.ratePerMile) || 0);
+		if (sCountry === "UK" && oMileage.vehicleType === "OWN_CAR_VAN") {
+			var fRate = fPassengerRate === null || fPassengerRate === undefined || isNaN(fPassengerRate) ? 0.05 : Number(fPassengerRate);
+			fAmount += fMiles * Math.max(0, Math.floor(Number(oMileage.passengerCount) || 0)) * fRate;
+		}
+		return round2(fAmount);
+	}
+
 	function claimTotals(oClaim, fnTaxRate) {
 		var fNet = 0;
 		var fTax = 0;
@@ -192,8 +216,9 @@ sap.ui.define([], function () {
 			fTax += oSplit.tax;
 			fTotal += oSplit.gross;
 		});
+		var fPassengerRate = oClaim.policyGuidance ? oClaim.policyGuidance.passengerRate : undefined;
 		(oClaim.mileageClaims || []).forEach(function (oMileage) {
-			var fAmount = round2((Number(oMileage.milesCount) || 0) * (Number(oMileage.ratePerMile) || 0));
+			var fAmount = mileageAmount(oMileage, oClaim.country, fPassengerRate);
 			fNet += fAmount;
 			fTotal += fAmount;
 		});
@@ -602,6 +627,7 @@ sap.ui.define([], function () {
 			return {
 				carVanFirstRate: Number(oPublished.carVanFirstRate),
 				carVanLaterRate: Number(oPublished.carVanLaterRate),
+				passengerRate: Number(oPublished.passengerRate),
 				carVanFirstRateKey: rateKey(oPublished.carVanFirstRate),
 				carVanLaterRateKey: rateKey(oPublished.carVanLaterRate),
 				carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [Math.round(Number(oPublished.carVanFirstRate) * 100)]),
@@ -634,6 +660,7 @@ sap.ui.define([], function () {
 		return {
 			carVanFirstRate: 0.55,
 			carVanLaterRate: 0.25,
+			passengerRate: 0.05,
 			carVanFirstRateKey: rateKey(0.55),
 			carVanLaterRateKey: rateKey(0.25),
 			carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [55]),
@@ -665,6 +692,7 @@ sap.ui.define([], function () {
 		money: money,
 		taxSplit: taxSplit,
 		claimTotals: claimTotals,
+		mileageAmount: mileageAmount,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,
