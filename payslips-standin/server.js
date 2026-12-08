@@ -56,12 +56,15 @@ function pad(n) {
 	return String(n).padStart(2, "0");
 }
 
-// Pay day: the 26th, or the closest working day before it (weekends only here; the
-// real service also uses each office's bank holidays).
+// UK bank holidays around pay day (the real service uses each office's, from HRX).
+const BANK_HOLIDAYS = new Set(["2025-05-26", "2025-08-25", "2025-12-25", "2025-12-26", "2026-05-25", "2026-12-25",
+	"2026-12-28", "2027-05-31", "2027-12-27", "2027-12-28"]);
+
+// Pay day: the 26th, or the closest working day before it.
 function payDateOf(period) {
 	const [y, m] = period.split("-").map(Number);
 	const d = new Date(Date.UTC(y, m - 1, 26));
-	while (d.getUTCDay() === 0 || d.getUTCDay() === 6) {
+	while (d.getUTCDay() === 0 || d.getUTCDay() === 6 || BANK_HOLIDAYS.has(d.toISOString().slice(0, 10))) {
 		d.setUTCDate(d.getUTCDate() - 1);
 	}
 	return d.toISOString().slice(0, 10);
@@ -259,6 +262,11 @@ function pdfOf(payslip, person) {
 	]);
 }
 
+/* ── uploading and sorting (upload.js) ── */
+const uploads = require("./upload")({
+	PEOPLE, payslips, addPayslip, record, runPeriod, periodLabel, payDateOf, files
+});
+
 /* ── the service's $metadata: just enough for the app to see the service is there ── */
 const METADATA = `<?xml version="1.0" encoding="utf-8"?>
 <edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
@@ -271,6 +279,8 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <EntitySet Name="Payslips" EntityType="PayslipService.Payslips"/>
         <FunctionImport Name="adminSummary" Function="PayslipService.adminSummary"/>
         <ActionImport Name="recall" Action="PayslipService.recall"/>
+        <ActionImport Name="upload" Action="PayslipService.upload"/>
+        <FunctionImport Name="currentUpload" Function="PayslipService.currentUpload"/>
       </EntityContainer>
       <EntityType Name="MyPayslips" HasStream="true">
         <Key><PropertyRef Name="ID"/></Key>
@@ -338,6 +348,13 @@ const server = http.createServer((req, res) => {
 		return send(res, 200, "Signed in as " + as + (admins.has(as) ? " (payslip admin)" : ""));
 	}
 
+	// Testing aid: a zip of dummy payslips to try the upload with.
+	if (path === "/standin/sample.zip") {
+		const kind = url.searchParams.get("kind") === "old" ? "old" : "month";
+		res.setHeader("Access-Control-Allow-Origin", "*");
+		return sendFile(res, uploads.sampleZip(kind), "application/zip", kind === "old" ? "sample-old-payslips.zip" : "sample-payslips.zip");
+	}
+
 	if (!path.startsWith(ROOT)) {
 		return send(res, 404, "Not found");
 	}
@@ -399,7 +416,7 @@ const server = http.createServer((req, res) => {
 	}
 
 	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
-	if (/^\/(Payslips|adminSummary|recall)/.test(rest) && !admins.has(person.email)) {
+	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload)/.test(rest) && !admins.has(person.email)) {
 		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
 	}
 
@@ -417,6 +434,8 @@ const server = http.createServer((req, res) => {
 				releasedForRun: releasedFor.size,
 				activePeople: active.length,
 				missingForRun: active.filter((p) => !anyFor.has(p.email)).length,
+				payDay: payDateOf(run),
+				notReleasedNames: active.filter((p) => !releasedFor.has(p.email)).map((p) => p.name),
 				offices: [...new Set(PEOPLE.map((p) => p.office))].sort(),
 				years: [...new Set(payslips.map((p) => fiscalYearOf(p.PayPeriod)))].sort().reverse()
 			})
@@ -459,6 +478,24 @@ const server = http.createServer((req, res) => {
 		const owner = PEOPLE.find((p) => p.email === payslip.email) || { name: payslip.NameRead || "unknown", office: "" };
 		record(person.name, "Viewed", owner.name + ", " + periodLabel(payslip.PayPeriod));
 		return sendFile(res, pdfOf(payslip, owner), "application/pdf", fileNameOf(payslip, owner));
+	}
+
+	// The running or most recent upload: its progress while sorting, its summary after.
+	if (rest === "/currentUpload()") {
+		const current = uploads.current();
+		return send(res, 200, { value: JSON.stringify(current && Object.assign(current, { IsMine: current.By === person.email })) });
+	}
+
+	// Upload payslips (PDFs and zips, as multipart/form-data). Answers at once; the
+	// sorting carries on in the background (currentUpload shows how far it has got).
+	if (rest === "/upload" && req.method === "POST") {
+		const chunks = [];
+		req.on("data", (chunk) => chunks.push(chunk));
+		req.on("end", () => {
+			const result = uploads.start(person, files.formFiles(Buffer.concat(chunks), req.headers["content-type"]));
+			send(res, result.status, result.body);
+		});
+		return undefined;
 	}
 
 	// Recall released payslips, with a reason. Their owners see "being corrected".

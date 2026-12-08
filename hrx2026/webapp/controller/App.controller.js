@@ -63,7 +63,10 @@ sap.ui.define([
 	var mRouteToPageAction = {
 		sickness: { textKey: "pageActionRecordSickness", icon: "sap-icon://add" },
 		documents: { textKey: "pageActionUploadDocument", icon: "sap-icon://upload" },
-		timesheetreport: { textKey: "pageActionRefresh", icon: "sap-icon://refresh" }
+		timesheetreport: { textKey: "pageActionRefresh", icon: "sap-icon://refresh" },
+		// Shown to payslip admins only - the Payslips page learns that from the payslips
+		// service (app>/payslipAdmin), not from being a manager
+		payslips: { textKey: "pageActionUploadPayslips", icon: "sap-icon://upload", payslipAdmins: true }
 	};
 
 	// Pages that show a "New" tag in the menu while they are new. Take a page out of
@@ -487,7 +490,11 @@ sap.ui.define([
 			}
 
 			oModel.setProperty("/page/showStrip", this._sRoute === "home" && aStrip.length > 0);
-			oModel.setProperty("/page/action", oAction ? { text: this.getText(oAction.textKey), icon: oAction.icon } : null);
+			oModel.setProperty("/page/action", oAction ? {
+				text: this.getText(oAction.textKey),
+				icon: oAction.icon,
+				payslipAdmins: !!oAction.payslipAdmins
+			} : null);
 		},
 
 		/**

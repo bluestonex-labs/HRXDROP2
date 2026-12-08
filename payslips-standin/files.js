@@ -93,4 +93,82 @@ function zip(entries) {
 	return Buffer.concat(parts.concat(central, [end]));
 }
 
-module.exports = { pdf, zip };
+/**
+ * Opens a zip the way the real service is meant to: files only (folders skipped), no
+ * nested zips, no password-protected entries, never trusting a path inside the zip
+ * (only the file's own name is kept), and stopping once the unpacked size passes the
+ * limit - checked while unpacking, not after.
+ * @param {Buffer} buffer the zip
+ * @param {number} maxUnpacked the most bytes it may unpack to
+ * @param {number} maxFiles the most files it may hold
+ * @returns {{entries: Array<{name: string, path: string, data: Buffer}>, error: string}} the files, or why not
+ */
+function unzip(buffer, maxUnpacked, maxFiles) {
+	const zlib = require("zlib");
+	const entries = [];
+	let offset = 0;
+	let unpacked = 0;
+	while (offset + 30 <= buffer.length && buffer.readUInt32LE(offset) === 0x04034b50) {
+		const flags = buffer.readUInt16LE(offset + 6);
+		const method = buffer.readUInt16LE(offset + 8);
+		const size = buffer.readUInt32LE(offset + 18);
+		const nameLength = buffer.readUInt16LE(offset + 26);
+		const extraLength = buffer.readUInt16LE(offset + 28);
+		const path = buffer.slice(offset + 30, offset + 30 + nameLength).toString("utf8");
+		const start = offset + 30 + nameLength + extraLength;
+		if (flags & 1) {
+			return { entries: [], error: "password" };
+		}
+		if (flags & 8) {
+			return { entries: [], error: "unsupported" };
+		}
+		const raw = buffer.slice(start, start + size);
+		offset = start + size;
+		if (path.endsWith("/")) {
+			continue;
+		}
+		const data = method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, maxUnpacked - unpacked + 1) }) : raw;
+		unpacked += data.length;
+		if (unpacked > maxUnpacked) {
+			return { entries: [], error: "tooBig" };
+		}
+		entries.push({ name: path.split(/[\\/]/).pop(), path, data });
+		if (entries.length > maxFiles) {
+			return { entries: [], error: "tooMany" };
+		}
+	}
+	return { entries, error: "" };
+}
+
+/**
+ * Reads the files from a multipart/form-data request body.
+ * @param {Buffer} body the request body
+ * @param {string} contentType its Content-Type header (carries the boundary)
+ * @returns {Array<{name: string, data: Buffer}>} the files sent
+ */
+function formFiles(body, contentType) {
+	const m = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType || "");
+	if (!m) {
+		return [];
+	}
+	const boundary = Buffer.from("--" + (m[1] || m[2]));
+	const out = [];
+	let pos = body.indexOf(boundary);
+	while (pos !== -1) {
+		const next = body.indexOf(boundary, pos + boundary.length);
+		if (next === -1) {
+			break;
+		}
+		const part = body.slice(pos + boundary.length + 2, next - 2);
+		const headEnd = part.indexOf("\r\n\r\n");
+		const head = part.slice(0, headEnd).toString("utf8");
+		const name = /filename="([^"]*)"/.exec(head);
+		if (name) {
+			out.push({ name: name[1], data: part.slice(headEnd + 4) });
+		}
+		pos = next;
+	}
+	return out;
+}
+
+module.exports = { pdf, zip, unzip, formFiles };

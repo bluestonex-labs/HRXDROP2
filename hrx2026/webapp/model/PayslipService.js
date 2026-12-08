@@ -223,6 +223,34 @@ sap.ui.define([
 		},
 
 		/**
+		 * Sends payslips (PDFs, or zips of them) to be sorted. The service answers at
+		 * once and sorts in the background, one file at a time; currentUpload() says
+		 * how far it has got. It refuses while anyone else's upload is being sorted,
+		 * saying whose.
+		 * @param {Array<File>} aFiles the files chosen or dropped
+		 * @returns {Promise<object>} the upload, as currentUpload() describes it
+		 */
+		upload: function (aFiles) {
+			var oForm = new FormData();
+			aFiles.forEach(function (oFile) {
+				oForm.append("files", oFile, oFile.name);
+			});
+			return Hrx.request(ROOT + "/upload", { method: "POST", body: oForm }).then(Hrx._unwrap);
+		},
+
+		/**
+		 * The upload being sorted now, or the most recent one: ID, ByName, IsMine,
+		 * StartedAt, State ("Sorting" or "Done"), Total, Sorted, and once done its
+		 * Summary - sorted, matched, attention, periods, nothingFor, cannotSignIn
+		 * and ignored (name and reason). Kept by the service, so the page can pick it
+		 * up again after a reload or a session timeout.
+		 * @returns {Promise<object|null>} the upload, or null when there has been none
+		 */
+		currentUpload: function () {
+			return Hrx.request(ROOT + "/currentUpload()").then(Hrx._unwrap);
+		},
+
+		/**
 		 * Hides released payslips from their owners at once, with a reason (kept in the
 		 * record; the owner is only told it is being corrected).
 		 * @param {Array<string>} aIds the payslips

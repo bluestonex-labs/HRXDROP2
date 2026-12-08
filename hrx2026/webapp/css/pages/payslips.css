@@ -384,3 +384,42 @@
 	min-width: 0;
 	white-space: normal;
 }
+
+/* ── Upload and release: the drop box (the design's dashed .ps-drop) ── */
+.hrxApp .hrxPayslips .hrxPsDrop {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	margin: 20px;
+	padding: 36px 24px;
+	border: 2px dashed var(--line);
+	border-radius: var(--radius);
+	background: var(--frost);
+	transition: border-color .12s, background .12s;
+}
+
+.hrxApp .hrxPayslips .hrxPsDrop.hrxPsDropOver {
+	border-color: var(--ice);
+	background: var(--ice-glow);
+}
+
+.hrxApp .hrxPayslips .hrxPsDropIcon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 12px;
+	background: var(--ice-glow);
+	color: var(--ice-deep);
+	font-size: 22px;
+}
+
+.hrxApp .hrxPayslips .hrxPsDropText {
+	max-width: 560px;
+}
+
+.hrxApp .hrxPayslips .hrxPsProgress {
+	width: min(420px, 100%);
+}

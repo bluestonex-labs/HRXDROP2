@@ -18,6 +18,14 @@ sap.ui.define([
 	var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
 		"September", "October", "November", "December"];
 
+	// While an upload is being sorted, its progress is read this often.
+	var POLL_MS = 1000;
+
+	// Files bigger than these are refused before they are sent (the plan's limits;
+	// the service checks again, and also limits what a zip may unpack to).
+	var MAX_PDF_BYTES = 5 * 1024 * 1024;
+	var MAX_ZIP_BYTES = 50 * 1024 * 1024;
+
 	// All payslips loads this many at a time ("Show more" fetches the next lot).
 	var PAGE_SIZE = 25;
 
@@ -133,8 +141,48 @@ sap.ui.define([
 				recallReason: ""
 			}), "adm");
 
+			// Upload and release (payslip admins): the pay-day banner, the upload being
+			// sorted (its progress) and, once sorted, its summary.
+			this.getView().setModel(new JSONModel({
+				banner: "",
+				locked: false,
+				lockText: "",
+				sorting: false,
+				progress: 0,
+				progressText: "",
+				summary: null
+			}), "up");
+
 			this.getOwnerComponent().getRouter().getRoute("payslips")
 				.attachPatternMatched(this._onRouteMatched, this);
+			// Leaving the page stops reading an upload's progress (it carries on in the
+			// service, and is picked up again on return)
+			this.getOwnerComponent().getRouter().attachRouteMatched(function (oEvent) {
+				if (oEvent.getParameter("name") !== "payslips") {
+					this._stopPolling();
+				}
+			}, this);
+		},
+
+		onAfterRendering: function () {
+			// Dropping files on the upload box. Wired once, on the box's own element.
+			var oDrop = this.byId("payslipDropZone");
+			if (oDrop && !this._bDropWired) {
+				this._bDropWired = true;
+				oDrop.attachBrowserEvent("dragover", function (oEvent) {
+					oEvent.preventDefault();
+					oDrop.addStyleClass("hrxPsDropOver");
+				});
+				oDrop.attachBrowserEvent("dragleave", function () {
+					oDrop.removeStyleClass("hrxPsDropOver");
+				});
+				oDrop.attachBrowserEvent("drop", function (oEvent) {
+					oEvent.preventDefault();
+					oDrop.removeStyleClass("hrxPsDropOver");
+					var oTransfer = oEvent.originalEvent && oEvent.originalEvent.dataTransfer;
+					this._startUpload(Array.prototype.slice.call((oTransfer && oTransfer.files) || []));
+				}, this);
+			}
 		},
 
 		/**
@@ -154,10 +202,15 @@ sap.ui.define([
 				PayslipService.myAccess().then(function (oAccess) {
 					var bAdmin = !!(oAccess && oAccess.isPayslipAdmin);
 					oViewModel.setProperty("/isPayslipAdmin", bAdmin);
+					// The top bar's "Upload payslips" is for payslip admins only (App.view)
+					this.getOwnerComponent().getModel("app").setProperty("/payslipAdmin", bAdmin);
 					if (!bAdmin) {
 						oViewModel.setProperty("/tab", "mine");
+					} else if (oViewModel.getProperty("/tab") === "upload") {
+						this._loadUpload();
 					}
-				}).catch(function (oError) {
+				}.bind(this)).catch(function (oError) {
+					this.getOwnerComponent().getModel("app").setProperty("/payslipAdmin", false);
 					oViewModel.setProperty("/isPayslipAdmin", false);
 					oViewModel.setProperty("/tab", "mine");
 					MessageBox.error(this._text("psErrorAccess"), { details: oError.message });
@@ -183,6 +236,29 @@ sap.ui.define([
 			oViewModel.setProperty("/tabTitle", oEvent.getParameter("item").getText());
 			if (bAllowed && sKey === "all") {
 				this._loadAll();
+			}
+			if (bAllowed && sKey === "upload") {
+				this._loadUpload();
+			} else {
+				this._stopPolling();
+			}
+		},
+
+		/**
+		 * The top bar's "Upload payslips" (payslip admins only): opens Upload and
+		 * release and the file chooser.
+		 */
+		onPageAction: function () {
+			var oViewModel = this.getView().getModel("psView");
+			if (!oViewModel.getProperty("/isPayslipAdmin")) {
+				return;
+			}
+			oViewModel.setProperty("/tab", "upload");
+			oViewModel.setProperty("/tabTitle", this._text("psTabUpload"));
+			this._loadUpload();
+			var oChooser = this.byId("payslipFileChooser");
+			if (oChooser && !this.getView().getModel("up").getProperty("/locked")) {
+				oChooser.openFilePicker();
 			}
 		},
 
@@ -371,6 +447,149 @@ sap.ui.define([
 			}.bind(this)).finally(function () {
 				oViewModel.setProperty("/busy", false);
 			});
+		},
+
+		/* =========================================================== */
+		/* Upload and release (payslip admins)                         */
+		/* =========================================================== */
+
+		/**
+		 * Reads the pay-day banner and the current upload. An upload still being sorted
+		 * - this admin's own, after a reload or a timed-out sign-in, or someone else's -
+		 * is followed until it is done.
+		 */
+		_loadUpload: function () {
+			var oUp = this.getView().getModel("up");
+			PayslipService.adminSummary().then(function (oSummary) {
+				oUp.setProperty("/banner", this._bannerText(oSummary));
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorUpload"), { details: oError.message });
+			}.bind(this));
+			this._poll();
+		},
+
+		/**
+		 * @param {object} oSummary from adminSummary
+		 * @returns {string} "Pay day for December 2026 is Thu 24 Dec 2026, in 16 days. ..."
+		 */
+		_bannerText: function (oSummary) {
+			var oPayDay = new Date(oSummary.payDay + "T00:00:00");
+			var oToday = new Date();
+			oToday.setHours(0, 0, 0, 0);
+			var iDays = Math.round((oPayDay - oToday) / 864e5);
+			var sWhen = iDays > 1 ? this._text("psInDays", [iDays]) : iDays === 1 ? this._text("psTomorrow") :
+				iDays === 0 ? this._text("psToday") : this._text("psDaysAgo", [-iDays]);
+			var aNames = oSummary.notReleasedNames || [];
+			return this._text("psPayDayBanner", [periodText(oSummary.runPeriod),
+				oPayDay.toLocaleDateString("en-GB", { weekday: "short" }) + " " + formatter.date(oPayDay), sWhen,
+				oSummary.releasedForRun, oSummary.activePeople]) +
+				(aNames.length ? " " + this._text("psNothingYetFor", [aNames.join(", ")]) : "");
+		},
+
+		onWrongFileType: function (oEvent) {
+			MessageBox.warning(this._text("psWrongType", [oEvent.getParameter("fileName")]));
+		},
+
+		onFilesChosen: function (oEvent) {
+			var aFiles = Array.prototype.slice.call(oEvent.getParameter("files") || []);
+			oEvent.getSource().clear();
+			this._startUpload(aFiles);
+		},
+
+		/**
+		 * Sends the files to be sorted. Files over the size limits are refused here,
+		 * before anything is sent; everything else (wrong types, hidden files, ones
+		 * already uploaded) the service sorts out and lists in the summary.
+		 * @param {Array<File>} aFiles the files chosen or dropped
+		 */
+		_startUpload: function (aFiles) {
+			var oUp = this.getView().getModel("up");
+			if (!aFiles.length || oUp.getProperty("/locked") || oUp.getProperty("/sorting")) {
+				return;
+			}
+			var aTooBig = aFiles.filter(function (oFile) {
+				return /\.zip$/i.test(oFile.name) ? oFile.size > MAX_ZIP_BYTES : /\.pdf$/i.test(oFile.name) && oFile.size > MAX_PDF_BYTES;
+			});
+			if (aTooBig.length) {
+				MessageBox.error(this._text("psTooBig", [aTooBig.map(function (oFile) {
+					return oFile.name;
+				}).join(", ")]));
+				return;
+			}
+
+			oUp.setProperty("/sorting", true);
+			oUp.setProperty("/summary", null);
+			oUp.setProperty("/progress", 0);
+			oUp.setProperty("/progressText", this._text("psSending"));
+			PayslipService.upload(aFiles).then(function () {
+				this._poll();
+			}.bind(this)).catch(function (oError) {
+				oUp.setProperty("/sorting", false);
+				MessageBox.error(oError.message);
+				this._poll();
+			}.bind(this));
+		},
+
+		/**
+		 * Reads the current upload and shows it: its progress while it is being sorted
+		 * (and reads it again in a second), its summary once it is done. Someone else's
+		 * upload being sorted locks the box, saying whose.
+		 */
+		_poll: function () {
+			var oUp = this.getView().getModel("up");
+			clearTimeout(this._iPoll);
+			PayslipService.currentUpload().then(function (oUpload) {
+				var bSorting = !!oUpload && oUpload.State === "Sorting";
+				oUp.setProperty("/sorting", bSorting);
+				oUp.setProperty("/locked", bSorting && !oUpload.IsMine);
+				oUp.setProperty("/lockText", bSorting && !oUpload.IsMine ? this._text("psSomeoneUploading", [oUpload.ByName]) : "");
+				if (bSorting) {
+					oUp.setProperty("/progress", oUpload.Total ? Math.round(oUpload.Sorted / oUpload.Total * 100) : 0);
+					oUp.setProperty("/progressText", this._text("psSortedOf", [oUpload.Sorted, oUpload.Total]));
+					this._iPoll = setTimeout(this._poll.bind(this), POLL_MS);
+					return;
+				}
+				var bJustFinished = !!this._bWasSorting && !!oUpload;
+				this._bWasSorting = false;
+				oUp.setProperty("/summary", oUpload && oUpload.Summary ? this._summaryLines(oUpload.Summary) : null);
+				if (bJustFinished) {
+					MessageToast.show(this._text("psSortedToast", [oUpload.Summary.sorted, oUpload.Summary.matched, oUpload.Summary.attention]));
+					this._loadUpload();
+				}
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorUpload"), { details: oError.message });
+			}.bind(this));
+			this._bWasSorting = this._bWasSorting || oUp.getProperty("/sorting");
+		},
+
+		_stopPolling: function () {
+			clearTimeout(this._iPoll);
+			this._iPoll = null;
+		},
+
+		/**
+		 * @param {object} oSummary an upload's summary from the service
+		 * @returns {object} what the summary shows: the main line (and whether anything
+		 * needs attention), who has nothing in the batch, who cannot sign in, what was ignored
+		 */
+		_summaryLines: function (oSummary) {
+			var aPeriods = oSummary.periods || [];
+			var sPeriods = aPeriods.length === 1 ? periodText(aPeriods[0]) :
+				this._text("psSeveralPeriods", [periodText(aPeriods[0]), periodText(aPeriods[aPeriods.length - 1])]);
+			var aIgnored = oSummary.ignored || [];
+			return {
+				main: this._text("psSummaryMain", [oSummary.sorted, sPeriods, oSummary.matched, oSummary.attention]) +
+					(aIgnored.length ? " " + this._text(aIgnored.length === 1 ? "psIgnoredOne" : "psIgnoredCount", [aIgnored.length]) : ""),
+				mainType: oSummary.attention ? "Warning" : "Success",
+				nothingFor: oSummary.nothingFor && oSummary.nothingFor.length ?
+					this._text("psNothingFor", [oSummary.nothingFor.length, oSummary.nothingFor.join(", ")]) : "",
+				cannotSignIn: !oSummary.cannotSignIn || !oSummary.cannotSignIn.length ? "" : oSummary.cannotSignIn.length === 1 ?
+					this._text("psCannotSignInOne", [oSummary.cannotSignIn[0]]) :
+					this._text("psCannotSignIn", [oSummary.cannotSignIn.length, oSummary.cannotSignIn.join(", ")]),
+				ignored: aIgnored.length ? this._text("psIgnoredList", [aIgnored.map(function (o) {
+					return o.name + " (" + o.reason + ")";
+				}).join(", ")]) : ""
+			};
 		},
 
 		/* =========================================================== */

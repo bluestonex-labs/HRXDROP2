@@ -68,7 +68,7 @@
 					     Pressing it calls the page controller's onPageAction (see App.controller).
 					     Each is on an admin page, so it is for managers only: an employee who
 					     opens one sees its "only available to managers" note and no action. -->
-					<HBox alignItems="Center" class="hrxTopBarActions" visible="{= !!${app>/page/action} &amp;&amp; !!${app>/user/isManager} }">
+					<HBox alignItems="Center" class="hrxTopBarActions" visible="{= !!${app>/page/action} &amp;&amp; (${app>/page/action/payslipAdmins} ? !!${app>/payslipAdmin} : !!${app>/user/isManager}) }">
 						<Text
 							id="pageStamp"
 							text="{app>/page/stamp}"
