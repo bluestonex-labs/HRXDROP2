@@ -47,7 +47,7 @@ sap.ui.define([
 	});
 
 	QUnit.test("trip headers with missing required fields count as not ready", function (assert) {
-		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12-03", items: [], mileageClaims: [], trips: [{ ID: "trip-1" }] }, {
+		var oReady = ExpenseClaims.readiness({ claimPeriod: "2026-12-03", items: [], mileageClaims: [], trips: [{ ID: "trip-1", reason: "Leeds" }] }, {
 			items: [], policy: {}, types: {}, currency: "GBP", bundle: BUNDLE
 		});
 		assert.strictEqual(oReady.toFix, 1, "one incomplete trip is counted");
@@ -75,6 +75,25 @@ sap.ui.define([
 		assert.strictEqual(oReady.toFix, 0, "an expense line and a mileage line with no trip are nothing to fix");
 		assert.strictEqual(ExpenseClaims.tripProblem(undefined, "2026-11-24"), "", "no trip is not a problem");
 		assert.strictEqual(ExpenseClaims.tripProblem(undefined, ""), "", "no trip and no date is not a trip problem");
+	});
+
+	QUnit.test("an untouched empty trip counts for nothing, a trip with anything filled in or a line on it is still checked", function (assert) {
+		var oLine = mealItem("line-1", "2026-11-24", 95);
+		var oContext = { items: [oLine], policy: {}, types: { FOOD: { description: "Meals" } }, currency: "GBP", bundle: BUNDLE };
+		var fnReady = function (aTrips, aItems) {
+			return ExpenseClaims.readiness({ claimPeriod: "2026-12", items: aItems, mileageClaims: [], trips: aTrips }, oContext);
+		};
+		var oEmpty = { ID: "trip-1", reason: "", startDate: null, endDate: null, rechargeable: false, projectCode: "", projectName: "" };
+
+		assert.strictEqual(fnReady([oEmpty], []).toFix, 0, "an empty trip with no lines is not a line to fix");
+		assert.strictEqual(fnReady([oEmpty], [oLine]).toFix, 0, "and does not block a claim whose lines have no trip");
+		assert.strictEqual(ExpenseClaims.isUntouchedTrip(oEmpty, [oLine], []), true, "the trip is untouched");
+
+		assert.strictEqual(fnReady([Object.assign({}, oEmpty, { reason: "Leeds" })], []).toFix, 1, "a trip with only a reason is still incomplete");
+		assert.strictEqual(fnReady([Object.assign({}, oEmpty, { rechargeable: true })], []).toFix, 1, "a rechargeable trip is still incomplete");
+
+		var oOnTrip = Object.assign({}, oLine, { trip_ID: "trip-1" });
+		assert.strictEqual(fnReady([oEmpty], [oOnTrip]).toFix, 2, "a trip with a line on it is checked: its blank fields and the line's date");
 	});
 
 	QUnit.test("a chosen trip is still checked against the line date", function (assert) {

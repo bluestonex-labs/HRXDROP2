@@ -720,9 +720,11 @@ sap.ui.define([
 					oTrip.rechargeable ? this._text("exTripRechargeable") : "",
 					oTrip.rechargeable ? [oTrip.projectCode, oTrip.projectName].filter(Boolean).join(" ") : ""
 				].filter(Boolean).join(" · ");
-				oTrip.reasonInvalid = !oTrip.reason;
-				oTrip.startInvalid = !oTrip.startDate;
-				oTrip.endInvalid = !oTrip.endDate;
+				// A trip nobody filled in and no line uses is not marked: it counts for nothing
+				var bUntouched = ExpenseClaims.isUntouchedTrip(oTrip, oClaim.items, oClaim.mileageClaims);
+				oTrip.reasonInvalid = !bUntouched && !oTrip.reason;
+				oTrip.startInvalid = !bUntouched && !oTrip.startDate;
+				oTrip.endInvalid = !bUntouched && !oTrip.endDate;
 				mTrips[oTrip.ID] = oTrip;
 			}.bind(this));
 			// Lines and mileage use the selected date order; rows without a trip stay last
@@ -1068,13 +1070,12 @@ sap.ui.define([
 
 		onAddItem: function () {
 			var oClaim = this._model().getProperty("/claim");
-			this._ensureTrip(oClaim).then(function (oTrip) {
-				// A new line has no receipt yet, so it starts on the tax type worked out for that
-				var sTax = ExpenseClaims.chainTax({}, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
-				return this._queueWrite(function () {
-					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID, vatType: sTax });
-				});
-			}.bind(this)).then(function (oItem) {
+			// A new line has no receipt yet, so it starts on the tax type worked out for that,
+			// and on "No trip assigned": a trip is only added when the user chooses one
+			var sTax = ExpenseClaims.chainTax({}, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
+			this._queueWrite(function () {
+				return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: null, vatType: sTax });
+			}).then(function (oItem) {
 				oItem.open = true;
 				oItem.dismissed = [];
 				oClaim.items.push(oItem);
@@ -1090,19 +1091,6 @@ sap.ui.define([
 					}
 				}.bind(this), 0);
 			}.bind(this)).catch(this._showError.bind(this));
-		},
-
-		_ensureTrip: function (oClaim) {
-			if (oClaim.trips.length) {
-				return Promise.resolve(oClaim.trips[0]);
-			}
-			return this._queueWrite(function () {
-				return ExpenseService.addTrip(oClaim.ID, { reason: "", startDate: null, endDate: null, rechargeable: false, projectCode: "", projectName: "" });
-			}).then(function (oTrip) {
-				oClaim.trips.push(oTrip);
-				this._decorate();
-				return oTrip;
-			}.bind(this));
 		},
 
 		onAddTrip: function () {
@@ -1582,71 +1570,68 @@ sap.ui.define([
 		_createReadLines: function (oClaim, aLines, oFile) {
 			var aItems = [];
 			var pCreated = Promise.resolve();
-			return this._ensureTrip(oClaim).then(function (oTrip) {
-				aLines.forEach(function (oLine) {
-					var oItem = Object.assign({}, oLine);
-					oItem.trip_ID = oTrip.ID;
-					delete oItem.scanConfidence;
-					delete oItem.detectedType;
-					pCreated = pCreated.then(function () {
-						return this._queueWrite(function () {
-							return ExpenseService.addItem(oClaim.ID, oItem);
-						});
-					}.bind(this)).then(function (oCreated) {
-						oCreated.scanConfidence = oLine.scanConfidence;
-						oCreated.detectedType = oLine.detectedType;
-						aItems.push(oCreated);
+			aLines.forEach(function (oLine) {
+				var oItem = Object.assign({}, oLine);
+				// Lines read from a receipt start on "No trip assigned"
+				oItem.trip_ID = null;
+				delete oItem.scanConfidence;
+				delete oItem.detectedType;
+				pCreated = pCreated.then(function () {
+					return this._queueWrite(function () {
+						return ExpenseService.addItem(oClaim.ID, oItem);
 					});
-				}.bind(this));
-
-				var bOthersWithout = oClaim.items.some(function (oOther) {
-					return !oOther.reading && !oOther.receiptAttached;
+				}.bind(this)).then(function (oCreated) {
+					oCreated.scanConfidence = oLine.scanConfidence;
+					oCreated.detectedType = oLine.detectedType;
+					aItems.push(oCreated);
 				});
-				return pCreated.then(function () {
-					if (aItems.length > 1 && !bOthersWithout) {
-						return this._queueWrite(function () {
-							return ExpenseService.putReceipt(aItems[0].ID, oFile, oFile.name);
+			}.bind(this));
+
+			var bOthersWithout = oClaim.items.some(function (oOther) {
+				return !oOther.reading && !oOther.receiptAttached;
+			});
+			return pCreated.then(function () {
+				if (aItems.length > 1 && !bOthersWithout) {
+					return this._queueWrite(function () {
+						return ExpenseService.putReceipt(aItems[0].ID, oFile, oFile.name);
 					}).then(function () {
 						return this._queueWrite(function () {
 							return ExpenseService.shareReceipt(oClaim.ID, aItems[0].ID);
 						});
 					}.bind(this));
-					}
-					return aItems.reduce(function (pUpload, oItem) {
-						return pUpload.then(function () {
-							return this._queueWrite(function () {
-								return ExpenseService.putReceipt(oItem.ID, oFile, oFile.name);
-							});
-						}.bind(this));
-					}.bind(this), Promise.resolve());
-				}.bind(this)).then(function () {
-					aItems.forEach(function (oItem) {
-						oItem.receiptAttached = true;
-						oItem.receiptFileName = oFile.name;
-					});
-					return aItems;
+				}
+				return aItems.reduce(function (pUpload, oItem) {
+					return pUpload.then(function () {
+						return this._queueWrite(function () {
+							return ExpenseService.putReceipt(oItem.ID, oFile, oFile.name);
+						});
+					}.bind(this));
+				}.bind(this), Promise.resolve());
+			}.bind(this)).then(function () {
+				aItems.forEach(function (oItem) {
+					oItem.receiptAttached = true;
+					oItem.receiptFileName = oFile.name;
 				});
-			}.bind(this));
+				return aItems;
+			});
 		},
 
 		/* ═════════════ Mileage ═════════════ */
 
 		onAddMileage: function () {
 			var oClaim = this._model().getProperty("/claim");
-			this._ensureTrip(oClaim).then(function (oTrip) {
-				return this._queueWrite(function () {
-					return ExpenseService.addMileage(oClaim.ID, {
+			this._queueWrite(function () {
+				return ExpenseService.addMileage(oClaim.ID, {
 					tripDate: null,
-					trip_ID: oTrip.ID,
+					trip_ID: null,
 					engineType: "Petrol",
 					vehicleType: "",
 					passengerCount: 0,
 					ratePerMile: null,
 					annualBusinessMilesBeforeSegment: null,
 					mileageBandAcknowledged: false
-					});
 				});
-			}.bind(this)).then(function (oMileage) {
+			}).then(function (oMileage) {
 				oMileage.ratePending = true;
 				oClaim.mileageClaims.push(oMileage);
 				this._decorate();

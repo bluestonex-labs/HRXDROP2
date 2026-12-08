@@ -576,6 +576,22 @@ sap.ui.define([], function () {
 	}
 
 	/**
+	 * A trip nobody filled in and no line uses (for example one added by a click): it counts
+	 * for nothing and does not block submitting. A trip with anything filled in, or with a line on it,
+	 * is checked like any other.
+	 * @param {object} oTrip the trip
+	 * @param {object[]} aItems the claim's expense lines
+	 * @param {object[]} aMileage the claim's mileage lines
+	 * @returns {boolean} true when the trip is empty and unused
+	 */
+	function isUntouchedTrip(oTrip, aItems, aMileage) {
+		var bEmpty = isBlank(oTrip.reason) && isBlank(oTrip.startDate) && isBlank(oTrip.endDate)
+			&& !oTrip.rechargeable && isBlank(oTrip.projectCode) && isBlank(oTrip.projectName);
+		var fnUsesTrip = function (oLine) { return oLine.trip_ID === oTrip.ID; };
+		return bEmpty && !(aItems || []).some(fnUsesTrip) && !(aMileage || []).some(fnUsesTrip);
+	}
+
+	/**
 	 * What is wrong between a line and the trip it is assigned to. A line with no trip is fine:
 	 * it is not forced onto one.
 	 * @param {object|undefined} oTrip the line's trip, empty when none is chosen
@@ -607,6 +623,9 @@ sap.ui.define([], function () {
 		var mTrips = {};
 		aTrips.forEach(function (oTrip) {
 			mTrips[oTrip.ID] = oTrip;
+			if (isUntouchedTrip(oTrip, aItems, aMileage)) {
+				return;
+			}
 			if (isBlank(oTrip.reason) || isBlank(oTrip.startDate) || isBlank(oTrip.endDate) || oTrip.startDate > oTrip.endDate) {
 				iToFix++;
 				sFirst = sFirst || "trip:" + oTrip.ID;
@@ -811,6 +830,7 @@ sap.ui.define([], function () {
 		taxAfterChange: taxAfterChange,
 		appliedTax: appliedTax,
 		tripProblem: tripProblem,
+		isUntouchedTrip: isUntouchedTrip,
 		missingItemFields: missingItemFields,
 		missingMileageFields: missingMileageFields,
 		mileageCountText: mileageCountText,

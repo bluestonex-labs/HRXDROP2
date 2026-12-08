@@ -261,11 +261,10 @@ sap.ui.define([
 		var done = assert.async();
 		var fnOldAddItem = ExpenseService.addItem;
 		var oPosted;
-		var oClaim = { ID: "claim-1", country: "UK", trips: [{ ID: "trip-1" }], items: [], taxTypes: [{ code: "STD" }, { code: "ZR" }, { code: "EX" }, { code: "NV" }] };
+		var oClaim = { ID: "claim-1", country: "UK", trips: [], items: [], taxTypes: [{ code: "STD" }, { code: "ZR" }, { code: "EX" }, { code: "NV" }] };
 		var oController = Object.create(ExpensesController.prototype);
 		oController._mTaxDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD" };
 		oController._model = function () { return { getProperty: function (sPath) { return sPath === "/claim" ? oClaim : "UK"; } }; };
-		oController._ensureTrip = function () { return Promise.resolve(oClaim.trips[0]); };
 		oController._queueWrite = function (fnWrite) { return fnWrite(); };
 		oController._decorate = function () {};
 		oController._changed = function () {};
@@ -280,6 +279,8 @@ sap.ui.define([
 		setTimeout(function () {
 			ExpenseService.addItem = fnOldAddItem;
 			var oItem = oClaim.items[0];
+			assert.strictEqual(oPosted.trip_ID, null, "the new line starts on No trip assigned");
+			assert.strictEqual(oClaim.trips.length, 0, "and no empty trip is created for it");
 			assert.strictEqual(oPosted.vatType, "NV", "the new line has no receipt, so it is saved as No VAT");
 			assert.strictEqual(oItem.vatType, "NV", "and shows it in the model");
 
@@ -335,7 +336,7 @@ sap.ui.define([
 		assert.deepEqual(aChanges, [], "nothing is queued for a PATCH");
 	});
 
-	QUnit.test("receipt OCR creates the trip and parsed line after the reading completes", function (assert) {
+	QUnit.test("receipt OCR creates the parsed line, on no trip, after the reading completes", function (assert) {
 		var done = assert.async();
 		var oOldReadReceipt = ExpenseService.readReceipt;
 		var oOldAddTrip = ExpenseService.addTrip;
@@ -343,6 +344,7 @@ sap.ui.define([
 		var oOldPutReceipt = ExpenseService.putReceipt;
 		var oOldWarning = MessageBox.warning;
 		var bTripCreated = false;
+		var oCreatedLine = null;
 		var bItemCreated = false;
 		var bReceiptAttached = false;
 		var bWarned = false;
@@ -369,6 +371,7 @@ sap.ui.define([
 		};
 		ExpenseService.addItem = function (sClaimId, oItem) {
 			bItemCreated = true;
+			oCreatedLine = oItem;
 			return Promise.resolve(Object.assign({ ID: "item-ocr" }, oItem));
 		};
 		ExpenseService.putReceipt = function () {
@@ -391,7 +394,8 @@ sap.ui.define([
 			ExpenseService.putReceipt = oOldPutReceipt;
 			MessageBox.warning = oOldWarning;
 			assert.ok(bFinished, "the placeholder is replaced after the OCR result is saved");
-			assert.ok(bTripCreated, "a missing trip is created without blocking the write queue");
+			assert.notOk(bTripCreated, "no empty trip is created for the scanned line");
+			assert.strictEqual(oCreatedLine && oCreatedLine.trip_ID, null, "the scanned line starts on No trip assigned");
 			assert.ok(bItemCreated, "the parsed receipt line is created");
 			assert.ok(bReceiptAttached, "the receipt is attached to the created line");
 			assert.notOk(bWarned, "no receipt error is shown");
