@@ -221,12 +221,13 @@ sap.ui.define([
 	});
 
 	QUnit.test("picking an expense type through the handler preselects its default tax", function (assert) {
-		var oItem = { ID: "item-1", expenseType_code: null, vatType: null };
+		var oItem = { ID: "item-1", expenseType_code: null, vatType: null, receiptAttached: true };
 		var aChanges = [];
+		var oClaim = { country: "UK", taxTypes: [{ code: "STD" }, { code: "ZR" }, { code: "EX" }, { code: "NV" }] };
 		var oController = Object.create(ExpensesController.prototype);
 		oController._mTaxDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD" };
 		oController._itemOf = function () { return oItem; };
-		oController._model = function () { return { getProperty: function () { return "UK"; } }; };
+		oController._model = function () { return { getProperty: function () { return oClaim; } }; };
 		oController._changed = function (sKind, sId, oFields) { aChanges.push(oFields); };
 		oController._decorate = function () {
 			if (oItem.typeBeforeChange === undefined) { oItem.typeBeforeChange = oItem.expenseType_code; }
@@ -256,11 +257,11 @@ sap.ui.define([
 		assert.strictEqual(oItem.vatType, "EX", "a tax type picked by hand is never overwritten");
 	});
 
-	QUnit.test("a new line starts on the standard tax type and keeps it through a type without a default", function (assert) {
+	QUnit.test("a new line starts on No VAT until it has a receipt, then follows its category and Bought in unless a tax type is picked", function (assert) {
 		var done = assert.async();
 		var fnOldAddItem = ExpenseService.addItem;
 		var oPosted;
-		var oClaim = { ID: "claim-1", trips: [{ ID: "trip-1" }], items: [] };
+		var oClaim = { ID: "claim-1", country: "UK", trips: [{ ID: "trip-1" }], items: [], taxTypes: [{ code: "STD" }, { code: "ZR" }, { code: "EX" }, { code: "NV" }] };
 		var oController = Object.create(ExpensesController.prototype);
 		oController._mTaxDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD" };
 		oController._model = function () { return { getProperty: function (sPath) { return sPath === "/claim" ? oClaim : "UK"; } }; };
@@ -279,8 +280,8 @@ sap.ui.define([
 		setTimeout(function () {
 			ExpenseService.addItem = fnOldAddItem;
 			var oItem = oClaim.items[0];
-			assert.strictEqual(oPosted.vatType, "STD", "the new line is saved with the standard tax type");
-			assert.strictEqual(oItem.vatType, "STD", "and shows it in the model");
+			assert.strictEqual(oPosted.vatType, "NV", "the new line has no receipt, so it is saved as No VAT");
+			assert.strictEqual(oItem.vatType, "NV", "and shows it in the model");
 
 			var fnPick = function (sField, sValue) {
 				oItem[sField] = sValue;
@@ -290,13 +291,29 @@ sap.ui.define([
 			};
 			oItem.typeBeforeChange = oItem.expenseType_code;
 			fnPick("expenseType_code", "CAR_HIRE");
-			assert.strictEqual(oItem.vatType, "STD", "Car Hire has no default and stays on STD");
-			fnPick("expenseType_code", "FLIGHT");
-			assert.strictEqual(oItem.vatType, "ZR", "the preselected STD is not a hand pick, so Flight gives ZR");
-			fnPick("vatType", "EX");
-			fnPick("expenseType_code", "HOTEL");
-			assert.strictEqual(oItem.vatType, "EX", "a hand pick is not overwritten by a category change");
-			done();
+			assert.strictEqual(oItem.vatType, "NV", "a type change keeps No VAT while there is no receipt");
+
+			// A receipt arrives: the line leaves No VAT for its category's tax type
+			var fnOldPut = ExpenseService.putReceipt;
+			ExpenseService.putReceipt = function () { return Promise.resolve(); };
+			oController._viewModel = function () { return { setProperty: function () {} }; };
+			oController._text = function (sKey) { return sKey; };
+			oController._showError = function (oError) { assert.ok(false, String(oError)); };
+			oItem.notes = null;
+			oController._attachReceipt(oItem, { name: "taxi.jpg" });
+			setTimeout(function () {
+				ExpenseService.putReceipt = fnOldPut;
+				assert.strictEqual(oItem.vatType, "STD", "with a receipt the line takes the tax type worked out for it");
+
+				oController.onBoughtInChange({ getSource: function () { return { getSelectedKey: function () { return "OUTSIDE_UK"; } }; } });
+				assert.strictEqual(oItem.boughtOutsideUK, true, "Bought in is written to the line");
+				assert.strictEqual(oItem.vatType, "EX", "outside the UK the line is Exempt");
+
+				fnPick("vatType", "ZR");
+				oController.onBoughtInChange({ getSource: function () { return { getSelectedKey: function () { return "UK"; } }; } });
+				assert.strictEqual(oItem.vatType, "ZR", "a hand pick is not overwritten by Bought in");
+				done();
+			}, 0);
 		}, 0);
 	});
 

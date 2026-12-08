@@ -196,7 +196,7 @@ sap.ui.define([
 	// The receipt itself is left out: it is read separately, only when someone opens it.
 	var ITEM_FIELDS = "ID,IsActiveEntity,expenseDate,expenseType_code,destination,merchant,reasonForTrip,trip_ID,hotelRegion,hotelNights,vatType," +
 		"grossAmount,netAmount,vatAmount,originalAmount,originalCurrency,fxRate,fxTargetCurrency," +
-		"receiptAttached,receiptFileName,receiptMimeType,notes";
+		"receiptAttached,receiptFileName,receiptMimeType,boughtOutsideUK,notes";
 	var MILEAGE_FIELDS = "ID,IsActiveEntity,tripDate,destination,reasonForTrip,trip_ID,engineType,vehicleType,passengerCount,annualBusinessMilesBeforeSegment,mileageBandAcknowledged,milesCount,ratePerMile,totalAmount";
 	var TRIP_FIELDS = "ID,IsActiveEntity,reason,startDate,endDate,rechargeable,projectCode,projectName";
 	var CLAIM_EXPAND = "items($select=" + ITEM_FIELDS + ";$orderby=expenseDate),mileageClaims($select=" +

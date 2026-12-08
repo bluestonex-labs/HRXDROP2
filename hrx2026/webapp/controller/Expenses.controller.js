@@ -826,8 +826,9 @@ sap.ui.define([
 				}
 				// A line without a tax type is worked out with its default, so the dropdown shows it
 				if (!oItem.vatType) {
-					oItem.vatType = ExpenseClaims.appliedTax(oItem, oClaim.country, this._mTaxDefaults);
+					oItem.vatType = ExpenseClaims.appliedTax(oItem, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
 				}
+				oItem.boughtIn = oItem.boughtOutsideUK ? "OUTSIDE_UK" : "UK";
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
 				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
 				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");
@@ -1068,9 +1069,10 @@ sap.ui.define([
 		onAddItem: function () {
 			var oClaim = this._model().getProperty("/claim");
 			this._ensureTrip(oClaim).then(function (oTrip) {
+				// A new line has no receipt yet, so it starts on the tax type worked out for that
+				var sTax = ExpenseClaims.chainTax({}, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
 				return this._queueWrite(function () {
-					// A new line starts on the standard tax type, the one the totals already use
-					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID, vatType: "STD" });
+					return ExpenseService.addItem(oClaim.ID, { expenseDate: null, trip_ID: oTrip.ID, vatType: sTax });
 				});
 			}.bind(this)).then(function (oItem) {
 				oItem.open = true;
@@ -1187,12 +1189,43 @@ sap.ui.define([
 				oItem.vatTypeTouched = true;
 			} else if (sField === "expenseType_code") {
 				oItem.typeBeforeChange = vValue;
-				var sTax = ExpenseClaims.taxAfterTypeChange(oItem, sOldType, this._model().getProperty("/claim/country"), this._mTaxDefaults);
-				if (sTax) {
-					oItem.vatType = sTax;
-					oChanges.vatType = sTax;
-				}
+				this._retax(oItem, { expenseType_code: sOldType }, oChanges);
 			}
+			this._changed("item", oItem.ID, oChanges);
+			this._decorate();
+		},
+
+		/** The tax type codes the claim's country offers. */
+		_taxCodes: function (oClaim) {
+			return oClaim.taxTypes.map(function (oTaxType) {
+				return oTaxType.code;
+			});
+		},
+
+		/**
+		 * Moves a line that is on the worked-out tax type to the new answer after its type,
+		 * Bought in or receipt changed. A tax type the user picked is left alone.
+		 * @param {object} oItem the line, already holding the new values
+		 * @param {object} oBefore the changed values as they were before
+		 * @param {object} oChanges the changes to write; gets vatType when it moves
+		 */
+		_retax: function (oItem, oBefore, oChanges) {
+			var oClaim = this._model().getProperty("/claim");
+			var sTax = ExpenseClaims.taxAfterChange(oItem, oBefore, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
+			if (sTax) {
+				oItem.vatType = sTax;
+				oChanges.vatType = sTax;
+			}
+		},
+
+		/** Bought in (UK / Outside UK) changed: outside the UK is Exempt unless a tax type was picked. */
+		onBoughtInChange: function (oEvent) {
+			var oItem = this._itemOf(oEvent.getSource());
+			var bOutside = oEvent.getSource().getSelectedKey() === "OUTSIDE_UK";
+			var oChanges = { boughtOutsideUK: bOutside };
+
+			oItem.boughtOutsideUK = bOutside;
+			this._retax(oItem, { boughtOutsideUK: !bOutside }, oChanges);
 			this._changed("item", oItem.ID, oChanges);
 			this._decorate();
 		},
@@ -1204,8 +1237,9 @@ sap.ui.define([
 
 			if (sCurrency === oClaim.currency) {
 				// Paid at home: no conversion, the usual tax
-				Object.assign(oItem, { originalCurrency: null, originalAmount: null, fxRate: null, fxTargetCurrency: null, vatType: "STD" });
-				this._changed("item", oItem.ID, { originalCurrency: null, originalAmount: null, fxRate: null, fxTargetCurrency: null, vatType: "STD" });
+				var sHomeTax = ExpenseClaims.chainTax(oItem, oClaim.country, this._mTaxDefaults, this._taxCodes(oClaim));
+				Object.assign(oItem, { originalCurrency: null, originalAmount: null, fxRate: null, fxTargetCurrency: null, vatType: sHomeTax });
+				this._changed("item", oItem.ID, { originalCurrency: null, originalAmount: null, fxRate: null, fxTargetCurrency: null, vatType: sHomeTax });
 			} else {
 				// Paid abroad: foreign tax can't be reclaimed, so the line is zero rated
 				Object.assign(oItem, { originalCurrency: sCurrency, vatType: "ZR" });
@@ -1444,6 +1478,12 @@ sap.ui.define([
 				oItem.notes = sNotes;
 				oItem.receiptAttached = true;
 				oItem.receiptFileName = oFile.name;
+				// With a receipt the line leaves No VAT for the tax type it is worked out with
+				var oTaxChange = {};
+				this._retax(oItem, { receiptAttached: false }, oTaxChange);
+				if (oTaxChange.vatType) {
+					this._changed("item", oItem.ID, oTaxChange);
+				}
 				this._viewModel().setProperty("/savedText", this._text("exSaved"));
 				this._decorate();
 			}.bind(this)).catch(this._showError.bind(this));

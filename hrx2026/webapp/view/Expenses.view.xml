@@ -477,6 +477,13 @@
 												<customData><core:CustomData key="field" value="vatType" /></customData>
 											</Select>
 										</VBox>
+										<VBox renderType="Bare" class="hrxExF">
+											<Label text="{i18n>exBoughtIn}" labelFor="exItemBoughtIn" />
+											<Select id="exItemBoughtIn" selectedKey="{ex>boughtIn}" editable="{= !${exView>/readOnly} }" width="100%" change=".onBoughtInChange">
+												<core:Item key="UK" text="{i18n>exBoughtInUK}" />
+												<core:Item key="OUTSIDE_UK" text="{i18n>exBoughtInOutsideUK}" />
+											</Select>
+										</VBox>
 									</HBox>
 									<HBox renderType="Bare" class="hrxExSplit">
 										<Text text="{ex>splitText}" />

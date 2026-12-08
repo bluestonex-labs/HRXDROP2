@@ -244,38 +244,64 @@ sap.ui.define([], function () {
 	}
 
 	/**
-	 * The tax type a line should switch to when its expense type changes: the new type's
-	 * default, unless the user already chose another tax type on the line.
-	 * @param {object} oItem the line, with its new expenseType_code and current vatType
-	 * @param {string} sOldType the expense type before the change
+	 * The tax type a line is worked out with when nobody picked one. The service applies the
+	 * same order when the claim is saved:
+	 *  1. no receipt: No VAT (NV)
+	 *  2. bought outside the UK: Exempt (EX)
+	 *  3. the default of the expense type for the claim's country
+	 *  4. standard (STD)
+	 * @param {object} oItem the line (receiptAttached, boughtOutsideUK, expenseType_code)
 	 * @param {string} sCountry claim country
 	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
-	 * @returns {string|null} the tax code to set, or null to leave the line alone
+	 * @param {string[]} [aCodes] tax codes the country offers; NV and EX are used only when offered
+	 * @returns {string} the tax code
 	 */
-	function taxAfterTypeChange(oItem, sOldType, sCountry, mDefaults) {
-		var sNew = defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code);
-		// A line paid abroad stays zero rated, and a tax type the user chose stays as chosen
-		if (oItem.vatTypeTouched || oItem.originalCurrency || !sNew) {
-			return null;
+	function chainTax(oItem, sCountry, mDefaults, aCodes) {
+		var offered = function (sCode) { return !aCodes || aCodes.indexOf(sCode) >= 0; };
+		if (!oItem.receiptAttached && offered("NV")) {
+			return "NV";
 		}
-		if (!oItem.vatType) {
-			return sNew;
+		if (oItem.boughtOutsideUK && offered("EX")) {
+			return "EX";
 		}
-		var sCurrent = oItem.vatType;
-		var sOldDefault = defaultTaxOf(mDefaults, sCountry, sOldType) || "STD";
-		return sCurrent === sOldDefault && sNew !== sCurrent ? sNew : null;
+		return defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code) || "STD";
 	}
 
 	/**
-	 * The tax type a line is worked out with: its own, else the default of its expense type,
-	 * else standard. The service applies the same order when the claim is saved.
+	 * The tax type a line should switch to after its expense type, Bought in or receipt
+	 * changed. Only a line that was on the chain's answer moves; a tax type the user picked
+	 * (or one saved that is not the chain's answer) stays.
+	 * @param {object} oItem the line, already holding the new values
+	 * @param {object} oBefore the values that changed, as they were before (any of
+	 *   expenseType_code, boughtOutsideUK, receiptAttached)
+	 * @param {string} sCountry claim country
+	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
+	 * @param {string[]} [aCodes] tax codes the country offers
+	 * @returns {string|null} the tax code to set, or null to leave the line alone
+	 */
+	function taxAfterChange(oItem, oBefore, sCountry, mDefaults, aCodes) {
+		// A line paid abroad stays zero rated, and a tax type the user chose stays as chosen
+		if (oItem.vatTypeTouched || oItem.originalCurrency) {
+			return null;
+		}
+		var sNew = chainTax(oItem, sCountry, mDefaults, aCodes);
+		if (!oItem.vatType) {
+			return sNew;
+		}
+		var sOld = chainTax(Object.assign({}, oItem, oBefore), sCountry, mDefaults, aCodes);
+		return oItem.vatType === sOld && sNew !== sOld ? sNew : null;
+	}
+
+	/**
+	 * The tax type shown for a line: its own, else the one the chain works out.
 	 * @param {object} oItem the line
 	 * @param {string} sCountry claim country
 	 * @param {Object<string,string>} mDefaults default tax per "country|expenseType"
+	 * @param {string[]} [aCodes] tax codes the country offers
 	 * @returns {string} the tax code
 	 */
-	function appliedTax(oItem, sCountry, mDefaults) {
-		return oItem.vatType || defaultTaxOf(mDefaults, sCountry, oItem.expenseType_code) || "STD";
+	function appliedTax(oItem, sCountry, mDefaults, aCodes) {
+		return oItem.vatType || chainTax(oItem, sCountry, mDefaults, aCodes);
 	}
 
 	function claimTotals(oClaim, fnTaxRate) {
@@ -781,7 +807,8 @@ sap.ui.define([], function () {
 		mileageAmount: mileageAmount,
 		hasReceiptFile: hasReceiptFile,
 		defaultTaxOf: defaultTaxOf,
-		taxAfterTypeChange: taxAfterTypeChange,
+		chainTax: chainTax,
+		taxAfterChange: taxAfterChange,
 		appliedTax: appliedTax,
 		tripProblem: tripProblem,
 		missingItemFields: missingItemFields,

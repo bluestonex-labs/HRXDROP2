@@ -323,25 +323,83 @@ sap.ui.define([
 
 	QUnit.test("choosing an expense type preselects its default tax unless the user chose one", function (assert) {
 		var mDefaults = { "UK|FLIGHT": "ZR", "UK|HOTEL": "STD", "UK|TAXI": "EX" };
+		var change = function (oItem, sOldType) {
+			return ExpenseClaims.taxAfterChange(Object.assign({ receiptAttached: true }, oItem), { expenseType_code: sOldType }, "UK", mDefaults);
+		};
 
 		assert.strictEqual(ExpenseClaims.defaultTaxOf(mDefaults, "UK", "FLIGHT"), "ZR", "the country's default");
 		assert.strictEqual(ExpenseClaims.defaultTaxOf(mDefaults, "IN", "FLIGHT"), "", "none for another country");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "STD" }, "", "UK", mDefaults), "ZR", "a new line takes the default");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: null }, null, "UK", mDefaults), "ZR", "a line without tax takes the default");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "MEALS", vatType: "STD" }, "FLIGHT", "UK", mDefaults), null, "a type without a default leaves the line alone");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "TAXI", vatType: "ZR" }, "FLIGHT", "UK", mDefaults), "EX", "moves from the old type's default to the new type's");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "EX" }, "", "UK", mDefaults), null, "a tax type that is not the old default is kept");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "FLIGHT", vatType: "STD", vatTypeTouched: true }, "", "UK", mDefaults), null, "a tax type the user changed is never overwritten");
-		assert.strictEqual(ExpenseClaims.taxAfterTypeChange({ expenseType_code: "HOTEL", vatType: "ZR", originalCurrency: "EUR" }, "FLIGHT", "UK", mDefaults), null, "a line paid abroad stays zero rated");
+		assert.strictEqual(change({ expenseType_code: "FLIGHT", vatType: "STD" }, ""), "ZR", "a new line takes the default");
+		assert.strictEqual(change({ expenseType_code: "FLIGHT", vatType: null }, null), "ZR", "a line without tax takes the default");
+		assert.strictEqual(change({ expenseType_code: "MEALS", vatType: "STD" }, "FLIGHT"), null, "a line that is not on the old default is left alone");
+		assert.strictEqual(change({ expenseType_code: "MEALS", vatType: "ZR" }, "FLIGHT"), "STD", "a type without a default falls back to standard");
+		assert.strictEqual(change({ expenseType_code: "TAXI", vatType: "ZR" }, "FLIGHT"), "EX", "moves from the old type's default to the new type's");
+		assert.strictEqual(change({ expenseType_code: "FLIGHT", vatType: "EX" }, ""), null, "a tax type that is not the old default is kept");
+		assert.strictEqual(change({ expenseType_code: "FLIGHT", vatType: "STD", vatTypeTouched: true }, ""), null, "a tax type the user changed is never overwritten");
+		assert.strictEqual(change({ expenseType_code: "HOTEL", vatType: "ZR", originalCurrency: "EUR" }, "FLIGHT"), null, "a line paid abroad stays zero rated");
 	});
 
 	QUnit.test("a line without a tax type shows the one it is worked out with", function (assert) {
 		var mDefaults = { "UK|FLIGHT": "ZR" };
 
-		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "CAR_HIRE", vatType: null }, "UK", mDefaults), "STD", "no default: standard");
-		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "FLIGHT", vatType: "" }, "UK", mDefaults), "ZR", "the type's default");
-		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: "FLIGHT", vatType: "EX" }, "UK", mDefaults), "EX", "its own tax type wins");
-		assert.strictEqual(ExpenseClaims.appliedTax({ expenseType_code: null, vatType: null }, "UK", mDefaults), "STD", "a blank new line: standard");
+		assert.strictEqual(ExpenseClaims.appliedTax({ receiptAttached: true, expenseType_code: "CAR_HIRE", vatType: null }, "UK", mDefaults), "STD", "no default: standard");
+		assert.strictEqual(ExpenseClaims.appliedTax({ receiptAttached: true, expenseType_code: "FLIGHT", vatType: "" }, "UK", mDefaults), "ZR", "the type's default");
+		assert.strictEqual(ExpenseClaims.appliedTax({ receiptAttached: true, expenseType_code: "FLIGHT", vatType: "EX" }, "UK", mDefaults), "EX", "its own tax type wins");
+		assert.strictEqual(ExpenseClaims.appliedTax({ receiptAttached: true, expenseType_code: null, vatType: null }, "UK", mDefaults), "STD", "a blank new line with a receipt: standard");
+	});
+
+	QUnit.test("tax chain: no receipt is No VAT, outside the UK is Exempt, then the type default, then standard", function (assert) {
+		var mDefaults = { "UK|TAXI": "STD", "UK|FLIGHT": "ZR" };
+		var aCodes = ["STD", "ZR", "EX", "NV"];
+
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "TAXI", receiptAttached: false }, "UK", mDefaults, aCodes), "NV", "no receipt: No VAT");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "TAXI", receiptAttached: false, boughtOutsideUK: true }, "UK", mDefaults, aCodes), "NV", "no receipt beats outside UK");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "TAXI", receiptAttached: true, boughtOutsideUK: true }, "UK", mDefaults, aCodes), "EX", "outside UK: Exempt");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "FLIGHT", receiptAttached: true, boughtOutsideUK: true }, "UK", mDefaults, aCodes), "EX", "outside UK beats the category default");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "FLIGHT", receiptAttached: true }, "UK", mDefaults, aCodes), "ZR", "category default");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "MEALS", receiptAttached: true }, "UK", mDefaults, aCodes), "STD", "standard");
+		assert.strictEqual(ExpenseClaims.chainTax({ expenseType_code: "MEALS", receiptAttached: false }, "IN", {}, ["STD", "ZR"]), "STD", "a country without No VAT is not given it");
+	});
+
+	QUnit.test("UK taxi, France taxi, UK taxi in one claim give 20%, 0%, 20%", function (assert) {
+		var mDefaults = { "UK|TAXI": "STD" };
+		var aCodes = ["STD", "ZR", "EX", "NV"];
+		var mRates = { STD: 0.2, ZR: 0, EX: 0, NV: 0 };
+		var aTaxis = [
+			{ expenseType_code: "TAXI", receiptAttached: true, grossAmount: 12, vatType: null },
+			{ expenseType_code: "TAXI", receiptAttached: true, grossAmount: 12, vatType: null, boughtOutsideUK: true },
+			{ expenseType_code: "TAXI", receiptAttached: true, grossAmount: 12, vatType: null }
+		];
+		var aRates = aTaxis.map(function (oItem) {
+			return mRates[ExpenseClaims.appliedTax(oItem, "UK", mDefaults, aCodes)];
+		});
+
+		assert.deepEqual(aRates, [0.2, 0, 0.2], "only the line bought outside the UK is untaxed");
+		var oTotals = ExpenseClaims.claimTotals({ items: aTaxis.map(function (oItem, i) { return Object.assign({}, oItem, { vatType: ExpenseClaims.appliedTax(oItem, "UK", mDefaults, aCodes) }); }), mileageClaims: [] }, function (sCode) { return mRates[sCode]; });
+		assert.strictEqual(oTotals.tax, 4, "VAT is two of the three lines: 2 × (12 − 12 / 1.2)");
+	});
+
+	QUnit.test("Bought in and receipt changes move a line on the chain but never a hand-picked tax type", function (assert) {
+		var mDefaults = { "UK|TAXI": "STD" };
+		var aCodes = ["STD", "ZR", "EX", "NV"];
+		var oNoReceipt = { expenseType_code: "TAXI", receiptAttached: false, vatType: "NV" };
+
+		var oReceipt = Object.assign({}, oNoReceipt, { receiptAttached: true });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oReceipt, { receiptAttached: false }, "UK", mDefaults, aCodes), "STD", "a receipt added switches No VAT back to the default");
+
+		var oOutside = { expenseType_code: "TAXI", receiptAttached: true, boughtOutsideUK: true, vatType: "STD" };
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oOutside, { boughtOutsideUK: false }, "UK", mDefaults, aCodes), "EX", "outside UK switches the line to Exempt");
+		var oBack = Object.assign({}, oOutside, { boughtOutsideUK: false, vatType: "EX" });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oBack, { boughtOutsideUK: true }, "UK", mDefaults, aCodes), "STD", "back to UK returns to the default");
+
+		var oPicked = Object.assign({}, oOutside, { vatType: "ZR", vatTypeTouched: true });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oPicked, { boughtOutsideUK: false }, "UK", mDefaults, aCodes), null, "a hand-picked tax type survives Bought in");
+		var oPickedNoReceipt = Object.assign({}, oReceipt, { vatType: "ZR", vatTypeTouched: true });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oPickedNoReceipt, { receiptAttached: false }, "UK", mDefaults, aCodes), null, "a hand-picked tax type survives a receipt");
+		var oSavedPick = Object.assign({}, oReceipt, { vatType: "ZR" });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oSavedPick, { receiptAttached: false }, "UK", mDefaults, aCodes), null, "a saved tax type that is not the chain's answer stays");
+		var oForeign = Object.assign({}, oOutside, { originalCurrency: "EUR", vatType: "ZR" });
+		assert.strictEqual(ExpenseClaims.taxAfterChange(oForeign, { boughtOutsideUK: false }, "UK", mDefaults, aCodes), null, "a line paid in a foreign currency stays zero rated");
 	});
 
 	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {

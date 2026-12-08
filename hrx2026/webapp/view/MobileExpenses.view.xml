@@ -218,6 +218,11 @@
 										<core:Item key="{ex>code}" text="{ex>text}"/>
 										<customData><core:CustomData key="field" value="vatType"/></customData>
 									</Select>
+									<Label text="{i18n>exBoughtIn}" class="hrxMbLabel"/>
+									<Select selectedKey="{ex>boughtIn}" editable="{= !${exView>/readOnly} }" width="100%" change=".onBoughtInChange">
+										<core:Item key="UK" text="{i18n>exBoughtInUK}"/>
+										<core:Item key="OUTSIDE_UK" text="{i18n>exBoughtInOutsideUK}"/>
+									</Select>
 									<Text text="{ex>splitText}" class="hrxMbReqSub"/>
 									<HBox renderType="Bare" class="hrxMbExButtons">
 										<Button text="{i18n>exAttachReceipt}" icon="sap-icon://camera" press=".onAttachReceipt"
