@@ -7,6 +7,7 @@
 		contentWidth="720px"
 		resizable="true"
 		draggable="true"
+		initialFocus="journeyClose"
 		class="hrxExpenses hrxExDialog">
 		<content>
 			<VBox renderType="Bare" class="hrxExDialogBody">
@@ -51,7 +52,7 @@
 			</VBox>
 		</content>
 		<buttons>
-			<Button text="{i18n>eaClose}" press=".onCloseJourney" />
+			<Button id="journeyClose" text="{i18n>eaClose}" press=".onCloseJourney" />
 		</buttons>
 	</Dialog>
 </core:FragmentDefinition>

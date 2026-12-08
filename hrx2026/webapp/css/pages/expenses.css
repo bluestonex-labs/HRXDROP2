@@ -1484,6 +1484,23 @@
 	font-family: var(--sans);
 }
 
+/* The theme fills a link with its dark blue focus colour and turns the text white as soon
+   as it has focus (a dialog focuses its first link when it opens). On the light grey rows
+   that is unreadable, so a focused link here keeps its link colour and shows an underline;
+   keyboard focus also gets the dotted focus ring. The selector is as specific as the
+   theme's (html.sap-desktop ...:focus), otherwise the theme wins. */
+html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus,
+.hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
+	background-color: transparent;
+	color: var(--sapLinkColor);
+	text-decoration: underline;
+}
+
+html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
+	outline: 1px dotted var(--sapContent_FocusColor);
+	outline-offset: -1px;
+}
+
 .hrxExDialog .sapMTextArea .sapMTextAreaInner {
 	font-family: var(--sans);
 	resize: none;
