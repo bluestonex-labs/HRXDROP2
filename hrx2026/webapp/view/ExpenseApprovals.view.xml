@@ -385,35 +385,6 @@
 						</Table>
 					</VBox>
 					<VBox renderType="Bare" class="hrxExCard">
-						<VBox renderType="Bare" visible="{eaView>/canAdminister}" class="hrxExCard">
-							<VBox renderType="Bare" class="hrxExCardHead">
-								<Title text="{i18n>eaTaxDefaultsTitle}" level="H3" class="hrxExCardTitle" />
-								<Text text="{i18n>eaTaxDefaultsHint}" class="hrxExCardHint" />
-							</VBox>
-							<Text text="{i18n>eaNoTaxDefaults}" visible="{= ${ea>/taxDefaults}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
-							<Table items="{path: 'ea>/taxDefaults', templateShareable: false}" visible="{= ${ea>/taxDefaults}.length > 0 }" class="hrxExTable hrxExTaxDefaults">
-								<columns>
-									<Column width="18%"><Text text="{i18n>eaColCountry}" /></Column>
-									<Column><Text text="{i18n>eaTaxExpenseType}" /></Column>
-									<Column><Text text="{i18n>exTaxType}" /></Column>
-									<Column hAlign="End" width="12%" />
-								</columns>
-								<items>
-									<ColumnListItem>
-										<cells>
-										<VBox renderType="Bare"><Label text="{i18n>eaColCountry}" class="hrxExTaxMobileLabel"/><Text text="{ea>countryName}" class="hrxExStrong" /></VBox>
-											<VBox renderType="Bare"><Label text="{i18n>eaTaxExpenseType}" class="hrxExTaxMobileLabel"/><Text text="{ea>expenseTypeName}" /></VBox>
-											<VBox renderType="Bare"><Label text="{i18n>exTaxType}" class="hrxExTaxMobileLabel"/><Select selectedKey="{ea>vatType}" items="{path: 'ea>taxOptions', templateShareable: false}" width="100%">
-												<core:Item key="{ea>code}" text="{ea>text}" />
-											</Select></VBox>
-											<Button text="{i18n>eaSave}" type="Emphasized" press=".onSaveTaxDefault" class="hrxExPrimary hrxExTaxSave" />
-										</cells>
-									</ColumnListItem>
-								</items>
-							</Table>
-						</VBox>
-					</VBox>
-					<VBox renderType="Bare" class="hrxExCard">
 						<HBox renderType="Bare" class="hrxExCardHead hrxExCardHeadRow">
 							<VBox renderType="Bare">
 								<Title text="{i18n>eaAuditTitle}" level="H3" class="hrxExCardTitle" />

@@ -1620,23 +1620,13 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 }
 
 @media (max-width: 600px) {
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblHeader,
 	.hrxExpenses .hrxExExpenseTypes thead { display: none !important; }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTbl,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTbl { display: block !important; width: 100%; height: auto !important; }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTbl > tbody,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody { display: flex !important; flex-direction: column; width: 100%; height: auto !important; }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblRow,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody > .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 10px 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
 	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody > .sapMListTblRow { align-items: stretch; height: auto !important; min-height: 0; box-sizing: border-box; }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell { display: block !important; flex: 0 0 auto; width: 100% !important; min-width: 0; padding: 0; border: 0; }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell { display: block !important; width: 100%; padding: 0; border: 0; }
-	.hrxExpenses .hrxExTaxDefaults .hrxExTaxMobileLabel,
 	.hrxExpenses .hrxExExpenseTypes .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMSelect,
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMBtn,
-	.hrxExpenses .hrxExTaxDefaults .sapMListTblCell .sapMBtnInner,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell .sapMBtn,
 	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell .sapMBtnInner { width: 100%; }
 	.hrxExpenses .hrxExExpenseTypes .hrxExTypeActions .sapMBtn { flex: 1 1 0; width: auto; }
