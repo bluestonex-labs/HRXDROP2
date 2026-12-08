@@ -256,6 +256,7 @@
 
 .hrxApp .hrxPayslips .hrxPsRecallBar {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 12px;
 	padding: 12px 20px;
 	border-top: 1px solid var(--line);

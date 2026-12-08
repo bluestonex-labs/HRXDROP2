@@ -319,6 +319,7 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <ActionImport Name="retry" Action="PayslipService.retry"/>
         <ActionImport Name="markNotExpected" Action="PayslipService.markNotExpected"/>
         <ActionImport Name="undoNotExpected" Action="PayslipService.undoNotExpected"/>
+        <ActionImport Name="confirmReleasedMonth" Action="PayslipService.confirmReleasedMonth"/>
         <FunctionImport Name="releaseCheck" Function="PayslipService.releaseCheck"/>
         <FunctionImport Name="recentReleases" Function="PayslipService.recentReleases"/>
         <ActionImport Name="recordSpotCheck" Action="PayslipService.recordSpotCheck"/>
@@ -402,9 +403,9 @@ const server = http.createServer((req, res) => {
 
 	// Testing aid: a zip of dummy payslips to try the upload with.
 	if (path === "/standin/sample.zip") {
-		const kind = url.searchParams.get("kind") === "old" ? "old" : "month";
+		const kind = ["old", "released"].includes(url.searchParams.get("kind")) ? url.searchParams.get("kind") : "month";
 		res.setHeader("Access-Control-Allow-Origin", "*");
-		return sendFile(res, uploads.sampleZip(kind), "application/zip", kind === "old" ? "sample-old-payslips.zip" : "sample-payslips.zip");
+		return sendFile(res, uploads.sampleZip(kind), "application/zip", "sample-" + kind + "-payslips.zip");
 	}
 
 	if (!path.startsWith(ROOT)) {
@@ -468,7 +469,7 @@ const server = http.createServer((req, res) => {
 	}
 
 	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
-	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected|ActivityLog|releaseCheck|recordSpotCheck|release|cancelRelease|emergencyRelease|recentReleases)/.test(rest) &&
+	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected|confirmReleasedMonth|ActivityLog|releaseCheck|recordSpotCheck|release|cancelRelease|emergencyRelease|recentReleases)/.test(rest) &&
 		!admins.has(person.email)) {
 		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
 	}
@@ -482,7 +483,7 @@ const server = http.createServer((req, res) => {
 		return send(res, 200, {
 			value: JSON.stringify({
 				runPeriod: run,
-				needsAttention: payslips.filter((p) => ["NeedsAttention", "SendAnotherWay"].includes(p.Status)).length,
+				needsAttention: payslips.filter((p) => ["NeedsAttention", "SendAnotherWay", "Held"].includes(p.Status)).length,
 				ready: payslips.filter((p) => ["Ready", "Scheduled"].includes(p.Status)).length,
 				releasedForRun: releasedFor.size,
 				activePeople: active.length,
@@ -561,7 +562,7 @@ const server = http.createServer((req, res) => {
 
 	// Fixing exceptions and the missing list: each takes a JSON body.
 	const ACTIONS = { "/resolve": "resolve", "/reject": "reject", "/markSent": "markSent", "/retry": "retry",
-		"/markNotExpected": "markNotExpected", "/undoNotExpected": "undoNotExpected" };
+		"/markNotExpected": "markNotExpected", "/undoNotExpected": "undoNotExpected", "/confirmReleasedMonth": "confirmReleasedMonth" };
 	if (ACTIONS[rest] && req.method === "POST") {
 		let raw = "";
 		req.on("data", (chunk) => {

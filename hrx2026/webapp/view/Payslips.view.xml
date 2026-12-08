@@ -179,14 +179,14 @@
 							visible="{= !!${adm>/release} }"
 							class="hrxPsCardStrip" />
 
-						<Table id="allPayslipsTable" items="{adm>/rows}" noDataText="{i18n>psNoneMatch}" fixedLayout="false" class="hrxPsTable">
+						<Table id="allPayslipsTable" items="{adm>/rows}" popinLayout="GridSmall" noDataText="{i18n>psNoneMatch}" fixedLayout="false" class="hrxPsTable">
 							<columns>
 								<Column width="3rem"><Text text="" /></Column>
 								<Column><Text text="{i18n>psColEmployee}" /></Column>
-								<Column><Text text="{i18n>psColOffice}" /></Column>
+								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>psColOffice}" /></Column>
 								<Column><Text text="{i18n>psColPeriod}" /></Column>
 								<Column><Text text="{i18n>psColStatus}" /></Column>
-								<Column><Text text="{i18n>psColReleased}" /></Column>
+								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>psColReleased}" /></Column>
 								<Column hAlign="End"><Text text="" /></Column>
 							</columns>
 							<items>
@@ -288,6 +288,34 @@
 					<VBox visible="{= !!${up>/summary} }" renderType="Bare" class="hrxPsSection">
 						<MessageStrip text="{up>/summary/main}" type="{up>/summary/mainType}" showIcon="true" enableFormattedText="true" />
 						<Text text="{up>/summary/ignored}" visible="{= !!${up>/summary/ignored} }" class="hrxPsTileSub" />
+					</VBox>
+
+					<!-- ==== Payslips for months already released: added only once confirmed ==== -->
+					<VBox visible="{= ${fix>/held}.length > 0 }" renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{i18n>psHeldTitle}" level="H2" class="hrxPsCardTitle" />
+							<Text text="{i18n>psHeldHint}" class="hrxPsTileSub" />
+						</HBox>
+						<Table id="heldTable" items="{fix>/held}" fixedLayout="false" class="hrxPsTable">
+							<columns>
+								<Column><Text text="{i18n>psColPeriod}" /></Column>
+								<Column hAlign="End"><Text text="" /></Column>
+							</columns>
+							<items>
+								<ColumnListItem vAlign="Middle">
+									<cells>
+										<VBox renderType="Bare">
+											<Text text="{fix>title}" class="hrxPsPeriodText" />
+											<Text text="{fix>names}" class="hrxPsTileSub" />
+										</VBox>
+										<HBox justifyContent="End" renderType="Bare" class="hrxPsRowActions">
+											<Button text="{i18n>psHeldReject}" press=".onRejectHeld" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+											<Button text="{i18n>psHeldAdd}" press=".onAddHeld" class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+										</HBox>
+									</cells>
+								</ColumnListItem>
+							</items>
+						</Table>
 					</VBox>
 
 					<!-- ==== Needs attention: the queue on the left, the payslip being fixed on the right ==== -->

@@ -151,15 +151,19 @@ module.exports = function (ctx) {
 				duplicateOf = c.duplicateOf || null;
 			}
 		}
+		// A payslip in order, for a month whose payslips have already gone out: held until a
+		// payslip admin confirms it should be added (plan, D7: "asks for confirmation first")
+		const held = !kind && period && period < ctx.runPeriod() &&
+			ctx.payslips.some((p) => p.ID !== row.ID && p.PayPeriod === period && p.Status === "Released");
 		Object.assign(row, {
 			email: m.person && kind !== "NoMatch" ? m.person.email : null,
 			PayPeriod: period || row.PayPeriod,
 			PayDate: found && found.payDate || row.PayDate,
 			NetPay: found && found.net ? Number(found.net).toFixed(2) : row.NetPay,
 			Currency: found && found.currency || row.Currency,
-			Status: !kind ? "Ready" : kind === "CannotSignIn" ? "SendAnotherWay" : "NeedsAttention",
-			Kind: kind,
-			Reason: reason,
+			Status: held ? "Held" : !kind ? "Ready" : kind === "CannotSignIn" ? "SendAnotherWay" : "NeedsAttention",
+			Kind: held ? "ReleasedMonth" : kind,
+			Reason: held ? "Month already released" : reason,
 			Candidates: m.candidates || [],
 			DuplicateOf: duplicateOf,
 			NameRead: found ? found.name : "",
@@ -197,12 +201,23 @@ module.exports = function (ctx) {
 				attention: rows.filter((p) => p.Status === "NeedsAttention" || p.Status === "SendAnotherWay").length,
 				periods,
 				nothingFor,
+				// Months already released that this upload has payslips for, waiting to be confirmed
+				held: heldMonths(rows),
 				cannotSignIn: rows.filter((p) => p.Kind === "CannotSignIn").map((p) => ctx.PEOPLE.find((q) => q.email === p.email).name),
 				ignored: batch.ignored
 			}
 		});
 		ctx.record(batch.ByName, "Uploaded", rows.length + " payslips" + (periods.length ? " for " +
 			periods.map(ctx.periodLabel).join(", ") : "") + " (" + batch.Summary.matched + " matched, " + batch.Summary.attention + " need attention)");
+	}
+
+	// The payslips held because their month has already been released, by month
+	function heldMonths(rows) {
+		const byMonth = {};
+		rows.filter((p) => p.Status === "Held").forEach((p) => {
+			byMonth[p.PayPeriod] = (byMonth[p.PayPeriod] || 0) + 1;
+		});
+		return Object.keys(byMonth).sort().map((period) => ({ period, count: byMonth[period] }));
 	}
 
 	// One payslip that needs a person, by ID
@@ -299,6 +314,27 @@ module.exports = function (ctx) {
 			}
 			sortInto(row, row.data);
 			return ok({ status: row.Status, reason: row.Reason });
+		},
+
+		/** @returns {Array<{period: string, count: number}>} every month with payslips held, from any upload */
+		heldMonths: () => heldMonths(ctx.payslips),
+
+		/**
+		 * The answer to "these payslips are for a month already released - add them?":
+		 * add makes them Ready (released with the next release, no notification for an
+		 * older month); otherwise they are rejected.
+		 */
+		confirmReleasedMonth(by, args) {
+			const rows = ctx.payslips.filter((p) => p.Status === "Held" && p.PayPeriod === args.period);
+			if (!rows.length) {
+				return fail(404, "Nothing is waiting for that month.");
+			}
+			rows.forEach((p) => Object.assign(p, args.add ?
+				{ Status: "Ready", Kind: "", Reason: "" } :
+				{ Status: "Rejected", Kind: "", Reason: "Not added: " + ctx.periodLabel(p.PayPeriod) + " had already been released" }));
+			ctx.record(by, args.add ? "Added to a released month" : "Not added to a released month",
+				rows.length + " payslip" + (rows.length === 1 ? "" : "s") + " for " + ctx.periodLabel(args.period));
+			return ok({ count: rows.length });
 		},
 
 		markNotExpected(by, args) {
@@ -408,7 +444,8 @@ module.exports = function (ctx) {
 
 		/**
 		 * A zip of dummy payslips to try the upload with (testing aid; the app never asks).
-		 * @param {string} kind "month" (this month's run, with things to fix) or "old" (history)
+		 * @param {string} kind "month" (this month's run, with things to fix), "old" (history)
+		 *   or "released" (months already released)
 		 * @returns {Buffer} the zip
 		 */
 		sampleZip(kind) {
@@ -419,6 +456,14 @@ module.exports = function (ctx) {
 				"Net pay:         " + net + " " + currency
 			]);
 			const day = ctx.payDateOf(run);
+			// A corrected October payslip for Helen (her first was recalled) and a second
+			// November one for Megan: October and November have already been released
+			if (kind === "released") {
+				return ctx.files.zip([
+					{ name: "Payslip " + ctx.payDateOf("2026-10") + " (Helen corrected).pdf", data: slip("MARSH, Helen", "P0419", ctx.payDateOf("2026-10"), "2512.80", "GBP") },
+					{ name: "Payslip " + ctx.payDateOf("2026-11") + " (Megan).pdf", data: slip("Megan Price", "P0377", ctx.payDateOf("2026-11"), "2690.12", "GBP") }
+				]);
+			}
 			const entries = kind === "old" ? ["2025-01", "2025-02", "2025-03"].flatMap((m) => [
 				{ name: "Payslip " + ctx.payDateOf(m) + " (Helen).pdf", data: slip("MARSH, Helen", "P0419", ctx.payDateOf(m), "2480.10", "GBP") },
 				{ name: "Payslip " + ctx.payDateOf(m) + " (Sam).pdf", data: slip("Sam Evans", "P0102", ctx.payDateOf(m), "3101.20", "GBP") }

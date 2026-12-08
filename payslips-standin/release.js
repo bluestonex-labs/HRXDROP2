@@ -79,6 +79,8 @@ module.exports = function (ctx) {
 		// A payslip that needs a person: its reason says who when HRX knows, otherwise the name read
 		exceptions.forEach((p) => blockers.push({ payslip: p.ID, kind: "exception",
 			text: personOf(p) ? p.Reason : "\u201c" + (p.NameRead || p.FileName || "A payslip") + "\u201d: " + p.Reason }));
+		ctx.uploads.heldMonths().forEach((h) => blockers.push({ kind: "held", period: h.period,
+			text: h.count + " payslip" + (h.count === 1 ? "" : "s") + " for " + ctx.periodLabel(h.period) + " (already released) waiting to be added" }));
 		missing.forEach((p) => blockers.push({ kind: "missing", text: p.name + " has no payslip for " + ctx.periodLabel(run) }));
 		if (ready().length && done < need.length) {
 			blockers.push({ kind: "spot", text: s.failed ? "A spot check failed: every matched payslip must be checked (" + done + " of " + need.length + ")" :

@@ -33,6 +33,6 @@ Reload the app after switching.
 ## Trying an upload and a release
 
 - `http://localhost:4005/standin/sample.zip` - a zip of this month's dummy payslips,
-  some with things to fix; `?kind=old` gives older months (history).
+  some with things to fix; `?kind=old` gives older months (history), `?kind=released` payslips for months already released.
 - "Release in 15 minutes" goes after 20 seconds here, so it can be tried.
 - Everything resets when the stand-in restarts.

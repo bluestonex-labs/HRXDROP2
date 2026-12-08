@@ -32,7 +32,7 @@ sap.ui.define([
 	// The status filters on All payslips: what each shows, as an OData condition.
 	var STATUS_FILTERS = [
 		{ key: "", textKey: "psFilterAll", filter: "" },
-		{ key: "attention", textKey: "psFilterAttention", filter: "(Status eq 'NeedsAttention')" },
+		{ key: "attention", textKey: "psFilterAttention", filter: "(Status eq 'NeedsAttention' or Status eq 'Held')" },
 		{ key: "ready", textKey: "psFilterReady", filter: "(Status eq 'Ready' or Status eq 'Scheduled')" },
 		{ key: "released", textKey: "psFilterReleased", filter: "(Status eq 'Released')" },
 		{ key: "recalled", textKey: "psFilterRecalled", filter: "(Status eq 'Recalled')" },
@@ -49,6 +49,8 @@ sap.ui.define([
 		"Not expected": "Information",
 		"Expected again": "Information",
 		"Sent another way": "Success",
+		"Added to a released month": "Information",
+		"Not added to a released month": "Warning",
 		"Spot check passed": "Success",
 		"Spot check failed": "Warning",
 		"Release scheduled": "Information",
@@ -66,6 +68,7 @@ sap.ui.define([
 	// How each status is shown: its text and its colour (ObjectStatus state).
 	var STATUS_LOOK = {
 		NeedsAttention: { textKey: "psStatusAttention", state: "Warning" },
+		Held: { textKey: "psStatusHeld", state: "Warning" },
 		Ready: { textKey: "psStatusReady", state: "Information" },
 		Scheduled: { textKey: "psStatusScheduled", state: "Information" },
 		Released: { textKey: "psStatusReleased", state: "Success" },
@@ -193,7 +196,9 @@ sap.ui.define([
 				period: "",
 				rejectReason: "",
 				ne: { employee: "", name: "", reason: "", note: "" },
-				neReasons: []
+				neReasons: [],
+				// Payslips held because their month has already been released, one line per month
+				held: []
 			}), "fix");
 
 			// The Activity log: the entries loaded so far, how many match, and the filters
@@ -547,6 +552,7 @@ sap.ui.define([
 			}.bind(this));
 			this._poll();
 			this._loadExceptions();
+			this._loadHeld();
 			this._loadRelease();
 		},
 
@@ -823,6 +829,60 @@ sap.ui.define([
 				"psExpectedAgain").catch(function () { /* shown by _fixAction */ });
 		},
 
+		/* ---- Payslips for months already released ---- */
+
+		/**
+		 * Reads the payslips held because their month has already been released, and
+		 * groups them by month: each month is added or rejected as a whole.
+		 */
+		_loadHeld: function () {
+			var oFix = this.getView().getModel("fix");
+			PayslipService.listPayslips({ filter: "Status eq 'Held'", skip: 0, top: 500 }).then(function (oList) {
+				var mMonths = {};
+				oList.rows.forEach(function (oRow) {
+					mMonths[oRow.PayPeriod] = (mMonths[oRow.PayPeriod] || []).concat(oRow.EmployeeName || oRow.NameRead || oRow.FileName);
+				});
+				oFix.setProperty("/held", Object.keys(mMonths).sort().map(function (sPeriod) {
+					var aNames = mMonths[sPeriod];
+					return {
+						period: sPeriod,
+						title: this._text(aNames.length === 1 ? "psHeldOne" : "psHeldCount", [aNames.length, periodText(sPeriod)]),
+						names: aNames.join(", ")
+					};
+				}, this));
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorExceptions"), { details: oError.message });
+			}.bind(this));
+		},
+
+		/**
+		 * Add them: the held payslips for that month become ready, and go out with the
+		 * next release (an older month brings no notification).
+		 */
+		onAddHeld: function (oEvent) {
+			var sPeriod = oEvent.getSource().getBindingContext("fix").getProperty("period");
+			this._fixAction(PayslipService.confirmReleasedMonth(sPeriod, true), "psHeldAdded")
+				.catch(function () { /* shown by _fixAction */ });
+		},
+
+		/**
+		 * Don't add: the held payslips for that month are rejected. Asked first, as it
+		 * cannot be undone (they would need uploading again).
+		 */
+		onRejectHeld: function (oEvent) {
+			var oMonth = oEvent.getSource().getBindingContext("fix").getObject();
+			MessageBox.confirm(this._text("psHeldRejectConfirm", [periodText(oMonth.period)]), {
+				actions: [this._text("psHeldReject"), MessageBox.Action.CANCEL],
+				emphasizedAction: this._text("psHeldReject"),
+				onClose: function (sAction) {
+					if (sAction === this._text("psHeldReject")) {
+						this._fixAction(PayslipService.confirmReleasedMonth(oMonth.period, false), "psHeldRejected")
+							.catch(function () { /* shown by _fixAction */ });
+					}
+				}.bind(this)
+			});
+		},
+
 		_dialog: function (sKey, sName) {
 			if (!this[sKey]) {
 				this[sKey] = Fragment.load({ id: this.getView().getId(), name: sName, controller: this }).then(function (oDialog) {
@@ -949,10 +1009,15 @@ sap.ui.define([
 			var sPeriods = aPeriods.length === 1 ? periodText(aPeriods[0]) :
 				this._text("psSeveralPeriods", [periodText(aPeriods[0]), periodText(aPeriods[aPeriods.length - 1])]);
 			var aIgnored = oSummary.ignored || [];
+			// Payslips for months already released, waiting to be added (Months already released)
+			var iHeld = (oSummary.held || []).reduce(function (iSum, oMonth) {
+				return iSum + oMonth.count;
+			}, 0);
 			return {
 				main: this._text("psSummaryMain", [oSummary.sorted, sPeriods, oSummary.matched, oSummary.attention]) +
+					(iHeld ? " " + this._text(iHeld === 1 ? "psSummaryHeldOne" : "psSummaryHeldCount", [iHeld]) : "") +
 					(aIgnored.length ? " " + this._text(aIgnored.length === 1 ? "psIgnoredOne" : "psIgnoredCount", [aIgnored.length]) : ""),
-				mainType: oSummary.attention ? "Warning" : "Success",
+				mainType: oSummary.attention || iHeld ? "Warning" : "Success",
 				ignored: aIgnored.length ? this._text("psIgnoredList", [aIgnored.map(function (o) {
 					return o.name + " (" + o.reason + ")";
 				}).join(", ")]) : ""
@@ -1107,7 +1172,7 @@ sap.ui.define([
 			if (oBlocker.payslip) {
 				this._showException(oBlocker.payslip);
 			}
-			var oTarget = this.byId({ exception: "exceptionList", missing: "missingTable", spot: "spotTable" }[oBlocker.kind]);
+			var oTarget = this.byId({ exception: "exceptionList", missing: "missingTable", spot: "spotTable", held: "heldTable" }[oBlocker.kind]);
 			if (oTarget && oTarget.getDomRef()) {
 				oTarget.getDomRef().scrollIntoView({ behavior: "smooth", block: "center" });
 			}
@@ -1403,8 +1468,8 @@ sap.ui.define([
 				releasedBy: oPayslip.ReleasedBy ? this._text("psReleasedBy", [oPayslip.ReleasedBy]) : "",
 				canPick: oPayslip.Status === "Released",
 				picked: bPicked,
-				canView: ["Released", "Ready", "Scheduled", "Sent", "Recalled"].indexOf(oPayslip.Status) !== -1,
-				needsReview: oPayslip.Status === "NeedsAttention" || oPayslip.Status === "SendAnotherWay",
+				canView: ["Released", "Ready", "Scheduled", "Sent", "Recalled", "Held"].indexOf(oPayslip.Status) !== -1,
+				needsReview: ["NeedsAttention", "SendAnotherWay", "Held"].indexOf(oPayslip.Status) !== -1,
 				periodKey: oPayslip.PayPeriod,
 				employeeName: oPayslip.EmployeeName
 			};

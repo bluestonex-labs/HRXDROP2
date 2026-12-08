@@ -394,6 +394,16 @@ sap.ui.define([
 			return Hrx.request(ROOT + "/recentReleases()").then(Hrx._unwrap);
 		},
 
+		/**
+		 * The answer for payslips held because their month has already been released.
+		 * @param {string} sPeriod the month, "yyyy-MM"
+		 * @param {boolean} bAdd true to add them (ready for the next release), false to reject them
+		 * @returns {Promise<{count: number}>} how many were added or rejected
+		 */
+		confirmReleasedMonth: function (sPeriod, bAdd) {
+			return this._post("confirmReleasedMonth", { period: sPeriod, add: bAdd });
+		},
+
 		_post: function (sAction, oBody) {
 			return Hrx.request(ROOT + "/" + sAction, {
 				method: "POST",
