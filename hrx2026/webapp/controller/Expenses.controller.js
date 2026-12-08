@@ -1668,7 +1668,7 @@ sap.ui.define([
 				vehicleType: "OWN_CAR_VAN",
 				passengerCount: oMileage.passengerCount || 0,
 				annualBusinessMilesBeforeSegment: oSplit.remainingBefore,
-				mileageBandAcknowledged: true,
+				mileageBandAcknowledged: oMileage.mileageBandAcknowledged === true,
 				milesCount: oSplit.remainingMiles,
 				ratePerMile: fLaterRate
 			};

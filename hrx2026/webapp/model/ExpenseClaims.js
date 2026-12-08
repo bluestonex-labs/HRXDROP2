@@ -75,6 +75,10 @@ sap.ui.define([], function () {
 			String(oToday.getDate()).padStart(2, "0");
 	}
 
+	function hasNumber(vValue) {
+		return vValue !== null && vValue !== undefined && vValue !== "" && !isNaN(Number(vValue));
+	}
+
 	/**
 	 * @param {object[]} aRows expense or mileage rows
 	 * @param {string} sDateProperty the ISO date field used to sort
@@ -90,6 +94,15 @@ sap.ui.define([], function () {
 			if (oA.date !== oB.date) {
 				var iDateOrder = oA.date.localeCompare(oB.date);
 				return bDescending ? -iDateOrder : iDateOrder;
+			}
+			// Mileage rows on one day: the service stores no order, but each row stores its
+			// miles before it, so a reload shows them in the order they were claimed
+			var bMilesA = hasNumber(oA.row.annualBusinessMilesBeforeSegment);
+			var bMilesB = hasNumber(oB.row.annualBusinessMilesBeforeSegment);
+			if (bMilesA && !bMilesB) { return -1; }
+			if (!bMilesA && bMilesB) { return 1; }
+			if (bMilesA && Number(oA.row.annualBusinessMilesBeforeSegment) !== Number(oB.row.annualBusinessMilesBeforeSegment)) {
+				return Number(oA.row.annualBusinessMilesBeforeSegment) - Number(oB.row.annualBusinessMilesBeforeSegment);
 			}
 			return oA.index - oB.index;
 		}).map(function (oEntry) {

@@ -148,6 +148,37 @@ sap.ui.define([
 		}, 0);
 	});
 
+	QUnit.test("a split does not acknowledge the remaining segment for the claimant", function (assert) {
+		var done = assert.async();
+		var oOldUpdateMileage = ExpenseService.updateMileage;
+		var oOldMileage = ExpenseService.mileage;
+		var oOldAddMileage = ExpenseService.addMileage;
+		var oRemainder;
+		var oClaim = { ID: "claim-ack", country: "UK", mileageClaims: [{
+			ID: "mileage-first", tripDate: "2026-12-08", trip_ID: "trip-1", engineType: "Petrol", vehicleType: "OWN_CAR_VAN",
+			passengerCount: 0, milesCount: 50, annualBusinessMilesBeforeSegment: 9990, mileageBandAcknowledged: false, ratePerMile: 0.55
+		}] };
+		var oController = Object.create(ExpensesController.prototype);
+		oController._pWrites = Promise.resolve();
+		oController._oPolicyGuidance = { mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000, carVanFirstRate: 0.55, carVanLaterRate: 0.25 };
+		oController._model = function () { return { getProperty: function () { return oClaim; } }; };
+		oController._flushChanges = function () { return Promise.resolve(); };
+		oController._decorate = function () {};
+		oController._showError = function (oError) { assert.notOk(oError, "no error"); };
+		ExpenseService.updateMileage = function () { return Promise.resolve(); };
+		ExpenseService.mileage = function () { return Promise.resolve(oClaim.mileageClaims[0]); };
+		ExpenseService.addMileage = function (sClaimId, oFields) { oRemainder = oFields; return Promise.resolve(Object.assign({ ID: "mileage-second" }, oFields)); };
+
+		oController.onSplitMileageAtBand({ getSource: function () { return { getBindingContext: function () { return { getObject: function () { return oClaim.mileageClaims[0]; } }; } }; } });
+		setTimeout(function () {
+			ExpenseService.updateMileage = oOldUpdateMileage;
+			ExpenseService.mileage = oOldMileage;
+			ExpenseService.addMileage = oOldAddMileage;
+			assert.strictEqual(oRemainder.mileageBandAcknowledged, false, "the new segment is acknowledged only when the first one was");
+			done();
+		}, 0);
+	});
+
 	QUnit.test("saving a mileage change refreshes the saved row and rate without an error", function (assert) {
 		var done = assert.async();
 		var oOldUpdateMileage = ExpenseService.updateMileage;

@@ -159,6 +159,28 @@ sap.ui.define([
 		assert.deepEqual(ExpenseClaims.sortRowsByDate(aRows, "tripDate").map(function (oRow) { return oRow.ID; }), ["earlier", "later", "new"]);
 	});
 
+	QUnit.test("a split claim keeps its row order after a reload, whatever order the service answers", function (assert) {
+		var oGuidance = { mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000, carVanFirstRate: 0.55, carVanLaterRate: 0.25 };
+		var oFirst = { ID: "first", tripDate: "2026-12-08", trip_ID: "t", vehicleType: "OWN_CAR_VAN", milesCount: 10, annualBusinessMilesBeforeSegment: "9990.00", ratePerMile: "0.5500" };
+		var oRemainder = { ID: "remainder", tripDate: "2026-12-08", trip_ID: "t", vehicleType: "OWN_CAR_VAN", milesCount: 40, annualBusinessMilesBeforeSegment: "10000.00", ratePerMile: "0.2500" };
+		var aReloaded = [oRemainder, oFirst];
+		var aTrips = [{ ID: "t" }];
+		var fnIds = function (aRows) { return aRows.map(function (oRow) { return oRow.ID; }); };
+
+		assert.deepEqual(fnIds(ExpenseClaims.sortRowsByDate(aReloaded, "tripDate")), ["first", "remainder"], "the row with fewer miles before it comes first");
+		assert.deepEqual(fnIds(ExpenseClaims.groupRowsByTrip(aReloaded, aTrips, "tripDate", "none")), ["first", "remainder"], "also inside the trip group");
+		assert.strictEqual(ExpenseClaims.mileageBeforeSegment(oFirst, aReloaded, oGuidance), 9990, "the 10 mile row starts at the declared 9,990");
+		assert.strictEqual(ExpenseClaims.mileageRateForSegment(oFirst, aReloaded, oGuidance), 0.55, "55p is right for miles before 10,000");
+		assert.strictEqual(ExpenseClaims.mileageRateForSegment(oRemainder, aReloaded, oGuidance), 0.25, "25p is right after 10,000");
+		assert.strictEqual(ExpenseClaims.mileageSplitDetails(oFirst, aReloaded, oGuidance), null, "the two rows no longer cross 10,000 each");
+	});
+
+	QUnit.test("rows of one day without a saved declaration keep the order they came in", function (assert) {
+		var aRows = [{ ID: "a", tripDate: "2026-12-08" }, { ID: "b", tripDate: "2026-12-08", annualBusinessMilesBeforeSegment: 100 }, { ID: "c", tripDate: "2026-12-08" }];
+
+		assert.deepEqual(ExpenseClaims.sortRowsByDate(aRows, "tripDate").map(function (oRow) { return oRow.ID; }), ["b", "a", "c"]);
+	});
+
 	QUnit.test("a home-currency receipt becomes one line that carries the printed VAT", function (assert) {
 		var aLines = ExpenseClaims.linesFromReading({
 			expenseDate: "2026-12-01", vendor: "Cafe", grossAmount: 53.5, vatAmount: 8.92, matchedType: "FOOD",
