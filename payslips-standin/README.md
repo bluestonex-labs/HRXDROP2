@@ -29,3 +29,10 @@ is no sign-in, so the stand-in keeps a current user you can switch while testing
 - `http://localhost:4005/standin/signin?as=sam.evans@example.test&admin=true` - a payslip admin
 
 Reload the app after switching.
+
+## Trying an upload and a release
+
+- `http://localhost:4005/standin/sample.zip` - a zip of this month's dummy payslips,
+  some with things to fix; `?kind=old` gives older months (history).
+- "Release in 15 minutes" goes after 20 seconds here, so it can be tried.
+- Everything resets when the stand-in restarts.

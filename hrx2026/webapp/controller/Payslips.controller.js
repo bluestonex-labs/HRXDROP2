@@ -141,7 +141,10 @@ sap.ui.define([
 				picked: {},
 				pickedCount: 0,
 				allPicked: false,
-				recallReason: ""
+				recallReason: "",
+				// Set from Recent releases: only the payslips of that release
+				release: "",
+				releaseText: ""
 			}), "adm");
 
 			// Upload and release (payslip admins): the pay-day banner, the upload being
@@ -172,6 +175,25 @@ sap.ui.define([
 				ne: { employee: "", name: "", reason: "", note: "" },
 				neReasons: []
 			}), "fix");
+
+			// Spot check and release: what is ready, the payslips picked for the spot check,
+			// what stands in the way, the release chosen, and the recent releases.
+			this.getView().setModel(new JSONModel({
+				check: null,
+				ready: 0,
+				readyText: "",
+				picks: [],
+				spotText: "",
+				blockers: [],
+				history: "",
+				checked: false,
+				mode: "in15",
+				modes: [],
+				scheduled: null,
+				scheduledText: "",
+				recent: [],
+				emergency: { reason: "", understood: false, problems: [], notCovered: "" }
+			}), "rel");
 
 			this.getOwnerComponent().getRouter().getRoute("payslips")
 				.attachPatternMatched(this._onRouteMatched, this);
@@ -255,6 +277,7 @@ sap.ui.define([
 			oViewModel.setProperty("/tab", bAllowed ? sKey : "mine");
 			oViewModel.setProperty("/tabTitle", oEvent.getParameter("item").getText());
 			if (bAllowed && sKey === "all") {
+				this.getView().getModel("adm").setProperty("/release", "");
 				this._loadAll();
 			}
 			if (bAllowed && sKey === "upload") {
@@ -487,6 +510,7 @@ sap.ui.define([
 			}.bind(this));
 			this._poll();
 			this._loadExceptions();
+			this._loadRelease();
 		},
 
 		/* ---- What needs a person (exceptions) and who is missing ---- */
@@ -875,6 +899,7 @@ sap.ui.define([
 		_stopPolling: function () {
 			clearTimeout(this._iPoll);
 			this._iPoll = null;
+			clearTimeout(this._iReleaseTimer);
 		},
 
 		/**
@@ -895,6 +920,262 @@ sap.ui.define([
 					return o.name + " (" + o.reason + ")";
 				}).join(", ")]) : ""
 			};
+		},
+
+		/* ---- Spot check and release ---- */
+
+		/**
+		 * Reads what stands between the matched payslips and release (the spot check,
+		 * what still needs fixing, who has nothing), any release waiting to go, and the
+		 * recent releases. A release waiting to go is read again once it is due.
+		 * @returns {Promise} settles once loaded
+		 */
+		_loadRelease: function () {
+			var oRel = this.getView().getModel("rel");
+			clearTimeout(this._iReleaseTimer);
+
+			PayslipService.recentReleases().then(function (aReleases) {
+				oRel.setProperty("/recent", aReleases.map(function (oRelease) {
+					return {
+						ID: oRelease.ID,
+						title: this._text(oRelease.Count === 1 ? "psRecentOne" : "psRecentCount", [oRelease.Count,
+							oRelease.Periods.map(periodText).join(", ")]),
+						sub: formatter.dateTime(oRelease.At) + " · " + oRelease.ByName + " · " + this._text("psMode_" + oRelease.Mode),
+						stateText: this._text(oRelease.Emergency ? "psRelEmergency" : "psRel" + oRelease.State),
+						state: oRelease.State === "Released" ? (oRelease.Emergency ? "Warning" : "Success") : oRelease.State === "Cancelled" ? "None" : "Information",
+						reason: oRelease.Reason || "",
+						canSelect: oRelease.State === "Released"
+					};
+				}, this));
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorRelease"), { details: oError.message });
+			}.bind(this));
+
+			return PayslipService.releaseCheck().then(this._showRelease.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorRelease"), { details: oError.message });
+			}.bind(this));
+		},
+
+		/**
+		 * Shows the release check: the payslips picked for the spot check (and how each
+		 * went), the reasons release is blocked, the release choices and any release
+		 * waiting to go.
+		 * @param {object} oCheck from releaseCheck
+		 */
+		_showRelease: function (oCheck) {
+			var oRel = this.getView().getModel("rel");
+			var oPeople = {};
+
+			oRel.setProperty("/check", oCheck);
+			oRel.setProperty("/ready", oCheck.ready);
+			oRel.setProperty("/readyText", oCheck.ready ? this._text(oCheck.ready === 1 ? "psReadyOne" : "psReadyCount",
+				[oCheck.ready, oCheck.readyPeriods.map(periodText).join(", ")]) : "");
+			oRel.setProperty("/spotText", oCheck.spot.failed ? this._text("psSpotAll", [oCheck.spot.done, oCheck.spot.required]) :
+				this._text("psSpotSome", [oCheck.spot.done, oCheck.spot.required]));
+			oRel.setProperty("/history", oCheck.history && oCheck.history.length ?
+				this._text("psHistoryNote", [oCheck.history.map(periodText).join(", ")]) : "");
+			oRel.setProperty("/blockers", oCheck.blockers);
+			oRel.setProperty("/modes", ["in15", "now", "payday", "pilot"].map(function (sMode) {
+				return { key: sMode, text: this._text("psModeChoice_" + sMode, [formatter.date(oCheck.payDay)]) };
+			}, this));
+			if (!oCheck.canRelease) {
+				oRel.setProperty("/checked", false);
+			}
+
+			// The picked payslips, with who HRX matched each to
+			PayslipService.listPayslips({ filter: "(Status eq 'Ready' or Status eq 'NeedsAttention')", skip: 0, top: 500 }).then(function (oList) {
+				oList.rows.forEach(function (oRow) {
+					oPeople[oRow.ID] = oRow;
+				});
+				oRel.setProperty("/picks", oCheck.spot.picks.map(function (sId) {
+					var oRow = oPeople[sId] || {};
+					var sResult = oCheck.spot.checked[sId] || "";
+					return {
+						ID: sId,
+						name: oRow.EmployeeName || oRow.NameRead || oRow.FileName || "",
+						more: [oRow.EmployeeNumber, oRow.Office, oRow.PayPeriod && periodText(oRow.PayPeriod)].filter(Boolean).join(" · "),
+						result: sResult,
+						resultText: sResult ? this._text(sResult === "pass" ? "psSpotPassed" : "psSpotFailed") : this._text("psSpotToDo"),
+						resultState: sResult === "pass" ? "Success" : sResult === "fail" ? "Error" : "None"
+					};
+				}, this));
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorRelease"), { details: oError.message });
+			}.bind(this));
+
+			oRel.setProperty("/scheduled", oCheck.scheduled);
+			oRel.setProperty("/scheduledText", oCheck.scheduled ? this._text("psScheduledText", [oCheck.scheduled.Count,
+				formatter.dateTime(oCheck.scheduled.At), oCheck.scheduled.ByName]) : "");
+			// Read again once the release waiting to go is due (the service releases it)
+			if (oCheck.scheduled) {
+				var iWait = new Date(oCheck.scheduled.At).getTime() - Date.now() + 1500;
+				this._iReleaseTimer = setTimeout(this._loadUpload.bind(this), Math.max(iWait, 1500));
+			}
+		},
+
+		/**
+		 * Check, on a payslip picked for the spot check: opens it, asking whether it is
+		 * the person HRX matched it to.
+		 */
+		onSpotCheck: function (oEvent) {
+			var oPick = oEvent.getSource().getBindingContext("rel").getObject();
+			this.getView().setModel(new JSONModel({
+				ID: oPick.ID,
+				admin: true,
+				spot: true,
+				title: this._text("psSpotTitle", [oPick.name]),
+				checked: this._text("psSpotQuestion", [oPick.name, oPick.more]),
+				stripType: "Information",
+				url: PayslipService.adminPayslipUrl(oPick.ID)
+			}), "psViewer");
+			this._viewer().then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onSpotPass: function () {
+			this._recordSpotCheck("pass");
+		},
+
+		/**
+		 * Wrong person: the payslip goes back to Needs attention, and every matched
+		 * payslip must now be checked before release (emergency release is blocked).
+		 */
+		onSpotFail: function () {
+			MessageBox.confirm(this._text("psSpotFailConfirm"), {
+				actions: [this._text("psSpotFailYes"), MessageBox.Action.CANCEL],
+				emphasizedAction: this._text("psSpotFailYes"),
+				onClose: function (sAction) {
+					if (sAction === this._text("psSpotFailYes")) {
+						this._recordSpotCheck("fail");
+					}
+				}.bind(this)
+			});
+		},
+
+		_recordSpotCheck: function (sResult) {
+			var sId = this.getView().getModel("psViewer").getProperty("/ID");
+			this.onCloseViewer();
+			this._fixAction(PayslipService.recordSpotCheck(sId, sResult), sResult === "pass" ? "psSpotPassDone" : "psSpotFailDone")
+				.catch(function () { /* shown by _fixAction */ });
+		},
+
+		/**
+		 * Fix now, on a reason release is blocked: goes to the payslip in Needs attention,
+		 * the missing list, or the spot check.
+		 */
+		onFixBlocker: function (oEvent) {
+			var oBlocker = oEvent.getSource().getBindingContext("rel").getObject();
+			this._closeDialog("_pEmergencyDialog");
+			if (oBlocker.payslip) {
+				this._showException(oBlocker.payslip);
+			}
+			var oTarget = this.byId({ exception: "exceptionList", missing: "missingTable", spot: "spotTable" }[oBlocker.kind]);
+			if (oTarget && oTarget.getDomRef()) {
+				oTarget.getDomRef().scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+		},
+
+		/**
+		 * Opens All payslips on just the matched payslips, to check the list before
+		 * ticking "I have checked the matched list".
+		 */
+		onViewMatchedList: function () {
+			var oAdm = this.getView().getModel("adm");
+			var oViewModel = this.getView().getModel("psView");
+			oAdm.setProperty("/release", "");
+			oAdm.setProperty("/status", "ready");
+			oAdm.setProperty("/period", "");
+			oAdm.setProperty("/office", "");
+			oAdm.setProperty("/search", "");
+			oViewModel.setProperty("/tab", "all");
+			oViewModel.setProperty("/tabTitle", this._text("psTabAll"));
+			this._stopPolling();
+			this._loadAll();
+		},
+
+		/**
+		 * Release, in the way chosen: in 15 minutes (can be cancelled until then), now,
+		 * on pay day at 09:00, or a pilot to the payslip admins only. Releasing now is
+		 * asked first, as people are told at once.
+		 */
+		onRelease: function () {
+			var oRel = this.getView().getModel("rel");
+			var sMode = oRel.getProperty("/mode");
+			var fnGo = function () {
+				this._fixAction(PayslipService.release(sMode), "psReleased_" + sMode).catch(function () { /* shown by _fixAction */ });
+			}.bind(this);
+			if (sMode !== "now") {
+				fnGo();
+				return;
+			}
+			MessageBox.confirm(this._text("psReleaseNowConfirm", [oRel.getProperty("/ready")]), {
+				actions: [this._text("psReleaseNowYes"), MessageBox.Action.CANCEL],
+				emphasizedAction: this._text("psReleaseNowYes"),
+				onClose: function (sAction) {
+					if (sAction === this._text("psReleaseNowYes")) {
+						fnGo();
+					}
+				}.bind(this)
+			});
+		},
+
+		onCancelRelease: function () {
+			this._fixAction(PayslipService.cancelRelease(this.getView().getModel("rel").getProperty("/scheduled/ID")), "psReleaseCancelled")
+				.catch(function () { /* shown by _fixAction */ });
+		},
+
+		/**
+		 * Emergency release: releases only what is in order. The dialog lists each
+		 * problem (with Fix now) and who will not get a payslip, and asks for a reason.
+		 */
+		onEmergencyRelease: function () {
+			var oRel = this.getView().getModel("rel");
+			var aNotCovered = oRel.getProperty("/check/notCovered") || [];
+			oRel.setProperty("/emergency", {
+				reason: "",
+				understood: false,
+				notCovered: aNotCovered.length ? this._text("psEmergencyNotCovered", [aNotCovered.join(", ")]) : ""
+			});
+			this._dialog("_pEmergencyDialog", "bsx.hrx.hrx2026.fragment.PayslipEmergencyDialog").then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onConfirmEmergency: function () {
+			var oEmergency = this.getView().getModel("rel").getProperty("/emergency");
+			this._fixAction(PayslipService.emergencyRelease(oEmergency.reason.trim()), "psEmergencyDone").then(function () {
+				this._closeDialog("_pEmergencyDialog");
+			}.bind(this)).catch(function () { /* shown by _fixAction; the dialog stays open */ });
+		},
+
+		onCancelEmergency: function () {
+			this._closeDialog("_pEmergencyDialog");
+		},
+
+		/**
+		 * Select payslips, on a recent release: All payslips showing only that release's
+		 * payslips, ready to tick and recall.
+		 */
+		onSelectRelease: function (oEvent) {
+			var oRelease = oEvent.getSource().getBindingContext("rel").getObject();
+			var oAdm = this.getView().getModel("adm");
+			var oViewModel = this.getView().getModel("psView");
+			oAdm.setProperty("/release", oRelease.ID);
+			oAdm.setProperty("/releaseText", this._text("psShowingRelease", [oRelease.title, oRelease.sub]));
+			oAdm.setProperty("/status", "");
+			oAdm.setProperty("/period", "");
+			oAdm.setProperty("/office", "");
+			oAdm.setProperty("/search", "");
+			oViewModel.setProperty("/tab", "all");
+			oViewModel.setProperty("/tabTitle", this._text("psTabAll"));
+			this._stopPolling();
+			this._loadAll();
+		},
+
+		onClearReleaseFilter: function () {
+			this.getView().getModel("adm").setProperty("/release", "");
+			this._reloadList();
 		},
 
 		/* =========================================================== */
@@ -996,6 +1277,9 @@ sap.ui.define([
 			}
 			if (oAdm.office) {
 				aParts.push("Office eq '" + oAdm.office.replace(/'/g, "''") + "'");
+			}
+			if (oAdm.release) {
+				aParts.push("ReleaseID eq '" + oAdm.release.replace(/'/g, "''") + "'");
 			}
 			var oStatus = STATUS_FILTERS.filter(function (o) {
 				return o.key === oAdm.status;

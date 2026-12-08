@@ -183,6 +183,7 @@ function adminRow(p) {
 		Reason: p.Reason,
 		ReleasedAt: p.ReleasedAt,
 		ReleasedBy: p.ReleasedBy,
+		ReleaseID: p.ReleaseID || null,
 		NameRead: p.NameRead,
 		NumberRead: p.NumberRead,
 		FileName: p.FileName || "",
@@ -280,6 +281,7 @@ function pdfOf(payslip, person) {
 const uploads = require("./upload")({
 	PEOPLE, payslips, addPayslip, record, runPeriod, periodLabel, payDateOf, files
 });
+const releases = require("./release")({ PEOPLE, payslips, record, runPeriod, periodLabel, payDateOf, uploads });
 
 /* ── the service's $metadata: just enough for the app to see the service is there ── */
 const METADATA = `<?xml version="1.0" encoding="utf-8"?>
@@ -303,6 +305,12 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <ActionImport Name="retry" Action="PayslipService.retry"/>
         <ActionImport Name="markNotExpected" Action="PayslipService.markNotExpected"/>
         <ActionImport Name="undoNotExpected" Action="PayslipService.undoNotExpected"/>
+        <FunctionImport Name="releaseCheck" Function="PayslipService.releaseCheck"/>
+        <FunctionImport Name="recentReleases" Function="PayslipService.recentReleases"/>
+        <ActionImport Name="recordSpotCheck" Action="PayslipService.recordSpotCheck"/>
+        <ActionImport Name="release" Action="PayslipService.release"/>
+        <ActionImport Name="cancelRelease" Action="PayslipService.cancelRelease"/>
+        <ActionImport Name="emergencyRelease" Action="PayslipService.emergencyRelease"/>
       </EntityContainer>
       <EntityType Name="MyPayslips" HasStream="true">
         <Key><PropertyRef Name="ID"/></Key>
@@ -438,7 +446,7 @@ const server = http.createServer((req, res) => {
 	}
 
 	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
-	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected)/.test(rest) &&
+	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected|releaseCheck|recordSpotCheck|release|cancelRelease|emergencyRelease|recentReleases)/.test(rest) &&
 		!admins.has(person.email)) {
 		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
 	}
@@ -550,12 +558,44 @@ const server = http.createServer((req, res) => {
 		return undefined;
 	}
 
+	// Spot check and release: what stands in the way, and the releases themselves.
+	if (rest === "/releaseCheck()") {
+		const result = releases.check();
+		return send(res, result.status, result.body);
+	}
+	if (rest === "/recentReleases()") {
+		const result = releases.recent();
+		return send(res, result.status, result.body);
+	}
+	const RELEASE_ACTIONS = { "/recordSpotCheck": "recordSpotCheck", "/release": "release", "/cancelRelease": "cancelRelease",
+		"/emergencyRelease": "emergencyRelease" };
+	if (RELEASE_ACTIONS[rest] && req.method === "POST") {
+		let raw = "";
+		req.on("data", (chunk) => {
+			raw += chunk;
+		});
+		req.on("end", () => {
+			let args;
+			try {
+				args = JSON.parse(raw || "{}");
+			} catch (e) {
+				return send(res, 400, { error: { message: "Not JSON" } });
+			}
+			const result = releases[RELEASE_ACTIONS[rest]](person.name, args, admins);
+			return send(res, result.status, result.body);
+		});
+		return undefined;
+	}
+
 	// Upload payslips (PDFs and zips, as multipart/form-data). Answers at once; the
 	// sorting carries on in the background (currentUpload shows how far it has got).
 	if (rest === "/upload" && req.method === "POST") {
 		const chunks = [];
 		req.on("data", (chunk) => chunks.push(chunk));
 		req.on("end", () => {
+			if (releases.isScheduled()) {
+				return send(res, 409, { error: { message: "A release is waiting to go. Upload once it has gone, or cancel it." } });
+			}
 			const result = uploads.start(person, files.formFiles(Buffer.concat(chunks), req.headers["content-type"]));
 			send(res, result.status, result.body);
 		});

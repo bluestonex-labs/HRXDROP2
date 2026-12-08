@@ -169,6 +169,16 @@
 							</Select>
 						</HBox>
 
+						<!-- From Recent releases: only that release's payslips -->
+						<MessageStrip
+							text="{adm>/releaseText}"
+							type="Information"
+							showIcon="true"
+							showCloseButton="true"
+							close=".onClearReleaseFilter"
+							visible="{= !!${adm>/release} }"
+							class="hrxPsCardStrip" />
+
 						<Table id="allPayslipsTable" items="{adm>/rows}" noDataText="{i18n>psNoneMatch}" fixedLayout="false" class="hrxPsTable">
 							<columns>
 								<Column width="3rem"><Text text="" /></Column>
@@ -263,7 +273,7 @@
 								buttonText="{i18n>psChooseFiles}"
 								icon="sap-icon://upload"
 								style="Emphasized"
-								enabled="{= !${up>/locked} &amp;&amp; !${up>/sorting} }"
+								enabled="{= !${up>/locked} &amp;&amp; !${up>/sorting} &amp;&amp; !${rel>/scheduled} }"
 								change=".onFilesChosen"
 								typeMissmatch=".onWrongFileType"
 								class="hrxPsChooser" />
@@ -378,7 +388,7 @@
 							<Title text="{fix>/missingTitle}" level="H2" class="hrxPsCardTitle" />
 							<Text text="{i18n>psMissingHint}" class="hrxPsTileSub" />
 						</HBox>
-						<Table items="{fix>/missing}" fixedLayout="false" class="hrxPsTable">
+						<Table id="missingTable" items="{fix>/missing}" fixedLayout="false" class="hrxPsTable">
 							<columns>
 								<Column><Text text="{i18n>psColEmployee}" /></Column>
 								<Column><Text text="{i18n>psColStatus}" /></Column>
@@ -395,6 +405,120 @@
 										<HBox justifyContent="End" renderType="Bare" class="hrxPsRowActions">
 											<Button text="{i18n>psNotExpected}" visible="{= !${fix>notExpected} }" press=".onNotExpected" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
 											<Button text="{i18n>psExpectedAfterAll}" visible="{fix>notExpected}" press=".onExpectedAgain" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+										</HBox>
+									</cells>
+								</ColumnListItem>
+							</items>
+						</Table>
+					</VBox>
+
+					<!-- ==== Release: spot check, what blocks release, and how to release ==== -->
+					<VBox renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{i18n>psReleaseTitle}" level="H2" class="hrxPsCardTitle" />
+							<Text text="{rel>/readyText}" class="hrxPsTileSub" />
+						</HBox>
+
+						<!-- A release waiting to go: can be cancelled until then -->
+						<HBox visible="{= !!${rel>/scheduled} }" alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsScheduled">
+							<MessageStrip text="{rel>/scheduledText}" type="Information" showIcon="true" />
+							<Button text="{i18n>psCancelRelease}" press=".onCancelRelease" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+						</HBox>
+
+						<Text text="{i18n>psNothingReady}" visible="{= !${rel>/ready} &amp;&amp; !${rel>/scheduled} }" class="hrxPsTileSub" />
+
+						<VBox visible="{= ${rel>/ready} > 0 }" renderType="Bare" class="hrxPsSection">
+							<MessageStrip text="{rel>/history}" type="Information" showIcon="true" visible="{= !!${rel>/history} }" />
+
+							<!-- The spot check: HRX picks which payslips to open -->
+							<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+								<Title text="{i18n>psSpotTitleList}" level="H3" class="hrxPsCardTitle" />
+								<Text text="{rel>/spotText}" class="hrxPsTileSub" />
+							</HBox>
+							<MessageStrip text="{i18n>psSpotFailedAll}" type="Error" showIcon="true" visible="{= !!${rel>/check/spot/failed} &amp;&amp; ${rel>/check/spot/done} &lt; ${rel>/check/spot/required} }" />
+							<Table id="spotTable" items="{rel>/picks}" fixedLayout="false" class="hrxPsTable">
+								<columns>
+									<Column><Text text="{i18n>psColEmployee}" /></Column>
+									<Column><Text text="{i18n>psColStatus}" /></Column>
+									<Column hAlign="End"><Text text="" /></Column>
+								</columns>
+								<items>
+									<ColumnListItem>
+										<cells>
+											<VBox renderType="Bare">
+												<Text text="{rel>name}" class="hrxPsPeriodText" />
+												<Text text="{rel>more}" class="hrxPsTileSub" />
+											</VBox>
+											<ObjectStatus text="{rel>resultText}" state="{rel>resultState}" />
+											<HBox justifyContent="End" renderType="Bare" class="hrxPsRowActions">
+												<Button text="{i18n>psSpotCheck}" icon="sap-icon://show" visible="{= !${rel>result} }" press=".onSpotCheck" class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+											</HBox>
+										</cells>
+									</ColumnListItem>
+								</items>
+							</Table>
+
+							<!-- What stands in the way of release -->
+							<VBox visible="{= ${rel>/blockers}.length > 0 }" renderType="Bare" class="hrxPsBlocked">
+								<Title text="{i18n>psBlockedTitle}" level="H3" class="hrxPsCardTitle" />
+								<List items="{rel>/blockers}" showSeparators="Inner" class="hrxPsBlockers">
+									<CustomListItem>
+										<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsBlocker">
+											<Text text="{rel>text}" />
+											<Button text="{i18n>psFixNow}" press=".onFixBlocker" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+										</HBox>
+									</CustomListItem>
+								</List>
+							</VBox>
+
+							<!-- Tick, choose when, release -->
+							<HBox wrap="Wrap" alignItems="Center" renderType="Bare" class="hrxPsReleaseBar">
+								<CheckBox selected="{rel>/checked}" enabled="{= !!${rel>/check/canRelease} }" text="{i18n>psCheckedList}" />
+								<Link text="{i18n>psViewMatched}" press=".onViewMatchedList" />
+							</HBox>
+							<HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsReleaseBar">
+								<HBox alignItems="Center" renderType="Bare" class="hrxPsRowActions">
+									<Select selectedKey="{rel>/mode}" items="{rel>/modes}" enabled="{= !!${rel>/check/canRelease} }">
+										<core:Item key="{rel>key}" text="{rel>text}" />
+									</Select>
+									<Button
+										text="{i18n>psReleaseButton}"
+										icon="sap-icon://paper-plane"
+										enabled="{= !!${rel>/check/canRelease} &amp;&amp; ${rel>/checked} }"
+										press=".onRelease"
+										class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+								</HBox>
+								<Button
+									text="{i18n>psEmergencyButton}"
+									visible="{= ${rel>/blockers}.length > 0 &amp;&amp; !!${rel>/check/canEmergency} }"
+									press=".onEmergencyRelease"
+									class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+							</HBox>
+						</VBox>
+					</VBox>
+
+					<!-- ==== Recent releases: open one to recall its payslips ==== -->
+					<VBox visible="{= ${rel>/recent}.length > 0 }" renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{i18n>psRecentTitle}" level="H2" class="hrxPsCardTitle" />
+						</HBox>
+						<Table items="{rel>/recent}" fixedLayout="false" class="hrxPsTable">
+							<columns>
+								<Column><Text text="{i18n>psColRelease}" /></Column>
+								<Column><Text text="{i18n>psColStatus}" /></Column>
+								<Column hAlign="End"><Text text="" /></Column>
+							</columns>
+							<items>
+								<ColumnListItem>
+									<cells>
+										<VBox renderType="Bare">
+											<Text text="{rel>title}" class="hrxPsPeriodText" />
+											<Text text="{rel>sub}" class="hrxPsTileSub" />
+											<Text text="{rel>reason}" visible="{= !!${rel>reason} }" class="hrxPsTileSub" />
+										</VBox>
+										<ObjectStatus text="{rel>stateText}" state="{rel>state}" />
+										<HBox justifyContent="End" renderType="Bare" class="hrxPsRowActions">
+											<Button text="{i18n>psSelectPayslips}" visible="{rel>canSelect}" press=".onSelectRelease" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
 										</HBox>
 									</cells>
 								</ColumnListItem>

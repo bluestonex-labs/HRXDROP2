@@ -476,3 +476,48 @@
 		max-height: 260px;
 	}
 }
+
+/* ── Release (payslip admins) ── */
+.hrxApp .hrxPayslips .hrxPsCard > .hrxPsSection,
+.hrxApp .hrxPayslips .hrxPsCard > .hrxPsScheduled {
+	padding: 14px 20px 18px;
+}
+
+.hrxApp .hrxPayslips .hrxPsCard > .hrxPsTileSub {
+	display: block;
+	padding: 14px 20px 18px;
+}
+
+.hrxApp .hrxPayslips .hrxPsScheduled {
+	display: flex;
+	gap: 12px;
+}
+
+.hrxApp .hrxPayslips .hrxPsScheduled > .sapMMsgStrip {
+	flex: 1 1 auto;
+}
+
+.hrxApp .hrxPayslips .hrxPsBlocked {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 14px;
+	border: 1px solid var(--signal);
+	border-radius: 10px;
+}
+
+.hrxApp .hrxPsBlocker {
+	display: flex;
+	gap: 12px;
+	width: 100%;
+	padding: 6px 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsReleaseBar {
+	display: flex;
+	gap: 12px;
+}
+
+.hrxApp .hrxPayslips .hrxPsCardStrip {
+	margin: 0 20px 12px;
+}

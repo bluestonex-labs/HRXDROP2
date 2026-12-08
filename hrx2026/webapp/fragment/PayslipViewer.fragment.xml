@@ -4,7 +4,8 @@
 
 	<!-- One payslip, as the PDF the service returned. The service only returns a
 	     payslip whose name and payroll number match the signed-in person, so the
-	     "Checked for you" line states what it checked. -->
+	     "Checked for you" line states what it checked. A payslip admin doing the spot
+	     check also gets Right person / Wrong person. -->
 	<Dialog
 		id="payslipViewer"
 		title="{psViewer>/title}"
@@ -25,6 +26,11 @@
 					height="62vh"
 					width="100%"
 					class="hrxPsPdf" />
+				<!-- Spot check (payslip admins): is this the person HRX matched it to? -->
+				<HBox visible="{= !!${psViewer>/spot} }" justifyContent="End" renderType="Bare" class="hrxPsRowActions">
+					<Button text="{i18n>psSpotWrong}" icon="sap-icon://decline" press=".onSpotFail" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+					<Button text="{i18n>psSpotRight}" icon="sap-icon://accept" press=".onSpotPass" class="hrxModalBtn hrxModalBtnPrimary hrxPsBtnSm" />
+				</HBox>
 			</VBox>
 		</content>
 		<beginButton>

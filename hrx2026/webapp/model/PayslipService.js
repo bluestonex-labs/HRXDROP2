@@ -324,6 +324,58 @@ sap.ui.define([
 			return this._post("undoNotExpected", { employee: sEmployee, period: sPeriod });
 		},
 
+		/**
+		 * What stands between the matched payslips and release: exceptions, people with
+		 * no payslip, the spot check (which payslips to check, and how far it has got),
+		 * and any release already waiting to go.
+		 * @returns {Promise<object>} ready, spot, blockers, canRelease, canEmergency, notCovered, payDay, scheduled, history
+		 */
+		releaseCheck: function () {
+			return Hrx.request(ROOT + "/releaseCheck()").then(Hrx._unwrap);
+		},
+
+		/**
+		 * @param {string} sId a payslip picked for the spot check
+		 * @param {string} sResult "pass" (right person) or "fail" (wrong person)
+		 * @returns {Promise<object>} the release check afterwards
+		 */
+		recordSpotCheck: function (sId, sResult) {
+			return this._post("recordSpotCheck", { payslip: sId, result: sResult });
+		},
+
+		/**
+		 * @param {string} sMode "in15" (in 15 minutes), "now", "payday" (pay day at 09:00) or "pilot" (payslip admins only)
+		 * @returns {Promise<{ID: string, State: string, ScheduledFor: string, Count: number}>} the release
+		 */
+		release: function (sMode) {
+			return this._post("release", { mode: sMode, checked: true });
+		},
+
+		/**
+		 * @param {string} sRelease a release waiting to go
+		 * @returns {Promise} settles once cancelled (its payslips are ready again)
+		 */
+		cancelRelease: function (sRelease) {
+			return this._post("cancelRelease", { release: sRelease });
+		},
+
+		/**
+		 * Releases only the payslips that are in order, with a reason. Other payslip
+		 * admins are told, and it is recorded.
+		 * @param {string} sReason why (at least 10 characters)
+		 * @returns {Promise<{ID: string, Count: number}>} the release
+		 */
+		emergencyRelease: function (sReason) {
+			return this._post("emergencyRelease", { reason: sReason, understood: true });
+		},
+
+		/**
+		 * @returns {Promise<Array<object>>} the last 10 releases: ID, At, ByName, Mode, Count, Periods, State, Emergency
+		 */
+		recentReleases: function () {
+			return Hrx.request(ROOT + "/recentReleases()").then(Hrx._unwrap);
+		},
+
 		_post: function (sAction, oBody) {
 			return Hrx.request(ROOT + "/" + sAction, {
 				method: "POST",
