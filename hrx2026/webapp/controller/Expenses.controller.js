@@ -766,6 +766,7 @@ sap.ui.define([
 						oMileage.vehicleIssueText = this._text("exStateAddVehicle");
 					}
 				}
+				oMileage.rateChoiceKey = ExpenseClaims.rateKey(oMileage.ratePerMile);
 				oMileage.expectedMileageRate = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear
 					? ExpenseClaims.mileageRateForSegment(oMileage, oClaim.mileageClaims, this._oPolicyGuidance || {}) : null;
 				oMileage.mileageRateInvalid = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear

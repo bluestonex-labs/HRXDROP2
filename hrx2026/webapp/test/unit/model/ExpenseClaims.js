@@ -227,6 +227,21 @@ sap.ui.define([
 		assert.strictEqual(oPublished.hotelException, "exception note", "the service hotel exception remains visible");
 	});
 
+	QUnit.test("a saved rate matches its selector key whatever format the service returns", function (assert) {
+		var oBundle = { getText: function (sKey) { return sKey; } };
+		var oPublished = ExpenseClaims.policyGuidance("UK", oBundle, {
+			mileageEffectiveFrom: "2026-04-06", mileageEffectiveTo: "2027-04-05", carVanFirstBandMiles: 10000,
+			carVanFirstRate: "0.5500", carVanLaterRate: 0.25
+		});
+
+		assert.strictEqual(ExpenseClaims.rateKey("0.5500"), "0.55", "a four-decimal text rate has no trailing zeros");
+		assert.strictEqual(ExpenseClaims.rateKey(0.55), "0.55", "a number gives the same key");
+		assert.strictEqual(ExpenseClaims.rateKey(null), "", "no rate selects the empty entry");
+		assert.strictEqual(oPublished.carVanFirstRateKey, ExpenseClaims.rateKey("0.5500"), "the 55p entry matches a saved 0.5500");
+		assert.strictEqual(oPublished.carVanLaterRateKey, ExpenseClaims.rateKey("0.2500"), "the 25p entry matches a saved 0.2500");
+		assert.strictEqual(ExpenseClaims.policyGuidance("UK", oBundle).carVanFirstRateKey, "0.55", "the fallback guidance has the same keys");
+	});
+
 	QUnit.module("ExpenseClaims: lines under their trips");
 
 	QUnit.test("rows follow the claim's trips, oldest first, rows without a trip last", function (assert) {

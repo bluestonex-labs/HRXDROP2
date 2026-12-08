@@ -217,6 +217,15 @@ sap.ui.define([], function () {
 		return aMissing;
 	}
 
+	/**
+	 * The service stores a rate with four decimals, so it may come back as "0.5500" or 0.55.
+	 * The rate selector compares plain text keys, so both sides use this one form.
+	 * @returns {string} the rate as text without trailing zeros, or "" when there is none
+	 */
+	function rateKey(vRate) {
+		return vRate === null || vRate === undefined || vRate === "" || isNaN(Number(vRate)) ? "" : String(Number(vRate));
+	}
+
 	function mileageBandCrossesThreshold(oTarget, aMileage, oGuidance) {
 		return !!mileageSplitDetails(oTarget, aMileage, oGuidance);
 	}
@@ -580,6 +589,8 @@ sap.ui.define([], function () {
 			return {
 				carVanFirstRate: Number(oPublished.carVanFirstRate),
 				carVanLaterRate: Number(oPublished.carVanLaterRate),
+				carVanFirstRateKey: rateKey(oPublished.carVanFirstRate),
+				carVanLaterRateKey: rateKey(oPublished.carVanLaterRate),
 				carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [Math.round(Number(oPublished.carVanFirstRate) * 100)]),
 				carVanLaterRateText: oBundle.getText("exMileageRateDynamic", [Math.round(Number(oPublished.carVanLaterRate) * 100)]),
 				mileage: oBundle.getText("exMileagePolicyDynamic", [
@@ -606,6 +617,8 @@ sap.ui.define([], function () {
 		return {
 			carVanFirstRate: 0.55,
 			carVanLaterRate: 0.25,
+			carVanFirstRateKey: rateKey(0.55),
+			carVanLaterRateKey: rateKey(0.25),
 			carVanFirstRateText: oBundle.getText("exMileageRateDynamic", [55]),
 			carVanLaterRateText: oBundle.getText("exMileageRateDynamic", [25]),
 			mileage: oBundle.getText("exMileagePolicyNote"),
@@ -642,6 +655,7 @@ sap.ui.define([], function () {
 		mileageSplitDetails: mileageSplitDetails,
 		mileageBeforeSegment: mileageBeforeSegment,
 		mileageRateForSegment: mileageRateForSegment,
+		rateKey: rateKey,
 		itemChecks: itemChecks,
 		readiness: readiness,
 		linesFromReading: linesFromReading,
