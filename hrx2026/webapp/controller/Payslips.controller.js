@@ -40,6 +40,26 @@ sap.ui.define([
 		{ key: "rejected", textKey: "psFilterRejected", filter: "(Status eq 'Rejected')" }
 	];
 
+	// The actions the Activity log can be filtered to, and how each is shown (as in the
+	// prototype: amber for what went wrong or was taken back, green for what went out)
+	var LOG_ACTIONS = {
+		"Uploaded": "Information",
+		"Fixed": "Information",
+		"Rejected": "Warning",
+		"Not expected": "Information",
+		"Expected again": "Information",
+		"Sent another way": "Success",
+		"Spot check passed": "Success",
+		"Spot check failed": "Warning",
+		"Release scheduled": "Information",
+		"Release cancelled": "Information",
+		"Released": "Success",
+		"Pilot release": "Success",
+		"Emergency release": "Warning",
+		"Recalled": "Warning",
+		"Viewed": "Information"
+	};
+
 	// The reasons a person can need no payslip for a pay run (plan, D5)
 	var NOT_EXPECTED_REASONS = ["psNeUnpaid", "psNeStarter", "psNeLeft", "psNeNotOnPayroll", "psNeOther"];
 
@@ -176,6 +196,18 @@ sap.ui.define([
 				neReasons: []
 			}), "fix");
 
+			// The Activity log: the entries loaded so far, how many match, and the filters
+			this.getView().setModel(new JSONModel({
+				rows: [],
+				total: 0,
+				totalText: "",
+				search: "",
+				action: "",
+				actions: [{ key: "", text: this._text("psLogAllActions") }].concat(Object.keys(LOG_ACTIONS).map(function (sAction) {
+					return { key: sAction, text: sAction };
+				}))
+			}), "log");
+
 			// Spot check and release: what is ready, the payslips picked for the spot check,
 			// what stands in the way, the release chosen, and the recent releases.
 			this.getView().setModel(new JSONModel({
@@ -250,6 +282,8 @@ sap.ui.define([
 						oViewModel.setProperty("/tab", "mine");
 					} else if (oViewModel.getProperty("/tab") === "upload") {
 						this._loadUpload();
+					} else if (oViewModel.getProperty("/tab") === "log") {
+						this._loadLog(false);
 					}
 				}.bind(this)).catch(function (oError) {
 					this.getOwnerComponent().getModel("app").setProperty("/payslipAdmin", false);
@@ -279,6 +313,9 @@ sap.ui.define([
 			if (bAllowed && sKey === "all") {
 				this.getView().getModel("adm").setProperty("/release", "");
 				this._loadAll();
+			}
+			if (bAllowed && sKey === "log") {
+				this._loadLog(false);
 			}
 			if (bAllowed && sKey === "upload") {
 				this._loadUpload();
@@ -1553,6 +1590,57 @@ sap.ui.define([
 				}.bind(this));
 			}
 			return this._pRecallDialog;
+		},
+
+		/* =========================================================== */
+		/* Activity log (payslip admins)                               */
+		/* =========================================================== */
+
+		/**
+		 * Reads the Activity log, newest first: from the start, or the next lot after
+		 * the entries already shown (Show more).
+		 * @param {boolean} bMore true to add the next lot
+		 */
+		_loadLog: function (bMore) {
+			var oLog = this.getView().getModel("log");
+			var aRows = bMore ? oLog.getProperty("/rows") : [];
+			var oViewModel = this.getView().getModel("psView");
+
+			oViewModel.setProperty("/busy", true);
+			PayslipService.activityLog({
+				action: oLog.getProperty("/action"),
+				search: oLog.getProperty("/search").trim(),
+				skip: aRows.length,
+				top: PAGE_SIZE
+			}).then(function (oPage) {
+				oLog.setProperty("/rows", aRows.concat(oPage.rows.map(function (oEntry) {
+					return {
+						when: formatter.dateTime(oEntry.At),
+						by: oEntry.By,
+						action: oEntry.Action,
+						state: LOG_ACTIONS[oEntry.Action] || "None",
+						detail: oEntry.Detail
+					};
+				})));
+				oLog.setProperty("/total", oPage.count);
+				oLog.setProperty("/totalText", this._text(oPage.count === 1 ? "psLogOne" : "psLogCount", [oPage.count]));
+			}.bind(this)).catch(function (oError) {
+				MessageBox.error(this._text("psErrorLog"), { details: oError.message });
+			}.bind(this)).finally(function () {
+				oViewModel.setProperty("/busy", false);
+			});
+		},
+
+		onLogSearch: function () {
+			this._loadLog(false);
+		},
+
+		onLogFilterChange: function () {
+			this._loadLog(false);
+		},
+
+		onLogShowMore: function () {
+			this._loadLog(true);
 		},
 
 		/* =========================================================== */

@@ -42,9 +42,10 @@ PEOPLE.forEach((p, i) => {
 });
 
 // Everything that happens to a payslip is recorded here (the Activity log, stage 5).
+// Add-only: nothing in the service changes or removes an entry.
 const log = [];
-function record(by, action, detail) {
-	log.push({ At: new Date().toISOString(), By: by, Action: action, Detail: detail });
+function record(by, action, detail, at) {
+	log.push({ ID: "log-" + (log.length + 1), At: at || new Date().toISOString(), By: by, Action: action, Detail: detail });
 }
 
 // The payslip admins: on the real service this is the PayslipAdmin role from the BTP
@@ -113,6 +114,18 @@ PEOPLE.forEach((person) => {
 		}
 	}
 });
+// Some made-up history for the Activity log: the last few pay runs
+["2026-09", "2026-10", "2026-11"].forEach((period) => {
+	const day = payDateOf(period);
+	const count = payslips.filter((p) => p.PayPeriod === period).length;
+	record("Sam Evans", "Uploaded", count + " payslips for " + periodLabel(period) + " (" + count + " matched, 0 need attention)", day.slice(0, 8) + "20T10:12:00Z");
+	record("Sam Evans", "Spot check passed", "Megan Price, " + periodLabel(period), day.slice(0, 8) + "20T10:31:00Z");
+	record("Sam Evans", "Release scheduled", count + " payslips, for " + day + " 09:00", day.slice(0, 8) + "20T10:40:00Z");
+	record("Sam Evans", "Released", count + " payslips", day + "T09:00:00Z");
+});
+record("Sam Evans", "Viewed", "Helen Marsh, " + periodLabel("2026-10"), "2026-11-03T14:05:00Z");
+record("Sam Evans", "Recalled", "1 payslip: Wrong tax code. Corrected payslip to follow.", "2026-11-03T14:09:00Z");
+
 // Helen has a December bonus payslip, and her October 2026 payslip has been recalled
 // and not yet replaced, so her page shows "being corrected".
 addPayslip(PEOPLE[0], "2025-12", { label: "Bonus", payDate: "2025-12-19", net: 850 });
@@ -293,6 +306,7 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <FunctionImport Name="myAccess" Function="PayslipService.myAccess"/>
         <FunctionImport Name="downloadBundle" Function="PayslipService.downloadBundle"/>
         <EntitySet Name="Payslips" EntityType="PayslipService.Payslips"/>
+        <EntitySet Name="ActivityLog" EntityType="PayslipService.ActivityLog"/>
         <FunctionImport Name="adminSummary" Function="PayslipService.adminSummary"/>
         <ActionImport Name="recall" Action="PayslipService.recall"/>
         <ActionImport Name="upload" Action="PayslipService.upload"/>
@@ -312,6 +326,14 @@ const METADATA = `<?xml version="1.0" encoding="utf-8"?>
         <ActionImport Name="cancelRelease" Action="PayslipService.cancelRelease"/>
         <ActionImport Name="emergencyRelease" Action="PayslipService.emergencyRelease"/>
       </EntityContainer>
+      <EntityType Name="ActivityLog">
+        <Key><PropertyRef Name="ID"/></Key>
+        <Property Name="ID" Type="Edm.String" Nullable="false"/>
+        <Property Name="At" Type="Edm.DateTimeOffset"/>
+        <Property Name="By" Type="Edm.String"/>
+        <Property Name="Action" Type="Edm.String"/>
+        <Property Name="Detail" Type="Edm.String"/>
+      </EntityType>
       <EntityType Name="MyPayslips" HasStream="true">
         <Key><PropertyRef Name="ID"/></Key>
         <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
@@ -446,7 +468,7 @@ const server = http.createServer((req, res) => {
 	}
 
 	/* ── payslip admins only from here: the real service checks the PayslipAdmin role ── */
-	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected|releaseCheck|recordSpotCheck|release|cancelRelease|emergencyRelease|recentReleases)/.test(rest) &&
+	if (/^\/(Payslips|adminSummary|recall|upload|currentUpload|people|missingPeople|resolve|reject|markSent|retry|markNotExpected|undoNotExpected|ActivityLog|releaseCheck|recordSpotCheck|release|cancelRelease|emergencyRelease|recentReleases)/.test(rest) &&
 		!admins.has(person.email)) {
 		return send(res, 403, { error: { message: "Only payslip admins can do that." } });
 	}
@@ -556,6 +578,17 @@ const server = http.createServer((req, res) => {
 			return send(res, result.status, result.body);
 		});
 		return undefined;
+	}
+
+	// The Activity log: newest first, filtered by action, searched, a page at a time.
+	if (rest === "/ActivityLog") {
+		const action = /Action eq '((?:[^']|'')*)'/.exec(url.searchParams.get("$filter") || "");
+		const q = (url.searchParams.get("$search") || "").replace(/^"|"$/g, "").trim().toLowerCase();
+		const rows = log.slice().sort((a, b) => b.At.localeCompare(a.At) || b.ID.localeCompare(a.ID, undefined, { numeric: true })).filter((e) => (!action || e.Action === action[1].replace(/''/g, "'")) &&
+			(!q || [e.By, e.Detail].some((v) => String(v).toLowerCase().includes(q))));
+		const skip = Number(url.searchParams.get("$skip")) || 0;
+		const top = url.searchParams.has("$top") ? Number(url.searchParams.get("$top")) : rows.length;
+		return send(res, 200, { "@odata.count": rows.length, value: rows.slice(skip, skip + top) });
 	}
 
 	// Spot check and release: what stands in the way, and the releases themselves.

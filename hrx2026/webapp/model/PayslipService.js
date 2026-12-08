@@ -180,6 +180,24 @@ sap.ui.define([
 		},
 
 		/**
+		 * A page of the Activity log (payslip admins), newest first. It is add-only:
+		 * the service offers no way to change or remove an entry.
+		 * @param {object} oQuery action (one action only, or "" for all), search (who or details), skip and top
+		 * @returns {Promise<{rows: Array<{ID: string, At: string, By: string, Action: string, Detail: string}>, count: number}>} the page and how many match
+		 */
+		activityLog: function (oQuery) {
+			return Hrx.request(ROOT + "/ActivityLog" + queryString({
+				$filter: oQuery.action ? "Action eq '" + oQuery.action.replace(/'/g, "''") + "'" : "",
+				$search: oQuery.search,
+				$skip: oQuery.skip,
+				$top: oQuery.top,
+				$count: "true"
+			})).then(function (oJson) {
+				return { rows: oJson.value || [], count: oJson["@odata.count"] || 0 };
+			});
+		},
+
+		/**
 		 * @param {string} sFilter an OData $filter
 		 * @param {string} [sSearch] search text
 		 * @returns {Promise<number>} how many payslips match

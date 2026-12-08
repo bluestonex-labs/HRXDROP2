@@ -439,11 +439,11 @@
 							<Table id="spotTable" items="{rel>/picks}" fixedLayout="false" class="hrxPsTable">
 								<columns>
 									<Column><Text text="{i18n>psColEmployee}" /></Column>
-									<Column><Text text="{i18n>psColStatus}" /></Column>
+									<Column hAlign="Center"><Text text="{i18n>psColStatus}" /></Column>
 									<Column hAlign="End"><Text text="" /></Column>
 								</columns>
 								<items>
-									<ColumnListItem>
+									<ColumnListItem vAlign="Middle">
 										<cells>
 											<VBox renderType="Bare">
 												<Text text="{rel>name}" class="hrxPsPeriodText" />
@@ -509,7 +509,7 @@
 								<Column hAlign="End"><Text text="" /></Column>
 							</columns>
 							<items>
-								<ColumnListItem>
+								<ColumnListItem vAlign="Middle">
 									<cells>
 										<VBox renderType="Bare">
 											<Text text="{rel>title}" class="hrxPsPeriodText" />
@@ -527,13 +527,52 @@
 					</VBox>
 				</VBox>
 
-				<!-- ============================ admin tabs still to come ============================ -->
+				<!-- ============================ Activity log (admins) ============================ -->
 				<VBox visible="{= ${psView>/tab} === 'log' }" renderType="Bare" class="hrxPsSection">
-					<MessageStrip text="{i18n>psAdminInfo}" type="Information" showIcon="true" class="hrxPsStrip" />
-					<IllustratedMessage
-						illustrationType="sapIllus-NoActivities"
-						title="{psView>/tabTitle}"
-						description="{i18n>psComingSoon}" />
+					<MessageStrip text="{i18n>psLogInfo}" type="Information" showIcon="true" />
+
+					<VBox renderType="Bare" class="hrxPsCard">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxPsCardHead">
+							<Title text="{i18n>psTabLog}" level="H2" class="hrxPsCardTitle" />
+							<Text text="{log>/totalText}" class="hrxPsTileSub" />
+						</HBox>
+
+						<!-- Search who or the details (a person's name, for a subject access request), and one action -->
+						<HBox wrap="Wrap" alignItems="Center" renderType="Bare" class="hrxPsTools">
+							<SearchField
+								value="{log>/search}"
+								placeholder="{i18n>psLogSearch}"
+								search=".onLogSearch"
+								width="100%"
+								class="hrxPsSearch" />
+							<Select selectedKey="{log>/action}" items="{log>/actions}" change=".onLogFilterChange">
+								<core:Item key="{log>key}" text="{log>text}" />
+							</Select>
+						</HBox>
+
+						<Table items="{log>/rows}" noDataText="{i18n>psLogNone}" fixedLayout="false" class="hrxPsTable">
+							<columns>
+								<Column><Text text="{i18n>psColWhen}" /></Column>
+								<Column><Text text="{i18n>psColWho}" /></Column>
+								<Column><Text text="{i18n>psColAction}" /></Column>
+								<Column><Text text="{i18n>psColDetails}" /></Column>
+							</columns>
+							<items>
+								<ColumnListItem vAlign="Middle">
+									<cells>
+										<Text text="{log>when}" wrapping="false" />
+										<Text text="{log>by}" />
+										<ObjectStatus text="{log>action}" state="{log>state}" />
+										<Text text="{log>detail}" />
+									</cells>
+								</ColumnListItem>
+							</items>
+						</Table>
+
+						<HBox justifyContent="Center" visible="{= ${log>/rows}.length &lt; ${log>/total} }" renderType="Bare" class="hrxPsMore">
+							<Button text="{i18n>psShowMore}" press=".onLogShowMore" class="hrxModalBtn hrxModalBtnGhost hrxPsBtnSm" />
+						</HBox>
+					</VBox>
 				</VBox>
 			</VBox>
 		</content>

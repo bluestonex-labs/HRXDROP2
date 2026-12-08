@@ -121,6 +121,8 @@ module.exports = function (ctx) {
 				return fail(400, "That payslip is not one to check.");
 			}
 			const result = args.result === "fail" ? "fail" : "pass";
+			// Who HRX had matched it to (a failed check takes the person off it)
+			const checkedFor = ctx.payslips.find((q) => q.ID === args.payslip).email;
 			spot.checked[args.payslip] = result;
 			if (result === "fail") {
 				spot.failed = true;
@@ -128,7 +130,8 @@ module.exports = function (ctx) {
 				Object.assign(p, { Status: "NeedsAttention", Kind: "NoMatch", Reason: "Spot check failed: the name on the payslip is not " +
 					((personOf(p) || {}).name || "the person matched"), email: null });
 			}
-			ctx.record(by, result === "pass" ? "Spot check passed" : "Spot check failed", ctx.payslips.find((q) => q.ID === args.payslip).FileName || "");
+			ctx.record(by, result === "pass" ? "Spot check passed" : "Spot check failed", ((ctx.PEOPLE.find((q) => q.email === checkedFor) || {}).name ||
+				"A payslip") + ", " + ctx.periodLabel(ctx.payslips.find((q) => q.ID === args.payslip).PayPeriod));
 			return ok(check());
 		},
 
