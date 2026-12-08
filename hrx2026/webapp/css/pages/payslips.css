@@ -12,8 +12,10 @@
 	gap: 16px;
 }
 
-/* ── Tabs, as the design's .tabs / .tab (same look as Manage Projects) ── */
+/* ── Tabs, as the design's .tabs / .tab: no box, the chosen one blue and underlined
+      (the same look as Manage Projects) ── */
 .hrxApp .hrxPayslips .hrxPsTabs.sapMITH {
+	flex-shrink: 0;
 	padding: 0;
 	height: auto;
 	background: transparent;
@@ -21,21 +23,86 @@
 	border-bottom: 1px solid var(--line);
 }
 
-.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilterWrapper {
-	padding: 12px 16px 10px;
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBHead {
+	display: flex;
+	gap: 4px;
+	height: 33px;
+	min-height: 0;
+	overflow: visible;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
 }
 
-.hrxApp .hrxPayslips .hrxPsTabs .sapMITBText {
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilter {
+	height: 33px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilterWrapper {
+	position: relative;
+	box-sizing: border-box;
+	height: 33px;
+	min-height: 0;
+	padding: 12.44px 16px 9.56px;
+	margin: 0;
+	background: transparent;
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBText,
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilter .sapMITBText {
+	height: auto;
+	margin: 0;
+	padding: 0;
 	font-family: var(--disp);
 	font-size: 12px;
 	font-weight: 700;
 	letter-spacing: .04em;
+	line-height: 11px;
 	text-transform: uppercase;
 	color: var(--txt-2);
 }
 
-.hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected .sapMITBText {
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilter:hover .sapMITBText {
+	color: var(--ink);
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected .sapMITBText,
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected:hover .sapMITBText {
 	color: var(--ice-deep);
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBContentArrow,
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilterWrapper::after {
+	display: none;
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBSelected .sapMITBFilterWrapper::after {
+	content: "";
+	display: block;
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: auto;
+	bottom: -1px;
+	width: auto;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--ice);
+}
+
+/* A click leaves no focus box round the tab; the keyboard still shows one */
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilter:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.hrxApp .hrxPayslips .hrxPsTabs .sapMITBFilter:focus:not(:focus-visible) .sapMITBFilterWrapper::before {
+	display: none;
 }
 
 /* ── My payslips: the two tiles (the design's .kpi) ── */
@@ -46,6 +113,7 @@
 }
 
 .hrxApp .hrxPayslips .hrxPsTile {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
@@ -187,8 +255,192 @@
 	background: var(--frost);
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 760px) {
 	.hrxApp .hrxPayslips .hrxPsTiles4 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+}
+
+/* ── The design's .glyph: the small icon in a tile's corner, tinted by the tile ── */
+.hrxApp .hrxPayslips .hrxPsGlyph {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	background: var(--ice-glow);
+	color: var(--ice-deep);
+	font-size: 17px;
+}
+
+.hrxApp .hrxPayslips .hrxPsTileNet .hrxPsGlyph,
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="ok"] .hrxPsGlyph {
+	background: var(--mint-soft);
+	color: var(--mint);
+}
+
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="warn"] .hrxPsGlyph {
+	background: var(--amber-soft);
+	color: var(--amber);
+}
+
+.hrxApp .hrxPayslips .hrxPsTile[data-tone="crit"] .hrxPsGlyph {
+	background: var(--signal-soft);
+	color: var(--signal);
+}
+
+/* The tile's label leaves room for the glyph */
+.hrxApp .hrxPayslips .hrxPsTileLabel {
+	padding-right: 44px;
+}
+
+/* ── The design's .ps-rowic: the payslip icon before a pay period ── */
+.hrxApp .hrxPayslips .hrxPsRowIcon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	background: var(--ice-glow);
+	color: var(--ice-deep);
+	font-size: 15px;
+}
+
+/* ── Small buttons in lists and tiles (the design's .btn.sm), on hrxModalBtn ── */
+.hrxApp .hrxPayslips .hrxPsBtnSm.hrxModalBtn .sapMBtnInner {
+	padding: calc(8px + .12em) 14px calc(8px - .12em);
+	font-size: 11px;
+}
+
+.hrxApp .hrxPayslips .hrxPsBtnSm.hrxModalBtn .sapMBtnContent {
+	font-size: 11px;
+}
+
+/* An icon-only small button: square */
+.hrxApp .hrxPayslips .hrxPsBtnIcon.hrxModalBtn .sapMBtnInner {
+	padding: 7px 8px;
+}
+
+/* ── Status chips with their count (the design's .doc-filters, as on Documents) ── */
+.hrxApp .hrxPayslips .sapMBtn.hrxPsChip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: auto;
+	padding: 5px 12px;
+	margin: 0;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--txt-2);
+	box-sizing: border-box;
+	cursor: pointer;
+}
+
+.hrxApp .hrxPayslips .sapMBtn.hrxPsChip:hover {
+	border-color: var(--ice);
+	color: var(--ice-deep);
+}
+
+.hrxApp .hrxPayslips .sapMBtn.hrxPsChip[data-on="yes"] {
+	background: var(--ice-glow);
+	border-color: var(--ice);
+	color: var(--ice-deep);
+}
+
+.hrxApp .hrxPayslips .hrxPsChip .sapMBtnInner,
+.hrxApp .hrxPayslips .hrxPsChip .sapMBtnInner:hover {
+	height: auto;
+	min-width: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	box-shadow: none;
+}
+
+.hrxApp .hrxPayslips .hrxPsChip .sapMBtnContent,
+.hrxApp .hrxPayslips .hrxPsChip .sapMBtnContent > bdi {
+	padding: 0;
+	font-family: var(--sans);
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 15px;
+	color: inherit;
+}
+
+.hrxApp .hrxPayslips .sapMBtn.hrxPsChip::after {
+	content: attr(data-count);
+	font-family: var(--sans);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 13px;
+	color: var(--txt-3);
+	background: var(--frost-2);
+	border-radius: 999px;
+	padding: 1px 7px;
+}
+
+.hrxApp .hrxPayslips .sapMBtn.hrxPsChip[data-on="yes"]::after {
+	background: #FFFFFF;
+	color: var(--ice-deep);
+}
+
+/* ── The initials circle before a name (as on Sickness) ── */
+.hrxApp .hrxPayslips .hrxPsAvatar.sapMText {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--ice-glow);
+	color: var(--ice-deep);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.hrxApp .hrxPayslips .hrxPsWho {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+/* Icons on the white buttons take the text colour, as in the design */
+.hrxApp .hrxPayslips .hrxModalBtnGhost .sapMBtnIcon {
+	color: var(--txt);
+}
+
+.hrxApp .hrxPayslips .hrxModalBtnGhost .sapMBtnInner:hover .sapMBtnIcon {
+	color: var(--ice-deep);
+}
+
+/* Labels and names wrap between words, never mid-word */
+.hrxApp .hrxPayslips .hrxPsTileLabel.sapMText,
+.hrxApp .hrxPayslips .hrxPsTable .sapMText {
+	word-break: normal;
+	overflow-wrap: normal;
+	hyphens: none;
+}
+
+/* The admin tiles' figures ("0 of 6") keep their case */
+.hrxApp .hrxPayslips .hrxPsTileValueSm {
+	text-transform: none;
+}
+
+/* A name and its number take the room they need and wrap, rather than being cut off */
+.hrxApp .hrxPayslips .hrxPsWho > .sapMVBox,
+.hrxApp .hrxPayslips .hrxPsWho > div:last-child {
+	min-width: 0;
+	white-space: normal;
 }

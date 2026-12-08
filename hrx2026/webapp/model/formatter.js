@@ -8,6 +8,7 @@ sap.ui.define([
 
 	var oDisplayDate = DateFormat.getDateInstance({ style: "medium" });
 	var oMonthYear = DateFormat.getDateInstance({ pattern: "MMMM yyyy" });
+	var oDateTime = DateFormat.getDateTimeInstance({ pattern: "d MMM yyyy, HH:mm" });
 
 	/**
 	 * The services hand dates back in three shapes: real Date objects (OData reads via
@@ -51,6 +52,15 @@ sap.ui.define([
 		date: function (vDate) {
 			var oDate = toDate(vDate);
 			return oDate ? oDisplayDate.format(oDate) : "";
+		},
+
+		/**
+		 * @param {Date|string} vDate a moment, e.g. an ISO timestamp from the service
+		 * @returns {string} e.g. "26 Jun 2026, 09:00", empty when there is none
+		 */
+		dateTime: function (vDate) {
+			var oDate = vDate instanceof Date ? vDate : (vDate ? new Date(vDate) : null);
+			return oDate && !isNaN(oDate) ? oDateTime.format(oDate) : "";
 		},
 
 		/**

@@ -117,11 +117,10 @@ sap.ui.define([
 				summary: null,
 				tiles: [],
 				offices: [],
-				years: [],
-				months: [],
+				periods: [],
 				search: "",
-				year: "",
-				month: "",
+				// "" for all months, "fy:2026" for a whole financial year, "2026-12" for one month
+				period: "",
 				office: "",
 				status: "",
 				filters: [],
@@ -394,10 +393,7 @@ sap.ui.define([
 				oAdm.setProperty("/offices", [{ key: "", text: this._text("psAllOffices") }].concat(oSummary.offices.map(function (sOffice) {
 					return { key: sOffice, text: sOffice };
 				})));
-				oAdm.setProperty("/years", [{ key: "", text: this._text("psAllYears") }].concat(oSummary.years.map(function (iStart) {
-					return { key: String(iStart), text: this._text("psYearOption", [iStart, iStart + 1]) };
-				}, this)));
-				this._fillMonths();
+				oAdm.setProperty("/periods", this._periodChoices(oSummary));
 				return this._reloadList();
 			}.bind(this)).catch(function (oError) {
 				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
@@ -413,21 +409,25 @@ sap.ui.define([
 		_summaryTiles: function (oSummary) {
 			var sRun = periodText(oSummary.runPeriod);
 			return [{
+				icon: "sap-icon://tabler/alert-triangle",
 				label: this._text("psTileAttention"),
 				value: String(oSummary.needsAttention),
 				sub: this._text(oSummary.needsAttention ? "psTileAttentionSub" : "psTileAttentionNone"),
 				tone: oSummary.needsAttention ? "warn" : "ok"
 			}, {
+				icon: "sap-icon://tabler/clock-hour-4",
 				label: this._text("psTileReady"),
 				value: String(oSummary.ready),
 				sub: this._text("psTileReadySub"),
 				tone: "neu"
 			}, {
+				icon: "sap-icon://tabler/circle-check",
 				label: this._text("psTileReleased", [sRun]),
 				value: this._text("psTileReleasedValue", [oSummary.releasedForRun, oSummary.activePeople]),
 				sub: this._text("psTileReleasedSub"),
 				tone: "ok"
 			}, {
+				icon: "sap-icon://employee-rejections",
 				label: this._text("psTileMissing", [sRun]),
 				value: String(oSummary.missingForRun),
 				sub: this._text(oSummary.missingForRun ? "psTileMissingSub" : "psTileMissingNone"),
@@ -436,26 +436,24 @@ sap.ui.define([
 		},
 
 		/**
-		 * The month picker follows the year: the twelve months of that financial year,
-		 * April to March, or only "All months" when no year is chosen.
+		 * The period picker: all months, then each financial year with payslips (the
+		 * whole year, then its months, newest first, up to this month's pay run).
+		 * @param {object} oSummary from adminSummary
+		 * @returns {Array<object>} the choices: key and text
 		 */
-		_fillMonths: function () {
-			var oAdm = this.getView().getModel("adm");
-			var sYear = oAdm.getProperty("/year");
-			var aMonths = [{ key: "", text: this._text("psAllMonths") }];
-			if (sYear) {
-				for (var i = 0; i < 12; i++) {
-					var oMonth = new Date(Number(sYear), 3 + i, 1);
+		_periodChoices: function (oSummary) {
+			var aChoices = [{ key: "", text: this._text("psAllMonths") }];
+			oSummary.years.forEach(function (iStart) {
+				aChoices.push({ key: "fy:" + iStart, text: this._text("psYearOption", [iStart, iStart + 1]) });
+				for (var i = 11; i >= 0; i--) {
+					var oMonth = new Date(iStart, 3 + i, 1);
 					var sKey = oMonth.getFullYear() + "-" + String(oMonth.getMonth() + 1).padStart(2, "0");
-					aMonths.push({ key: sKey, text: periodText(sKey) });
+					if (sKey <= oSummary.runPeriod) {
+						aChoices.push({ key: sKey, text: "\u2003" + periodText(sKey) });
+					}
 				}
-			}
-			oAdm.setProperty("/months", aMonths);
-			if (aMonths.every(function (o) {
-				return o.key !== oAdm.getProperty("/month");
-			})) {
-				oAdm.setProperty("/month", "");
-			}
+			}, this);
+			return aChoices;
 		},
 
 		/**
@@ -466,10 +464,11 @@ sap.ui.define([
 			var oAdm = this.getView().getModel("adm").getData();
 			// A payslip replaced by a corrected one is history, not a row in the list
 			var aParts = ["Status ne 'Replaced'"];
-			if (oAdm.month) {
-				aParts.push("PayPeriod eq '" + oAdm.month + "'");
-			} else if (oAdm.year) {
-				aParts.push("PayPeriod ge '" + oAdm.year + "-04'", "PayPeriod le '" + (Number(oAdm.year) + 1) + "-03'");
+			if (oAdm.period.indexOf("fy:") === 0) {
+				var iYear = Number(oAdm.period.slice(3));
+				aParts.push("PayPeriod ge '" + iYear + "-04'", "PayPeriod le '" + (iYear + 1) + "-03'");
+			} else if (oAdm.period) {
+				aParts.push("PayPeriod eq '" + oAdm.period + "'");
 			}
 			if (oAdm.office) {
 				aParts.push("Office eq '" + oAdm.office.replace(/'/g, "''") + "'");
@@ -509,11 +508,13 @@ sap.ui.define([
 				oAdm.setProperty("/filters", STATUS_FILTERS.map(function (oStatus, iIndex) {
 					return {
 						key: oStatus.key,
-						text: this._text(oStatus.textKey) + " (" + aResults[1][iIndex] + ")",
-						pressed: oStatus.key === oAdm.getProperty("/status")
+						text: this._text(oStatus.textKey),
+						count: String(aResults[1][iIndex]),
+						on: oStatus.key === oAdm.getProperty("/status")
 					};
 				}, this));
 				oAdm.setProperty("/releasedTotal", aResults[2]);
+				oAdm.setProperty("/releasedText", this._text("psReleasedCount", [aResults[2]]));
 				this._recallTexts();
 			}.bind(this)).catch(function (oError) {
 				MessageBox.error(this._text("psErrorAll"), { details: oError.message });
@@ -547,7 +548,7 @@ sap.ui.define([
 				initials: (oPayslip.EmployeeName || "?").split(" ").map(function (s) {
 					return s.charAt(0);
 				}).join("").slice(0, 2).toUpperCase(),
-				number: oPayslip.EmployeeNumber || "",
+				number: (oPayslip.EmployeeNumber || "") + (oPayslip.CanSignIn === false ? " \u00b7 " + this._text("psLeft") : ""),
 				office: oPayslip.Office || "\u2014",
 				period: periodText(oPayslip.PayPeriod),
 				extra: oPayslip.ExtraLabel || "",
@@ -555,7 +556,7 @@ sap.ui.define([
 				statusState: oLook.state,
 				reason: oPayslip.Status === "Recalled" || oPayslip.Status === "Rejected" || oPayslip.Status === "NeedsAttention" ||
 					oPayslip.Status === "SendAnotherWay" ? oPayslip.Reason : "",
-				released: oPayslip.ReleasedAt ? formatter.date(oPayslip.ReleasedAt) : "\u2014",
+				released: oPayslip.ReleasedAt ? formatter.dateTime(oPayslip.ReleasedAt) : "\u2014",
 				releasedBy: oPayslip.ReleasedBy ? this._text("psReleasedBy", [oPayslip.ReleasedBy]) : "",
 				canPick: oPayslip.Status === "Released",
 				picked: bPicked,
@@ -567,11 +568,6 @@ sap.ui.define([
 		},
 
 		onAllSearch: function () {
-			this._reloadList();
-		},
-
-		onAllYearChange: function () {
-			this._fillMonths();
 			this._reloadList();
 		},
 
