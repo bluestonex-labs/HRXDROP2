@@ -69,6 +69,13 @@
 						visible="{tcPop>/cancellable}"
 						press=".onPopCancel"
 						class="hrxTlPopLink" />
+					<!-- HR admins only: change or remove approved leave, past days included -->
+					<Button
+						text="{i18n>tcEditLeave}"
+						type="Transparent"
+						visible="{tcPop>/canEdit}"
+						press=".onPopEdit"
+						class="hrxTlPopLink" />
 				</VBox>
 
 				<!-- ── one person's pending requests ── -->

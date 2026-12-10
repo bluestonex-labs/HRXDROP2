@@ -1,0 +1,58 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- HR admins only: change approved leave from Team Calendar's pop-over, bound to
+	     the "tcEdit" model. Untick a day to take it off, or switch it between a full
+	     day and a morning or afternoon; Remove leave deletes the whole request. -->
+	<Dialog
+		id="adminEditLeaveDialog"
+		title="{i18n>tcEditTitle}"
+		contentWidth="460px"
+		busy="{tcEdit>/busy}"
+		busyIndicatorDelay="0"
+		class="hrxModal">
+		<content>
+			<VBox renderType="Bare" class="hrxLeaveDialogBody">
+				<Text text="{tcEdit>/request/Name} · {tcEdit>/request/type}" class="hrxLeaveDialogValue" />
+				<Text text="{tcEdit>/request/dates} ({tcEdit>/request/daysText})" class="sapUiTinyMarginTop" />
+
+				<Label text="{i18n>tcEditDays}" class="hrxModalLabel hrxLeaveDialogGap" />
+				<List items="{tcEdit>/days}" showSeparators="Inner" noDataText="{i18n>tcEditNoDays}">
+					<CustomListItem>
+						<HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiTinyMarginBeginEnd">
+							<CheckBox text="{tcEdit>label}" selected="{tcEdit>keep}" select=".onEditDayChange" />
+							<Select selectedKey="{tcEdit>slot}" enabled="{tcEdit>keep}" change=".onEditDayChange" width="11rem">
+								<core:Item key="FULL" text="{i18n>mlDurationFullSingle}" />
+								<core:Item key="AM" text="{i18n>mlDurationAm}" />
+								<core:Item key="PM" text="{i18n>mlDurationPm}" />
+							</Select>
+						</HBox>
+					</CustomListItem>
+				</List>
+
+				<Text text="{tcEdit>/summary}" class="sapUiSmallMarginTop" />
+				<MessageStrip
+					text="{tcEdit>/closedWarning}"
+					type="Warning"
+					showIcon="true"
+					visible="{= !!${tcEdit>/closedWarning} }"
+					class="sapUiSmallMarginTop" />
+			</VBox>
+		</content>
+		<buttons>
+			<Button
+				text="{i18n>tcEditRemove}"
+				icon="sap-icon://delete"
+				press=".onEditRemove"
+				class="hrxModalBtn hrxModalBtnDanger" />
+			<Button
+				text="{i18n>mlSave}"
+				type="Emphasized"
+				enabled="{tcEdit>/changed}"
+				press=".onEditSave"
+				class="hrxModalBtn hrxModalBtnPrimary" />
+			<Button text="{i18n>mlCancel}" press=".onEditClose" class="hrxModalBtn hrxModalBtnGhost" />
+		</buttons>
+	</Dialog>
+</core:FragmentDefinition>
