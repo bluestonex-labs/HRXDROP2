@@ -2590,9 +2590,9 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	}
 
 	/* the band declaration tick box: box level with the first line of its text, some air under the field above */
-	.hrxExpenses .hrxExMileTable .hrxExMileageAck.sapMCb { margin-top: 8px; }
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck.sapMCb { margin-top: 3px; }
 	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbLabel { font-size: 13px; line-height: 18px; }
-	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbBg { top: 1px; }
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbBg { top: 6px; }
 
 	/* tight side padding between the fields (4px each side), so the Reason column can be wide.
 	   The first column keeps its 20px start and the delete column its own padding. */
@@ -2614,6 +2614,100 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:nth-last-child(2) { overflow: visible; padding-right: 8px; }
 }
 
+/* The acknowledgement checkbox is the required field of the own-car line, so the required
+   marker sits after its text. The Band declaration number box stays unmarked. */
+/* room around the text for the focus ring, which is drawn 2px inside the checkbox's own box */
+.hrxExpenses .hrxExMileTable .hrxExMileageAck.sapMCb { padding-top: 5px; padding-right: 6px; padding-bottom: 5px; box-sizing: border-box; }
+.hrxExpenses .hrxExMileageAck .sapMLabelTextWrapper::after {
+	content: "*";
+	padding-left: 3px;
+	color: var(--signal);
+	font-size: 10.5px;
+	font-weight: 700;
+}
+
+/* The claims list on a phone is a list of two-line rows instead of a squeezed table:
+   claim number and total on the first line, period and status on the second, and the
+   Net and Tax values (moved below by the table's own pop-in) on a small third line. */
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExClaimsTable .sapMListTblHeader { display: none; }
+	.hrxExpenses .hrxExClaimsTable .sapMListTbl,
+	.hrxExpenses .hrxExClaimsTable .sapMListTbl > tbody {
+		display: block;
+		width: 100%;
+		min-width: 0;
+	}
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px 12px;
+		align-items: center;
+		height: auto;
+		padding: 12px 16px 0;
+		border-bottom: none;
+	}
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(n) {
+		display: block;
+		padding: 0;
+		min-width: 0;
+		border: 0;
+	}
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblHighlightCell,
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblNavigatedCell,
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblHighlightCell,
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblNavigatedCell { display: none; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(2) { grid-area: 1 / 1; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(5) { grid-area: 1 / 2; text-align: right; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(3) { grid-area: 2 / 1; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(4) { grid-area: 2 / 2; justify-self: end; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell .sapMText {
+		white-space: nowrap;
+		text-align: inherit;
+	}
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow {
+		display: block;
+		border-bottom: 1px solid var(--line-soft);
+	}
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow:last-child { border-bottom: none; }
+	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblSubRowCell {
+		display: block;
+		padding: 6px 16px 12px;
+	}
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCnt {
+		display: flex;
+		align-items: baseline;
+		gap: 16px;
+		padding: 0;
+		margin: 0;
+	}
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntRow {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		padding: 0;
+		margin: 0;
+	}
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntHdr,
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntVal {
+		padding: 0;
+		margin: 0;
+		width: auto;
+	}
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntSpr { display: none; }
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntHdr .sapMText {
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+		color: var(--txt-3);
+	}
+	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntVal .sapMText {
+		font-size: 12px;
+		color: var(--txt-2);
+		white-space: nowrap;
+	}
+}
+
 /* The desktop table minimum width is declared later in this file. On phones the
    table must shrink to the card before its row is laid out as a stacked form. */
 @media (max-width: 600px) {
@@ -2632,4 +2726,22 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		min-width: 0;
 		flex-basis: calc(100% - 24px);
 	}
+	/* the amount and the delete button sit side by side at two different heights, so their two
+	   dividers broke around the button. The amount cell now spans the whole row and draws the one
+	   divider (the delete button sits on top of it, at the right, and draws none). */
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:has(.hrxExMileSummary) {
+		grid-area: 7 / 1 / 8 / 3;
+		align-self: stretch;
+		display: flex;
+		align-items: center;
+		padding-right: 66px;
+	}
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:has(.hrxExIconBtnDel) { border-bottom: none; }
+	/* the own-car fields of a row that is not an own-car row are rendered as invisible placeholders;
+	   on a phone they would only leave a blank gap in the card */
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:has(> [id^="sap-ui-invisible-"]) { display: none; }
+	/* the first field (Trip date) keeps the same 8px side padding as the others, so it lines up */
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:nth-child(2) { padding-left: 8px; }
+	/* the tick box sits level with the first line of its text, not in the middle of two lines */
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbBg { top: 4px; }
 }
