@@ -549,7 +549,7 @@ body.hrxApp {
 .hrxApp .hrxTopBarButtons {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 14px;
 }
 
 .hrxApp .hrxTopBar .hrxTopBarAction[data-kind="ghost"] .sapMBtnInner {

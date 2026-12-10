@@ -775,6 +775,12 @@ sap.ui.define([
 						oMileage.vehicleIssueText = this._text("exStateAddVehicle");
 					}
 				}
+				// A submitted claim from before vehicle type existed has none: say so, with no error
+				oMileage.vehicleNotRecorded = !!oMileage.vehicleInvalid && !oMileage.vehicleType
+					&& !!this._viewModel().getProperty("/readOnly");
+				if (oMileage.vehicleNotRecorded) {
+					oMileage.vehicleIssueText = "";
+				}
 				oMileage.rateChoiceKey = ExpenseClaims.rateKey(oMileage.ratePerMile);
 				oMileage.expectedMileageRate = oMileage.vehicleType === "OWN_CAR_VAN" && bMileagePolicyYear
 					? ExpenseClaims.mileageRateForSegment(oMileage, oClaim.mileageClaims, this._oPolicyGuidance || {}) : null;
@@ -909,7 +915,8 @@ sap.ui.define([
 			oClaim.mileageClaims.forEach(function (oMileage) {
 				var fAmount = ExpenseClaims.mileageAmount(oMileage, oClaim.country, oClaim.policyGuidance && oClaim.policyGuidance.passengerRate);
 				oMileage.ratePending = !!oMileage.ratePending;
-				oMileage.rateText = oMileage.vehicleInvalid ? this._text("exMileageRateUnavailable")
+				oMileage.rateText = oMileage.vehicleNotRecorded ? this._text("exVehicleNotRecorded")
+					: oMileage.vehicleInvalid ? this._text("exMileageRateUnavailable")
 					: oMileage.ratePending ? this._text("exMileageRatePending") : ExpenseClaims.money(oMileage.ratePerMile || oPolicy.mileageRate, oClaim.currency);
 				oMileage.amountText = (oMileage.ratePending || oMileage.vehicleInvalid) ? "—" : ExpenseClaims.money(fAmount, oClaim.currency);
 				oMileage.milesCountText = ExpenseClaims.mileageCountText(oMileage.milesCount);

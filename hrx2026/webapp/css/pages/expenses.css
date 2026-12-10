@@ -15,6 +15,13 @@
 	margin: 0;
 }
 
+/* The info strip is the design's .alert: 11px 16px, 11px corners, 13px text */
+.hrxExpenses .hrxExStrip.sapMMsgStrip {
+	padding: 11px 16px;
+	border-radius: var(--radius-s);
+	font-size: 13px;
+}
+
 /* A tab's sections (filters, tiles, cards) stacked with the same spacing as the page */
 .hrxExpenses .hrxExStack {
 	display: flex;
@@ -1363,7 +1370,7 @@
 
 .hrxExpenses .hrxExBar {
 	position: sticky;
-	bottom: -34px;
+	bottom: -26px;
 	z-index: 20;
 	display: flex;
 	align-items: center;
