@@ -38,36 +38,11 @@
 					class="hrxSickServiceNeeded" />
 
 				<!-- ============================ policy triggers ============================ -->
-				<!-- The financial year being looked at sits at the end of the section head:
-				     the design has one period only, the app can step back through past years. -->
+				<!-- The 12 months the policy looks at (rolling, from today) sit at the end of
+				     the section head. -->
 				<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="hrxSickSectionHead">
 					<Title text="{i18n>skTriggersTitle}" level="H2" class="hrxSickSectionTitle" />
-					<HBox alignItems="Center" renderType="Bare" class="hrxSickYearNav">
-						<Button
-							id="sicknessPrevYear"
-							icon="sap-icon://navigation-left-arrow"
-							type="Transparent"
-							tooltip="{i18n>skPreviousYear}"
-							press=".onStepYear"
-							class="hrxSickYearBtn hrxSickYearPrev">
-							<customData>
-								<core:CustomData key="step" value="previous" />
-							</customData>
-						</Button>
-						<Text text="{skView>/year/label}" class="hrxSickYearLabel" />
-						<Button
-							id="sicknessNextYear"
-							icon="sap-icon://navigation-right-arrow"
-							type="Transparent"
-							tooltip="{i18n>skNextYear}"
-							enabled="{= !${skView>/isCurrentYear} }"
-							press=".onStepYear"
-							class="hrxSickYearBtn hrxSickYearNext">
-							<customData>
-								<core:CustomData key="step" value="next" />
-							</customData>
-						</Button>
-					</HBox>
+					<Text text="{skView>/year/label}" class="hrxSickYearLabel" />
 				</HBox>
 
 				<VBox visible="{= ${sk>/triggers}.length === 0 }" renderType="Bare" class="hrxSickCard hrxSickEmpty">

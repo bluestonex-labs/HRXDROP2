@@ -715,6 +715,11 @@ body.hrxApp {
 	background: var(--signal);
 }
 
+/* Information only (e.g. sickness instances): a neutral blue dot, not green */
+.hrxApp .hrxHealthPill[data-state="Information"] .hrxHealthDot {
+	background: var(--ice);
+}
+
 /* A pill that opens a page reads as a link: pointer, a little lift on hover and
    a focus ring for the keyboard. */
 .hrxApp .hrxHealthPill[data-route]:not([data-route=""]) {

@@ -29,12 +29,10 @@ sap.ui.define([
 		/* =========================================================== */
 
 		onInit: function () {
-			var oYear = SicknessPolicy.fiscalYearOf(new Date());
-
 			this.setModel(new JSONModel({
 				busy: false,
-				year: oYear,
-				isCurrentYear: true,
+				// The policy looks at the last 12 months, rolling from today
+				year: SicknessPolicy.rollingYear(new Date()),
 				ruleText: this.getText("skRule", [SicknessPolicy.TRIGGER_INSTANCES]),
 				// state is the design's alert kind: "crit", "ok" or "info"
 				alert: { text: "", state: "info" },
@@ -77,26 +75,33 @@ sap.ui.define([
 		/* =========================================================== */
 
 		/**
-		 * Loads the selected financial year's absences and trigger reviews, and every
-		 * return to work still in progress.
+		 * Loads the last 12 months' absences, the trigger follow-ups logged in the
+		 * financial years those months fall in, and every return to work still in progress.
 		 * @returns {Promise} resolved once the page is filled in
 		 */
 		_load: function () {
 			var oViewModel = this.getModel("skView");
-			var oYear = oViewModel.getProperty("/year");
+			// Read again on every visit, so the 12 months move on with the date
+			var oYear = SicknessPolicy.rollingYear(new Date());
 			var iLoad = ++this._iLoad;
 
+			oViewModel.setProperty("/year", oYear);
 			oViewModel.setProperty("/busy", true);
 
 			return Promise.all([
 				this._loadEmployees(),
 				SicknessService.getAbsences(this._sOrgId, oYear.from, oYear.to),
-				SicknessService.getTriggerReviews(this._sOrgId, oYear.startYear),
+				// Follow-ups are kept by financial year; the 12 months overlap two
+				Promise.all(oYear.startYears.map(function (iStartYear) {
+					return SicknessService.getTriggerReviews(this._sOrgId, iStartYear);
+				}, this)).then(function (aByYear) {
+					return [].concat.apply([], aByYear);
+				}),
 				SicknessService.getReturnsToWork(this._sOrgId),
 				SicknessService.getDaysOff(oYear.from, oYear.to)
 			]).then(function (aResult) {
-				// Stepping through the years quickly can land answers out of order; only
-				// the latest request may fill the page.
+				// Reloading quickly can land answers out of order; only the latest
+				// request may fill the page.
 				if (iLoad !== this._iLoad) {
 					return;
 				}
@@ -477,25 +482,6 @@ sap.ui.define([
 			}
 		},
 
-		/**
-		 * Steps one financial year back or forward. There is nothing to show beyond
-		 * the current year, so the forward button stops there.
-		 * @param {sap.ui.base.Event} oEvent the button press event
-		 */
-		onStepYear: function (oEvent) {
-			var iStep = oEvent.getSource().data("step") === "next" ? 1 : -1;
-			var oViewModel = this.getModel("skView");
-			var iCurrent = SicknessPolicy.fiscalYearOf(new Date()).startYear;
-			var iYear = Math.min(oViewModel.getProperty("/year/startYear") + iStep, iCurrent);
-
-			this._mExpanded = {};
-			this._mPeopleExpanded = {};
-			this.getModel("sk").setProperty("/triggers", []);
-			oViewModel.setProperty("/year", SicknessPolicy.fiscalYear(iYear));
-			oViewModel.setProperty("/isCurrentYear", iYear === iCurrent);
-			this._load();
-		},
-
 		/* =========================================================== */
 		/* events: record sickness                                     */
 		/* =========================================================== */
@@ -509,6 +495,10 @@ sap.ui.define([
 				Reason: "",
 				Notes: "",
 				FitNote: false,
+				// Ticked when no fit note is needed (up to 7 days, self-certified)
+				NoFitNote: false,
+				// From day 8 a fit note is needed, so "No fit note needed" cannot be ticked
+				fitNoteDue: false,
 				// "Full Day", or "AM" / "PM" when one day is picked
 				DayTime: "Full Day",
 				singleDay: false,
@@ -541,6 +531,8 @@ sap.ui.define([
 				Reason: oAbsence.Reason,
 				Notes: oAbsence.Notes,
 				FitNote: false,
+				NoFitNote: false,
+				fitNoteDue: false,
 				DayTime: "Full Day",
 				singleDay: false,
 				Days: oAbsence.Days,
@@ -618,6 +610,13 @@ sap.ui.define([
 			var sDaysText = !oFrom ? this.getText("skPickDates") :
 				bHalf ? this.getText("skHalfDay") :
 				iDays ? this.getText(iDays === 1 ? "skWorkingDay" : "skWorkingDays", [iDays]) : this.getText("skNoWorkingDays");
+
+			// Day 8 onwards needs a fit note (policy, section 3): counted in calendar days
+			var bFitNoteDue = !!oFrom && Math.round((oTo - oFrom) / 86400000) + 1 >= 8;
+			if (bFitNoteDue) {
+				oForm.setProperty("/NoFitNote", false);
+			}
+			oForm.setProperty("/fitNoteDue", bFitNoteDue);
 
 			oForm.setProperty("/EmpID", sEmpId);
 			oForm.setProperty("/singleDay", bSingleDay);
@@ -733,7 +732,7 @@ sap.ui.define([
 				DayTime: oForm.getProperty("/DayTime"),
 				FitNote: oForm.getProperty("/FitNote") ? "Y" : "N",
 				RecordedBy: this._oProfile.email,
-				RtwSteps: SicknessPolicy.rtwSteps(!!oForm.getProperty("/FitNote"))
+				RtwSteps: SicknessPolicy.rtwSteps(!!oForm.getProperty("/FitNote"), !!oForm.getProperty("/NoFitNote"))
 			}).then(function () {
 				this.byId("recordSicknessDialog").close();
 				MessageToast.show(this.getText(iDays === 1 ? "skRecordedDay" : "skRecordedDays", [iDays]));
@@ -742,6 +741,18 @@ sap.ui.define([
 				oForm.setProperty("/saving", false);
 				this._showError("skErrorRecord", oError);
 			}.bind(this));
+		},
+
+		/**
+		 * "Fit note received" and "No fit note needed" cannot both be ticked: ticking
+		 * one unticks the other.
+		 * @param {sap.ui.base.Event} oEvent the CheckBox select event
+		 */
+		onFitNoteSelect: function (oEvent) {
+			var oForm = this.getModel("skForm");
+			if (oEvent.getParameter("selected")) {
+				oForm.setProperty(oEvent.getSource().getId().endsWith("skNoFitNote") ? "/FitNote" : "/NoFitNote", false);
+			}
 		},
 
 		onCancelRecord: function () {
@@ -873,7 +884,8 @@ sap.ui.define([
 			return SicknessService.reviewTrigger({
 				OrgID: this._sOrgId,
 				EmpID: oTrigger.EmpID,
-				FiscalYear: this.getModel("skView").getProperty("/year/startYear"),
+				// Kept against the financial year it was logged in
+				FiscalYear: SicknessPolicy.fiscalYearOf(new Date()).startYear,
 				Status: sStatus,
 				Note: sNote,
 				InstanceCount: oTrigger.instances,

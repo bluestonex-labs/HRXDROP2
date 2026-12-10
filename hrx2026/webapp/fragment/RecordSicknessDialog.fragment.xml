@@ -73,12 +73,22 @@
 						class="hrxSickNotes" />
 				</VBox>
 
-				<CheckBox
-					id="skFitNote"
-					text="{i18n>skFieldFitNote}"
-					selected="{skForm>/FitNote}"
-					visible="{= ${skForm>/mode} !== 'edit' }"
-					class="hrxSickCheck" />
+				<VBox renderType="Bare" visible="{= ${skForm>/mode} !== 'edit' }">
+					<CheckBox
+						id="skFitNote"
+						text="{i18n>skFieldFitNote}"
+						selected="{skForm>/FitNote}"
+						select=".onFitNoteSelect"
+						class="hrxSickCheck" />
+					<!-- Up to 7 days needs no fit note (self-certified); from day 8 one is needed -->
+					<CheckBox
+						id="skNoFitNote"
+						text="{= ${skForm>/fitNoteDue} ? ${i18n>skFieldNoFitNoteDue} : ${i18n>skFieldNoFitNote} }"
+						selected="{skForm>/NoFitNote}"
+						enabled="{= !${skForm>/fitNoteDue} }"
+						select=".onFitNoteSelect"
+						class="hrxSickCheck" />
+				</VBox>
 
 				<!-- the working days the dates cover, or why there are none -->
 				<HBox alignItems="Center" renderType="Bare" class="hrxSickStrip">

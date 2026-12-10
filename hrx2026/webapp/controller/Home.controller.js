@@ -120,7 +120,8 @@ sap.ui.define([
 				Promise.all([
 					this._loadWeek(),
 					this._loadLeaveUser(),
-					this._loadApprovals()
+					this._loadApprovals(),
+					this._loadMySickness()
 				]).then(function () {
 					this._updateHealthStrip();
 				}.bind(this));
@@ -149,6 +150,7 @@ sap.ui.define([
 				this._loadDay(),
 				this._loadLeaveUser(),
 				this._loadApprovals(),
+				this._loadMySickness(),
 				this._loadDashboard()
 			]).then(function () {
 				this._updateHealthStrip();
@@ -219,6 +221,33 @@ sap.ui.define([
 			}.bind(this)).catch(function (oError) {
 				this._showError("homeErrorLeaveUser", oError);
 			}.bind(this));
+		},
+
+		/**
+		 * How many separate instances of sickness the signed-in person has had in the
+		 * last 12 months, counted as the Sickness page counts them (policy AH-INT_14).
+		 * Only their own sickness is read. A failure leaves the count out of the strip
+		 * rather than showing an error: it is information, not something to act on.
+		 * @returns {Promise} resolved once this._iMySickInstances is set
+		 */
+		_loadMySickness: function () {
+			var sEmpId = this._oProfile && this._oProfile.empID;
+			var oPeriod = SicknessPolicy.rollingYear(new Date());
+			this._iMySickInstances = 0;
+			if (!sEmpId) {
+				return Promise.resolve();
+			}
+			return Promise.all([
+				SicknessService.getAbsences(this._sOrgId, oPeriod.from, oPeriod.to, sEmpId),
+				SicknessService.getDaysOff(oPeriod.from, oPeriod.to, sEmpId)
+			]).then(function (aResults) {
+				var aMine = aResults[0].filter(function (oAbsence) {
+					return SicknessPolicy.inFiscalYear(oAbsence.StartDate, oPeriod);
+				});
+				this._iMySickInstances = SicknessPolicy.instancesOf(aMine, aResults[1][sEmpId]);
+			}.bind(this)).catch(function (oError) {
+				console.error("Home sickness count failed", oError);
+			});
 		},
 
 		/**
@@ -488,6 +517,17 @@ sap.ui.define([
 					state: fBalance > 0 ? "Success" : "Error",
 					route: "leave",
 					tooltip: this.getText("stripOpenLeave")
+				});
+			}
+
+			// Their own sickness instances in the last 12 months, only when there are any
+			var iSick = this._iMySickInstances || 0;
+			if (iSick) {
+				aStrip.push({
+					text: this.getText(iSick === 1 ? "stripSicknessOne" : "stripSicknessMany", [iSick]),
+					state: "Information",
+					route: "leave",
+					tooltip: this.getText("stripSicknessTooltip")
 				});
 			}
 
@@ -1009,12 +1049,18 @@ sap.ui.define([
 		 */
 		_loadTriggers: function () {
 			var oModel = this.getModel();
-			var oYear = this._oDashYear;
+			// The sickness policy looks at the last 12 months, rolling from today (as the
+			// Sickness page); follow-ups are kept by financial year, and the 12 months overlap two
+			var oYear = SicknessPolicy.rollingYear(new Date());
 
 			oModel.setProperty("/dash/loadingTriggers", true);
 			return Promise.all([
 				SicknessService.getAbsences(this._sOrgId, oYear.from, oYear.to),
-				SicknessService.getTriggerReviews(this._sOrgId, oYear.startYear).catch(function () {
+				Promise.all(oYear.startYears.map(function (iStartYear) {
+					return SicknessService.getTriggerReviews(this._sOrgId, iStartYear);
+				}, this)).then(function (aByYear) {
+					return [].concat.apply([], aByYear);
+				}).catch(function () {
 					return [];
 				}),
 				this._pDashPeople,

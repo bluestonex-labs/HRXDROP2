@@ -8,13 +8,14 @@ sap.ui.define([
 	"sap/m/VBox",
 	"sap/m/Button",
 	"sap/ui/core/CustomData",
+	"sap/ui/core/Fragment",
 	"../model/CurrentUser",
 	"../model/SicknessPolicy",
 	"../model/TimesheetReport",
 	"../model/TimesheetReportService",
 	"../model/formatter",
 	"../model/Mail"
-], function (Controller, JSONModel, MessageBox, MessageToast, Text, HBox, VBox, Button, CustomData, CurrentUser, SicknessPolicy, TimesheetReport, TimesheetReportService, formatter, Mail) {
+], function (Controller, JSONModel, MessageBox, MessageToast, Text, HBox, VBox, Button, CustomData, Fragment, CurrentUser, SicknessPolicy, TimesheetReport, TimesheetReportService, formatter, Mail) {
 	"use strict";
 
 	var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -76,7 +77,9 @@ sap.ui.define([
 				// Who's submitted has a period of its own: a week, this one to start with
 				sub: { q: "", billableOnly: false, from: "", to: "", thisWeek: true, atLatest: true },
 				// Show: the ticked criteria, all of which a person must meet (none is everyone)
-				util: { shows: [], showText: "", EmpIDs: [], peopleText: "" }
+				util: { shows: [], showText: "", EmpIDs: [], peopleText: "" },
+				// Export on Timesheet breakdown: file type (csv, xlsx, pdf) and its two settings
+				export: { type: "xlsx", flat: false, appendix: true }
 			}), "trView");
 
 			this.setModel(new JSONModel({
@@ -916,6 +919,293 @@ sap.ui.define([
 					return fnCell(oPerson.EmpID === oEntry.EmpID ? this._num(oEntry.days) : "");
 				}, this), [fnCell(this._num(oEntry.days))]), "hrxTsBrkEntry"));
 			}, this);
+		},
+
+		/* =========================================================== */
+		/* Timesheet breakdown export                                  */
+		/* =========================================================== */
+
+		/**
+		 * Export, next to Expand / Collapse all: asks for the file type and settings.
+		 */
+		onExportBreakdown: function () {
+			if (!this._pExportDialog) {
+				this._pExportDialog = Fragment.load({
+					id: this.getView().getId(),
+					name: "bsx.hrx.hrx2026.fragment.TimesheetExportDialog",
+					controller: this
+				}).then(function (oDialog) {
+					this.getView().addDependent(oDialog);
+					return oDialog;
+				}.bind(this));
+			}
+			this._pExportDialog.then(function (oDialog) {
+				oDialog.open();
+			});
+		},
+
+		onCancelExport: function () {
+			this.byId("trExportDialog").close();
+		},
+
+		/**
+		 * Makes the file: what the breakdown shows under the filters chosen, every
+		 * customer and project, and the bookings (with comments) of projects that are
+		 * opened. CSV and Excel are saved straight away; PDF opens the browser's print
+		 * window, where "Save as PDF" is chosen.
+		 */
+		onConfirmExport: function () {
+			var oOptions = this.getModel("trView").getProperty("/export");
+			var oPeriod = this.getModel("trView").getProperty("/period");
+			var oTable = this._exportTable(oOptions.flat);
+			var aFilters = oOptions.appendix ? this._exportFilters() : [];
+			var sFileName = this.getText("trExportFileName", [oPeriod.from, oPeriod.to]);
+
+			this.byId("trExportDialog").close();
+			if (!oTable.rows.length) {
+				MessageToast.show(this.getText("trExportNothing"));
+				return;
+			}
+			if (oOptions.type === "csv") {
+				this._downloadCsv(oTable, aFilters, sFileName);
+			} else if (oOptions.type === "xlsx") {
+				this._downloadXlsx(oTable, aFilters, sFileName, oOptions.flat);
+			} else {
+				this._printPdf(oTable, aFilters, oPeriod.label);
+			}
+		},
+
+		/**
+		 * The breakdown as rows for a file. Not flattened: a row per customer, its
+		 * projects under it and, for an opened project, its bookings under that, then the
+		 * totals - as on screen. Flattened: a row per project and per booking with its
+		 * customer (and project) filled in on every row, and no total rows, so the file
+		 * can be filtered and summed without counting anything twice.
+		 * @param {boolean} bFlat flatten the hierarchy
+		 * @returns {{columns: Array<{key: string, label: string, num: boolean}>, rows: Array<{level: number, kind: string, cells: object}>}} the table
+		 */
+		_exportTable: function (bFlat) {
+			var oPeriod = this.getModel("trView").getProperty("/period");
+			var aFiltered = this._filtered().filter(function (oBooking) {
+				return oBooking.BookingOpen;
+			});
+			var oBreak = TimesheetReport.breakdown(aFiltered, oPeriod);
+			var aRows = [];
+			var fnDays = function (mByEmp, fTotal) {
+				var oCells = { total: Math.round(fTotal * 100) / 100 };
+				oBreak.people.forEach(function (oPerson, iIndex) {
+					oCells["p" + iIndex] = mByEmp[oPerson.EmpID] ? Math.round(mByEmp[oPerson.EmpID] * 100) / 100 : null;
+				});
+				return oCells;
+			};
+
+			oBreak.customers.forEach(function (oCustomer) {
+				if (!bFlat) {
+					aRows.push({ level: 0, kind: "customer",
+						cells: Object.assign({ customer: oCustomer.label }, fnDays(oCustomer.byEmp, oCustomer.total)) });
+				}
+				oCustomer.projects.forEach(function (oProject) {
+					aRows.push({ level: 1, kind: "project", cells: Object.assign({
+						row: this.getText("trExportRowProject"),
+						customer: bFlat ? oCustomer.label : "",
+						project: oProject.label
+					}, fnDays(oProject.byEmp, oProject.total)) });
+
+					if (!this._mOpenProject[oCustomer.key + "|" + oProject.key]) {
+						return;
+					}
+					TimesheetReport.entries(aFiltered, oPeriod, oProject.key).forEach(function (oEntry) {
+						var mByEmp = {};
+						mByEmp[oEntry.EmpID] = oEntry.days;
+						aRows.push({ level: 2, kind: "booking", cells: Object.assign({
+							row: this.getText("trExportRowBooking"),
+							customer: bFlat ? oCustomer.label : "",
+							project: bFlat ? oProject.label : "",
+							date: oEntry.Date,
+							person: oEntry.Name,
+							hours: this._hours(oEntry.Minutes),
+							comment: oEntry.Comment || ""
+						}, fnDays(mByEmp, oEntry.days)) });
+					}, this);
+				}, this);
+			}, this);
+
+			if (!bFlat && aRows.length) {
+				aRows.push({ level: 0, kind: "totals",
+					cells: Object.assign({ customer: this.getText("trColTotals") }, fnDays(oBreak.byEmp, oBreak.total)) });
+			}
+
+			// The booking columns only when a project is opened
+			var bBookings = aRows.some(function (oRow) {
+				return oRow.kind === "booking";
+			});
+			var aColumns = (bFlat ? [{ key: "row", label: this.getText("trExportColRow") }] : []).concat([
+				{ key: "customer", label: this.getText("trCustomer") },
+				{ key: "project", label: this.getText("trProject") }
+			], bBookings ? [
+				{ key: "date", label: this.getText("trExportColDate") },
+				{ key: "person", label: this.getText("trExportColPerson") },
+				{ key: "hours", label: this.getText("trExportColHours") },
+				{ key: "comment", label: this.getText("trExportColComment") }
+			] : [], oBreak.people.map(function (oPerson, iIndex) {
+				return { key: "p" + iIndex, label: oPerson.label, num: true };
+			}), [{ key: "total", label: this.getText("trColTotals"), num: true }]);
+
+			return { columns: aColumns, rows: aRows };
+		},
+
+		/**
+		 * The appendix: what the export was filtered by, and who made it when.
+		 * @returns {Array<Array<string>>} label and value pairs
+		 */
+		_exportFilters: function () {
+			var oViewModel = this.getModel("trView");
+			var fnPicked = function (sId) {
+				var aTexts = this.byId(sId).getSelectedItems().map(function (oItem) {
+					return oItem.getText();
+				});
+				return aTexts.length ? aTexts.join(", ") : this.getText("trExportAll");
+			}.bind(this);
+			var oProfile = CurrentUser.get() || {};
+			var oNow = new Date();
+			return [
+				[this.getText("trPeriod"), oViewModel.getProperty("/period/label")],
+				[this.getText("trCustomer"), fnPicked("trCustomer")],
+				[this.getText("trProject"), fnPicked("trProject")],
+				[this.getText("trResource"), fnPicked("trResource")],
+				[this.getText("trPeopleType"), this.byId("trPeopleType").getSelectedItem().getText()],
+				[this.getText("trExportBy"), oProfile.name || oProfile.email || ""],
+				[this.getText("trExportAt"), this._dayText(iso(oNow)) + " " + this._clock(oNow)]
+			];
+		},
+
+		/**
+		 * Saves the table as CSV: comma-separated, opens in Excel with the £ and
+		 * accented names intact (UTF-8 with a byte-order mark). The filters follow
+		 * after an empty line.
+		 */
+		_downloadCsv: function (oTable, aFilters, sFileName) {
+			var fnField = function (vValue) {
+				var sValue = vValue === null || vValue === undefined ? "" : String(vValue);
+				return /[",\n\r]/.test(sValue) ? "\"" + sValue.replace(/"/g, "\"\"") + "\"" : sValue;
+			};
+			var aLines = [oTable.columns.map(function (oColumn) {
+				return fnField(oColumn.label);
+			}).join(",")].concat(oTable.rows.map(function (oRow) {
+				return oTable.columns.map(function (oColumn) {
+					var vValue = oRow.cells[oColumn.key];
+					return fnField(oColumn.num && typeof vValue === "number" ? vValue.toFixed(2) : vValue);
+				}).join(",");
+			}));
+			if (aFilters.length) {
+				aLines.push("", fnField(this.getText("trExportFiltersTitle")));
+				aFilters.forEach(function (aPair) {
+					aLines.push(fnField(aPair[0]) + "," + fnField(aPair[1]));
+				});
+			}
+			var oBlob = new Blob(["﻿" + aLines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+			var oLink = document.createElement("a");
+			oLink.href = URL.createObjectURL(oBlob);
+			oLink.download = sFileName + ".csv";
+			document.body.appendChild(oLink);
+			oLink.click();
+			document.body.removeChild(oLink);
+			setTimeout(URL.revokeObjectURL.bind(URL, oLink.href), 1000);
+		},
+
+		/**
+		 * Saves the table as an Excel file with UI5's own spreadsheet export. Not
+		 * flattened, projects and bookings are indented under their customer (Excel's
+		 * outline); the filters go on a second sheet.
+		 */
+		_downloadXlsx: function (oTable, aFilters, sFileName, bFlat) {
+			sap.ui.require(["sap/ui/export/Spreadsheet", "sap/ui/export/library"], function (Spreadsheet, exportLibrary) {
+				var EdmType = exportLibrary.EdmType;
+				var oSheet = new Spreadsheet({
+					workbook: {
+						columns: oTable.columns.map(function (oColumn) {
+							return oColumn.num ?
+								{ label: oColumn.label, property: oColumn.key, type: EdmType.Number, scale: 2, width: 10 } :
+								{ label: oColumn.label, property: oColumn.key, type: EdmType.String,
+									width: oColumn.key === "comment" ? 50 : oColumn.key === "project" ? 40 : 24, wrap: oColumn.key === "comment" };
+						}),
+						hierarchyLevel: bFlat ? undefined : "level",
+						context: {
+							title: this.getText("trTabBreakdown"),
+							sheetName: this.getText("trBreakdownTitle"),
+							metaSheetName: this.getText("trExportFiltersTitle"),
+							metainfo: aFilters.length ? [{
+								name: this.getText("trExportFiltersTitle"),
+								items: aFilters.map(function (aPair) {
+									return { key: aPair[0], value: aPair[1] };
+								})
+							}] : undefined
+						}
+					},
+					dataSource: oTable.rows.map(function (oRow) {
+						return Object.assign({ level: oRow.level }, oRow.cells);
+					}),
+					fileName: sFileName + ".xlsx",
+					worker: false
+				});
+				oSheet.build().catch(function (oError) {
+					MessageBox.error(this.getText("trExportFailed"), { details: oError && oError.message });
+				}.bind(this)).finally(function () {
+					oSheet.destroy();
+				});
+			}.bind(this), function (oError) {
+				MessageBox.error(this.getText("trExportFailed"), { details: oError && oError.message });
+			}.bind(this));
+		},
+
+		/**
+		 * PDF: the table on a landscape page in a hidden frame, and the browser's print
+		 * window for it, where "Save as PDF" is chosen.
+		 */
+		_printPdf: function (oTable, aFilters, sPeriod) {
+			var fnEsc = function (vValue) {
+				return String(vValue === null || vValue === undefined ? "" : vValue)
+					.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+			};
+			var sHead = oTable.columns.map(function (oColumn) {
+				return "<th" + (oColumn.num ? " class=n" : "") + ">" + fnEsc(oColumn.label) + "</th>";
+			}).join("");
+			var sBody = oTable.rows.map(function (oRow) {
+				return "<tr class=\"" + oRow.kind + "\">" + oTable.columns.map(function (oColumn, iIndex) {
+					var vValue = oRow.cells[oColumn.key];
+					var sText = oColumn.num ? (typeof vValue === "number" ? vValue.toFixed(2) : "–") : vValue;
+					var sIndent = iIndex === 0 && oRow.level ? " style=\"padding-left:" + (6 + oRow.level * 14) + "px\"" : "";
+					var sClass = oColumn.num ? " class=n" : oColumn.key === "date" || oColumn.key === "hours" ? " class=w" : "";
+					return "<td" + sClass + sIndent + ">" + fnEsc(sText) + "</td>";
+				}).join("") + "</tr>";
+			}).join("");
+			var sFilters = aFilters.length ? "<h2>" + fnEsc(this.getText("trExportFiltersTitle")) + "</h2><table class=f>" +
+				aFilters.map(function (aPair) {
+					return "<tr><th>" + fnEsc(aPair[0]) + "</th><td>" + fnEsc(aPair[1]) + "</td></tr>";
+				}).join("") + "</table>" : "";
+			var sHtml = "<!DOCTYPE html><html><head><meta charset=utf-8><title>" + fnEsc(this.getText("trTabBreakdown")) + "</title><style>" +
+				"@page{size:A4 landscape;margin:12mm}body{font:9px Arial,sans-serif;color:#1d2d3e}" +
+				"h1{font-size:14px;margin:0 0 2px}p{margin:0 0 8px;color:#556b82}h2{font-size:11px;margin:14px 0 4px}" +
+				"table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #d9e0e8;padding:3px 6px;text-align:left;vertical-align:top}" +
+				"thead th{background:#eef2f6}.n{text-align:right;white-space:nowrap}tr.customer td,tr.totals td{font-weight:bold;background:#f6f8fa}" +
+				"tr.booking td{color:#3c4c5e}thead{display:table-header-group}tr{page-break-inside:avoid}table.f{width:auto}" +
+				"</style></head><body><h1>" + fnEsc(this.getText("trTabBreakdown")) + "</h1><p>" + fnEsc(sPeriod) + "</p>" +
+				"<table><thead><tr>" + sHead + "</tr></thead><tbody>" + sBody + "</tbody></table>" + sFilters + "</body></html>";
+
+			var oFrame = document.createElement("iframe");
+			oFrame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+			document.body.appendChild(oFrame);
+			oFrame.contentDocument.open();
+			oFrame.contentDocument.write(sHtml);
+			oFrame.contentDocument.close();
+			// The frame goes once the print window is closed
+			oFrame.contentWindow.addEventListener("afterprint", function () {
+				setTimeout(function () {
+					oFrame.remove();
+				}, 0);
+			});
+			oFrame.contentWindow.focus();
+			oFrame.contentWindow.print();
 		},
 
 		_renderSubmitted: function () {

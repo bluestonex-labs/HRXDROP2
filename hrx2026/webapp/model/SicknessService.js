@@ -103,18 +103,21 @@ sap.ui.define([
 		isReviewBound: isReviewBound,
 
 		/**
-		 * Every sickness absence starting in the range, for the whole organisation.
+		 * Every sickness absence starting in the range, for the whole organisation - or
+		 * for one person only (their own count on Home).
 		 * @param {string} sOrgId the organisation
 		 * @param {string} sFrom the first day, "yyyy-MM-dd"
 		 * @param {string} sTo the last day, "yyyy-MM-dd"
+		 * @param {string} [sEmpId] only this person's
 		 * @returns {Promise<Array<object>>} absences: AbsenceID, EmpID, Name, Email,
 		 * StartDate and EndDate ("yyyy-MM-dd"), Days (working days), Reason, Notes,
 		 * FitNote ("Y"/"N") and RecordedOn (when it was recorded, a timestamp)
 		 */
-		getAbsences: function (sOrgId, sFrom, sTo) {
+		getAbsences: function (sOrgId, sFrom, sTo, sEmpId) {
 			return sickTypeId().then(function (sSickId) {
 				return Hrx.list("Leaves", {
-					$filter: "LeaveCategoryId_ID eq " + sSickId + " and StartDate le " + sTo + " and EndDate ge " + sFrom,
+					$filter: "LeaveCategoryId_ID eq " + sSickId + " and StartDate le " + sTo + " and EndDate ge " + sFrom +
+						(sEmpId ? " and EmpID_EmployeeID eq " + Hrx.literal(sEmpId) : ""),
 					$expand: "EmpID($select=EmployeeID,FirstName,LastName,WorkEmail)"
 				});
 			}).then(function (aRows) {
@@ -340,14 +343,17 @@ sap.ui.define([
 		 * carries on over these, as it does over a weekend.
 		 * @param {string} sFrom the first day, "yyyy-MM-dd"
 		 * @param {string} sTo the last day, "yyyy-MM-dd"
+		 * @param {string} [sEmpId] only this person's
 		 * @returns {Promise<object>} by EmpID, the days off: { "yyyy-MM-dd": true }
 		 */
-		getDaysOff: function (sFrom, sTo) {
+		getDaysOff: function (sFrom, sTo, sEmpId) {
+			var sOnly = sEmpId ? " and EmpID_EmployeeID eq " + Hrx.literal(sEmpId) : "";
 			return Promise.all([
-				Hrx.list("Users", { $select: "EmployeeID,BaseSite_ID" }),
+				Hrx.list("Users", sEmpId ? { $filter: "EmployeeID eq " + Hrx.literal(sEmpId), $select: "EmployeeID,BaseSite_ID" } :
+					{ $select: "EmployeeID,BaseSite_ID" }),
 				Hrx.list("BankHolidays", { $filter: "Date ge " + sFrom + " and Date le " + sTo, $select: "Date,Site_ID" }),
 				Hrx.list("Leaves", {
-					$filter: "StartDate le " + sTo + " and EndDate ge " + sFrom + " and Status_ID eq " + HrxTime.LEAVE_STATUS.approved,
+					$filter: "StartDate le " + sTo + " and EndDate ge " + sFrom + " and Status_ID eq " + HrxTime.LEAVE_STATUS.approved + sOnly,
 					$select: "EmpID_EmployeeID,StartDate,EndDate,LeaveCategoryId_ID"
 				}),
 				sickTypeId(),
