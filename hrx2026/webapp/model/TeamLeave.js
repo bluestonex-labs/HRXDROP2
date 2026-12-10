@@ -315,6 +315,124 @@ sap.ui.define([
 		},
 
 		/**
+		 * An approved request's working days, for an HR admin to change: one entry per
+		 * day the person works and that is not one of their office's bank holidays.
+		 * @param {object} oRequest the request
+		 * @param {object} oReferences what references() gives
+		 * @returns {Promise<object>} { rows: the Leaves rows, days: [{ date, rowId, slot, keep }] }
+		 */
+		daysOf: function (oRequest, oReferences) {
+			var oPerson = oReferences.people[oRequest.EmpID] || {};
+			var aPattern = oReferences.patterns[oRequest.EmpID] || [false, true, true, true, true, true, false];
+
+			return Promise.all([
+				Hrx.list("Leaves", { $filter: oRequest.ids.map(function (sId) {
+					return "ID eq " + sId;
+				}).join(" or ") }),
+				Hrx.list("BankHolidays", { $filter: "Date ge " + oRequest.from + " and Date le " + oRequest.to }),
+				HrxTime.ukSiteId()
+			]).then(function (aResults) {
+				// Someone with no office gets the UK's bank holidays
+				var sSiteId = oPerson.SiteID || aResults[2];
+				var mHolidays = {};
+				aResults[1].forEach(function (oHoliday) {
+					if (!oHoliday.Site_ID || oHoliday.Site_ID === sSiteId) {
+						mHolidays[oHoliday.Date] = true;
+					}
+				});
+
+				var aDays = [];
+				aResults[0].forEach(function (oRow) {
+					var oDay = SicknessPolicy.parseDay(oRow.StartDate);
+					var oEnd = SicknessPolicy.parseDay(oRow.EndDate);
+					while (oDay <= oEnd) {
+						var sDate = SicknessPolicy.isoDate(oDay);
+						if (aPattern[oDay.getDay()] && !mHolidays[sDate]) {
+							aDays.push({ date: sDate, rowId: oRow.ID, slot: slotOf(oRow), keep: true });
+						}
+						oDay.setDate(oDay.getDate() + 1);
+					}
+				});
+				aDays.sort(function (a, b) {
+					return a.date.localeCompare(b.date);
+				});
+				return { rows: aResults[0], days: aDays };
+			});
+		},
+
+		/**
+		 * Saves an HR admin's change to approved leave. Each row loses the days taken
+		 * off and takes each day's new part (full day, AM, PM). A row with no days left
+		 * is deleted. A row over several days whose days no longer run on unbroken, or
+		 * no longer share one part of the day, is split: the row keeps the first run and
+		 * a copy of it (same group, status and approver) holds each other run.
+		 * @param {Array<object>} aRows the request's Leaves rows, as daysOf() read them
+		 * @param {Array<object>} aDays the days, as daysOf() gave them, with keep and slot changed
+		 * @returns {Promise} resolved once every row is saved
+		 */
+		saveDays: function (aRows, aDays) {
+			return Promise.all(aRows.map(function (oRow) {
+				var aRowDays = aDays.filter(function (oDay) {
+					return oDay.rowId === oRow.ID;
+				});
+				var aKept = aRowDays.filter(function (oDay) {
+					return oDay.keep;
+				});
+				var bUnchanged = aKept.length === aRowDays.length && aKept.every(function (oDay) {
+					return oDay.slot === slotOf(oRow);
+				});
+				if (bUnchanged) {
+					return Promise.resolve();
+				}
+				if (!aKept.length) {
+					return Hrx.remove("Leaves(" + oRow.ID + ")");
+				}
+
+				// Runs of days next to each other in the row (weekends and bank holidays
+				// between them don't break a run) with the same part of the day
+				var aRuns = [];
+				aRowDays.forEach(function (oDay, iDay) {
+					var oLast = aRuns[aRuns.length - 1];
+					var bJoins = oLast && oDay.keep && aRowDays[iDay - 1].keep && oLast.slot === oDay.slot;
+					if (bJoins) {
+						oLast.to = oDay.date;
+						oLast.count++;
+					} else if (oDay.keep) {
+						aRuns.push({ from: oDay.date, to: oDay.date, slot: oDay.slot, count: 1 });
+					}
+				});
+
+				var fnFields = function (oRun) {
+					return {
+						StartDate: oRun.from,
+						EndDate: oRun.to,
+						DayTime: oRun.slot === "FULL" ? "Full Day" : oRun.slot,
+						NoOfDays: String(oRun.slot === "FULL" ? oRun.count : oRun.count / 2)
+					};
+				};
+				// An older row with no group gets its own ID as one, so its copies stay one request
+				var sGroup = oRow.LeaveGrpID || oRow.ID;
+				var oFirst = Object.assign(fnFields(aRuns[0]), aRuns.length > 1 ? { LeaveGrpID: sGroup } : {});
+				return Hrx.update("Leaves(" + oRow.ID + ")", oFirst).then(function () {
+					return Promise.all(aRuns.slice(1).map(function (oRun) {
+						return Hrx.create("Leaves", Object.assign({
+							EmpID_EmployeeID: oRow.EmpID_EmployeeID,
+							IsPaid: oRow.IsPaid,
+							LeaveCategoryId_ID: oRow.LeaveCategoryId_ID,
+							ApprovalRequired: oRow.ApprovalRequired,
+							ApproverID_EmployeeID: oRow.ApproverID_EmployeeID,
+							Status_ID: oRow.Status_ID,
+							RequesterComments: oRow.RequesterComments,
+							ApproverComments: oRow.ApproverComments,
+							LeaveGrpID: sGroup,
+							WFFlag: oRow.WFFlag
+						}, fnFields(oRun)));
+					}));
+				});
+			}));
+		},
+
+		/**
 		 * The projects with somebody assigned, and who, for the calendar's project filter.
 		 * @returns {Promise<Array<object>>} { ID, name, empIds } sorted by name
 		 */

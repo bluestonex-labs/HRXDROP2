@@ -103,6 +103,7 @@ sap.ui.define([
 			}), "tl");
 
 			this.setModel(new JSONModel({ kind: "", pending: [] }), "tcPop");
+			this.setModel(new JSONModel({ days: [] }), "tcEdit");
 
 			this.getOwnerComponent().getRouter().getRoute("teamcal")
 				.attachPatternMatched(this._onRouteMatched, this);
@@ -867,7 +868,9 @@ sap.ui.define([
 				canAct: bManager && oRequest.status === "REQ",
 				allPendingText: this.getText("tlAllPendingFor", [aPending.length, oRequest.FirstName]),
 				// A manager can cancel leave that has not started; what is taken is history.
-				cancellable: bManager && bUpcoming && (oRequest.status === "REQ" || oRequest.status === "APR")
+				cancellable: bManager && bUpcoming && (oRequest.status === "REQ" || oRequest.status === "APR"),
+				// Only the HR admins (CurrentUser's list) can change approved leave, past days included
+				canEdit: !!(this._oProfile && this._oProfile.isAdmin) && oRequest.status === "APR" && !oRequest.isCancellation
 			});
 			this._openPopover(oAnchor);
 		},
@@ -1065,6 +1068,161 @@ sap.ui.define([
 		 * Nothing is sent unless the manager sends the draft.
 		 * @param {object} oRequest the cancelled request
 		 */
+		/* =========================================================== */
+		/* an HR admin changes approved leave                          */
+		/* =========================================================== */
+
+		/**
+		 * Edit leave in the pop-over: lists the request's working days to take off or
+		 * switch between a full day and a morning or afternoon.
+		 */
+		onPopEdit: function () {
+			var oRequest = this.getModel("tcPop").getProperty("/request");
+			var oEditModel = this.getModel("tcEdit");
+			this._closePopover();
+
+			oEditModel.setData({ busy: true, request: oRequest, rows: [], days: [], changed: false, summary: "", closedWarning: "" });
+			if (!this._pEditDialog) {
+				this._pEditDialog = Fragment.load({
+					id: this.getView().getId(),
+					name: "bsx.hrx.hrx2026.fragment.AdminEditLeaveDialog",
+					controller: this
+				}).then(function (oDialog) {
+					this.getView().addDependent(oDialog);
+					return oDialog;
+				}.bind(this));
+			}
+			this._pEditDialog.then(function (oDialog) {
+				oDialog.open();
+			});
+
+			TeamLeave.daysOf(oRequest, this._oReferences).then(function (oResult) {
+				oResult.days.forEach(function (oDay) {
+					var oDate = new Date(oDay.date + "T00:00:00");
+					oDay.label = DAY_NAMES[oDate.getDay()] + " " + oDate.getDate() + " " +
+						MONTH_NAMES[oDate.getMonth()].slice(0, 3) + " " + oDate.getFullYear();
+					oDay.oldSlot = oDay.slot;
+				});
+				oEditModel.setProperty("/rows", oResult.rows);
+				oEditModel.setProperty("/days", oResult.days);
+				oEditModel.setProperty("/busy", false);
+				this.onEditDayChange();
+			}.bind(this)).catch(function (oError) {
+				oEditModel.setProperty("/busy", false);
+				this.onEditClose();
+				this._showError("tcEditErrorLoad", oError);
+			}.bind(this));
+		},
+
+		/**
+		 * A day ticked, unticked or switched: the total left, and a warning when a day
+		 * given back falls in a month the timesheet no longer takes bookings for (it
+		 * takes last month only in this month's first 3 working days, as Timesheet does).
+		 */
+		onEditDayChange: function () {
+			var oEditModel = this.getModel("tcEdit");
+			var aDays = oEditModel.getProperty("/days");
+			var oToday = new Date();
+			var iWorkingDaysSoFar = 0;
+			for (var iDay = 1; iDay <= oToday.getDate(); iDay++) {
+				var iWeekday = new Date(oToday.getFullYear(), oToday.getMonth(), iDay).getDay();
+				if (iWeekday !== 0 && iWeekday !== 6) {
+					iWorkingDaysSoFar++;
+				}
+			}
+			var oOpenFrom = new Date(oToday.getFullYear(), oToday.getMonth() - (iWorkingDaysSoFar <= 3 ? 1 : 0), 1);
+			var sOpenFrom = this._isoDate(oOpenFrom);
+
+			var fKept = 0;
+			var bChanged = false;
+			var bFreesClosedDay = false;
+			aDays.forEach(function (oDay) {
+				if (oDay.keep) {
+					fKept += oDay.slot === "FULL" ? 1 : 0.5;
+				}
+				var bDayChanged = !oDay.keep || oDay.slot !== oDay.oldSlot;
+				bChanged = bChanged || bDayChanged;
+				bFreesClosedDay = bFreesClosedDay || (bDayChanged && oDay.date < sOpenFrom);
+			});
+
+			oEditModel.setProperty("/changed", bChanged);
+			oEditModel.setProperty("/summary", fKept ?
+				this.getText(fKept === 1 ? "tcEditKeptOne" : "tcEditKept", [fKept]) : this.getText("tcEditKeptNone"));
+			oEditModel.setProperty("/closedWarning", bFreesClosedDay ? this.getText("tcEditClosedMonth", [
+				oEditModel.getProperty("/request/FirstName"),
+				oOpenFrom.getDate() + " " + MONTH_NAMES[oOpenFrom.getMonth()] + " " + oOpenFrom.getFullYear()
+			]) : "");
+		},
+
+		/**
+		 * Save: the days taken off go back to the person's balance. With every day
+		 * unticked it is the same as Remove leave.
+		 */
+		onEditSave: function () {
+			var oEditModel = this.getModel("tcEdit");
+			var oRequest = oEditModel.getProperty("/request");
+			var aDays = oEditModel.getProperty("/days");
+			var bAnyKept = aDays.some(function (oDay) {
+				return oDay.keep;
+			});
+			if (!bAnyKept) {
+				this.onEditRemove();
+				return;
+			}
+
+			oEditModel.setProperty("/busy", true);
+			TeamLeave.saveDays(oEditModel.getProperty("/rows"), aDays).then(function () {
+				MessageToast.show(this.getText("tcEditSaved", [oRequest.Name]));
+			}.bind(this)).catch(function (oError) {
+				this._showError("tcEditErrorSave", oError);
+			}.bind(this)).then(function () {
+				// Reloaded either way: some rows may have saved before a failure
+				oEditModel.setProperty("/busy", false);
+				this.onEditClose();
+				return Promise.all([this._loadCalendar(), this._loadRequests()]);
+			}.bind(this));
+		},
+
+		/**
+		 * Remove leave: asks first, then deletes every day of the request.
+		 */
+		onEditRemove: function () {
+			var oEditModel = this.getModel("tcEdit");
+			var oRequest = oEditModel.getProperty("/request");
+			var sRemove = this.getText("tcEditRemove");
+			var sKeep = this.getText("lmKeepLeave");
+
+			MessageBox.confirm(this.getText("tcEditRemoveConfirm", [oRequest.Name, oRequest.type, oRequest.dates, oRequest.daysText]), {
+				title: sRemove,
+				icon: MessageBox.Icon.WARNING,
+				actions: [sRemove, sKeep],
+				emphasizedAction: sKeep,
+				onClose: function (sAction) {
+					if (sAction !== sRemove) {
+						return;
+					}
+					oEditModel.setProperty("/busy", true);
+					TeamLeave.cancel(oRequest).then(function () {
+						MessageToast.show(this.getText("tcEditRemoved", [oRequest.Name, oRequest.dates]));
+					}.bind(this)).catch(function (oError) {
+						this._showError("tcEditErrorSave", oError);
+					}.bind(this)).then(function () {
+						oEditModel.setProperty("/busy", false);
+						this.onEditClose();
+						return Promise.all([this._loadCalendar(), this._loadRequests()]);
+					}.bind(this));
+				}.bind(this)
+			});
+		},
+
+		onEditClose: function () {
+			if (this._pEditDialog) {
+				this._pEditDialog.then(function (oDialog) {
+					oDialog.close();
+				});
+			}
+		},
+
 		_offerCancelEmail: function (oRequest) {
 			var sTell = this.getText("lmLetThemKnow");
 
