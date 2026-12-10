@@ -111,9 +111,12 @@
 											<customData><core:CustomData key="state" value="{tl>status}" writeToDom="true" /></customData>
 										</Text>
 									</HBox>
-									<HBox justifyContent="End" visible="{= ${tl>status} === 'REQ' &amp;&amp; ${tl>canAct} }" class="hrxTcRowActions">
-										<Button text="{i18n>btnApprove}" icon="sap-icon://accept" press=".onApproveRow" class="hrxTcBtn hrxTcBtnApprove" />
-										<Button text="{i18n>btnReject}" icon="sap-icon://decline" press=".onRejectRow" class="hrxTcBtn hrxTcBtnReject" />
+									<!-- Approve / Reject on a request waiting for this manager; Edit on
+									     approved leave for the HR admins only -->
+									<HBox justifyContent="End" class="hrxTcRowActions">
+										<Button text="{i18n>btnApprove}" icon="sap-icon://accept" press=".onApproveRow" visible="{= ${tl>status} === 'REQ' &amp;&amp; ${tl>canAct} }" class="hrxTcBtn hrxTcBtnApprove" />
+										<Button text="{i18n>btnReject}" icon="sap-icon://decline" press=".onRejectRow" visible="{= ${tl>status} === 'REQ' &amp;&amp; ${tl>canAct} }" class="hrxTcBtn hrxTcBtnReject" />
+										<Button text="{i18n>tcEditRow}" icon="sap-icon://edit" press=".onEditRow" visible="{= !!${tl>canEdit} }" class="hrxTcBtn" />
 									</HBox>
 								</cells>
 							</ColumnListItem>
