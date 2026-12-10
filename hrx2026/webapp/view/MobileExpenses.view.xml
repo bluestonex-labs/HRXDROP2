@@ -49,7 +49,7 @@
 									<VBox renderType="Bare" alignItems="End">
 										<Text text="{ex>totalText}" class="hrxMbExAmount"/>
 										<Text text="{ex>statusText}" class="hrxMbPill">
-											<customData><core:CustomData key="pill" value="{ex>statusPill}" writeToDom="true"/></customData>
+											<customData><core:CustomData key="pill" value="{= ${ex>statusPill} || '' }" writeToDom="true"/></customData>
 										</Text>
 									</VBox>
 								</HBox>
@@ -66,7 +66,7 @@
 								<Text text="{exView>/savedText}" visible="{= !${exView>/readOnly} }" class="hrxMbReqSub"/>
 							</VBox>
 							<Text text="{ex>/claim/statusText}" class="hrxMbPill">
-								<customData><core:CustomData key="pill" value="{ex>/claim/statusPill}" writeToDom="true"/></customData>
+								<customData><core:CustomData key="pill" value="{= ${ex>/claim/statusPill} || '' }" writeToDom="true"/></customData>
 							</Text>
 						</HBox>
 
@@ -139,7 +139,7 @@
 									<VBox renderType="Bare" alignItems="End">
 										<Text text="{ex>grossText}" class="hrxMbExAmount"/>
 										<Text text="{ex>stateText}" visible="{= !!${ex>stateText} }" class="hrxMbPill">
-											<customData><core:CustomData key="pill" value="{ex>statePill}" writeToDom="true"/></customData>
+											<customData><core:CustomData key="pill" value="{= ${ex>statePill} || '' }" writeToDom="true"/></customData>
 										</Text>
 									</VBox>
 									<!-- The chevron says the card opens. Its pressed area covers the whole header (see expenses.css). -->
@@ -149,7 +149,7 @@
 								<!-- What to fix on this line -->
 								<VBox items="{path: 'ex>issues', templateShareable: false}" renderType="Bare" visible="{= !${ex>reading} }">
 									<VBox renderType="Bare" class="hrxMbExIssue">
-										<customData><core:CustomData key="need" value="{ex>need}" writeToDom="true"/></customData>
+										<customData><core:CustomData key="need" value="{= ${ex>need} || '' }" writeToDom="true"/></customData>
 										<Text text="{= ${ex>label} + ' — ' + ${ex>detail} }" visible="{= !!${ex>fix} || !!${exView>/readOnly} }"/>
 										<!-- An issue without a fix button: tap the row to open the line and check the values -->
 										<Button text="{= ${ex>label} + ' — ' + ${ex>detail} }" icon="sap-icon://slim-arrow-down" iconFirst="false" press=".onToggleIssueItem"

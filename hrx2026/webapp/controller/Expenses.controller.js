@@ -734,7 +734,7 @@ sap.ui.define([
 			if (!this._viewModel().getProperty("/readOnly")) {
 				this._syncDerivedMileageDeclarations(oClaim);
 			}
-			oClaim.tripOptions = [{ ID: "", title: this._text("exTripUnassigned") }].concat(oClaim.trips);
+			oClaim.tripOptions = [{ ID: "", title: this._text("exTripNone") }].concat(oClaim.trips);
 			oClaim.items.forEach(function (oItem) {
 				var oTrip = mTrips[oItem.trip_ID];
 				oItem.tripText = oTrip ? oTrip.title : this._text("exTripUnassigned");
