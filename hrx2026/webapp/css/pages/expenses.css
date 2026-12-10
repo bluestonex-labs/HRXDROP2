@@ -128,6 +128,24 @@
 	.hrxExpenses .hrxExAwaitTable .sapMListTblHeaderCell .sapMText {
 		white-space: nowrap;
 	}
+
+	/* Review is the last column (the 10th cell: the highlight cell comes first); it keeps
+	   the card's normal 16px side padding, not 8px */
+	.hrxExpenses .hrxExAwaitTable .sapMListTblHeaderCell:nth-child(10),
+	.hrxExpenses .hrxExAwaitTable .sapMListTblRow .sapMListTblCell:nth-child(10) {
+		padding-right: 16px;
+	}
+
+	/* A long stage or policy pill wraps inside its column instead of being cut */
+	.hrxExpenses .hrxExAwaitTable .hrxExPill {
+		height: auto;
+		max-width: 100%;
+		white-space: normal !important;
+	}
+
+	.hrxExpenses .hrxExAwaitTable .hrxExPill .sapMObjStatusText {
+		white-space: normal !important;
+	}
 }
 
 /* A tab's sections (filters, tiles, cards) stacked with the same spacing as the page */
@@ -1258,6 +1276,16 @@
 	background: var(--readonly-field, #eaecee);
 }
 
+/* On a phone the read-only inputs (grey, dashed underline) and the read-only drop-downs
+   (Trips, Fuel type) must look alike: drop the drop-down's solid outline for the same
+   dashed underline. */
+@media (max-width: 600px) {
+	.hrxExpenses .sapMSltReadonly {
+		border-color: transparent;
+		border-bottom: 1px dashed var(--sapField_ReadOnly_BorderColor, #556b82);
+	}
+}
+
 .hrxExpenses .hrxExLine {
 	border-bottom: 1px solid var(--line);
 }
@@ -1763,22 +1791,26 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 }
 
 @media (max-width: 600px) {
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) thead { display: none !important; }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl { display: block !important; width: 100%; height: auto !important; }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody { display: flex !important; flex-direction: column; gap: 10px; width: 100%; height: auto !important; padding: 10px 0; box-sizing: border-box; }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody > .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 0 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody > .sapMListTblRow { align-items: stretch; height: auto !important; min-height: 0; box-sizing: border-box; }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell { display: block !important; flex: 0 0 auto; width: 100% !important; min-width: 0; padding: 0; border: 0; }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell .sapMBtn,
-	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell .sapMBtnInner { width: 100%; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) thead { display: none !important; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTbl { display: block !important; width: 100%; height: auto !important; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTbl > tbody { display: flex !important; flex-direction: column; gap: 10px; width: 100%; height: auto !important; padding: 10px 0; box-sizing: border-box; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTbl > tbody > .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 0 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTbl > tbody > .sapMListTblRow { align-items: stretch; height: auto !important; min-height: 0; box-sizing: border-box; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell { display: block !important; flex: 0 0 auto; width: 100% !important; min-width: 0; padding: 0; border: 0; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell .sapMBtn,
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell .sapMBtnInner { width: 100%; }
 	.hrxExpenses .hrxExExpenseTypes .hrxExTypeActions .sapMBtn { flex: 1 1 0; width: auto; }
-	.hrxExpenses .hrxExPolicyTable .sapMListTblHighlightCell,
-	.hrxExpenses .hrxExPolicyTable .sapMListTblNavigatedCell { display: none !important; }
-	.hrxExpenses .hrxExPolicyTable .sapMListTblCell { border: 0 !important; }
-	/* Expense policy: each country is a card, Save is full width and 44px tall */
-	.hrxExpenses .hrxExPolicyTable .sapMListTblCell .sapMBtn,
-	.hrxExpenses .hrxExPolicyTable .sapMListTblCell .sapMBtnInner { min-height: 44px; }
+	.hrxExpenses :is(.hrxExPolicyTable, .hrxExApproversTable) .sapMListTblHighlightCell,
+	.hrxExpenses :is(.hrxExPolicyTable, .hrxExApproversTable) .sapMListTblNavigatedCell { display: none !important; }
+	.hrxExpenses :is(.hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell { border: 0 !important; }
+	/* Expense policy and Approvers: each country is a card, Save is full width and 44px tall */
+	.hrxExpenses :is(.hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell .sapMBtn,
+	.hrxExpenses :is(.hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell .sapMBtnInner { min-height: 44px; }
+	/* a stacked cell is clipped by the table to its own height, and the field boxes and the
+	   Save button are a little taller than their controls, so their bottom edges were cut off */
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMListTblCell { overflow: visible; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable, .hrxExApproversTable) .sapMInputBase { min-height: 33px; }
 	/* Expense categories header: the title, then "Default tax for" with its picker, then Add category,
 	   wrapped inside the card instead of running past its edge */
 	.hrxExpenses.hrxExApprovals .hrxExCardHeadRow { flex-wrap: wrap; align-items: flex-start; }
@@ -2793,4 +2825,23 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntRow { align-items: center; }
 	/* a detail with no value (no policy flag) shows no label either */
 	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntRow:has(.sapMListTblSubCntVal > .sapUiHiddenPlaceholder:only-child) { display: none; }
+}
+
+/* Claims by month on a phone: the month column is wide enough for "December" on one line (it
+   wraps between the month and the year, never inside a word), and the number columns are
+   tighter so the last one stays inside the card. */
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExTrendTable .sapMListTblCell,
+	.hrxExpenses .hrxExTrendTable .sapMListTblHeaderCell {
+		padding-left: 6px;
+		padding-right: 6px;
+	}
+	.hrxExpenses .hrxExTrendTable .sapMListTblHeaderCell .sapMText {
+		font-size: 10px;
+		letter-spacing: .03em;
+	}
+	.hrxExpenses .hrxExTrendTable .sapMText {
+		overflow-wrap: normal;
+		word-break: normal;
+	}
 }

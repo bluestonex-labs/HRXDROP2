@@ -70,7 +70,7 @@
 							<Column width="7rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColDecider}" /></Column>
 							<Column width="6.5rem" hAlign="End"><Text text="{i18n>exColTotal}" /></Column>
 							<Column width="5.5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColFlags}" /></Column>
-							<Column width="4.5rem" hAlign="End" />
+							<Column width="6rem" hAlign="End" />
 						</columns>
 						<items>
 							<ColumnListItem>
@@ -185,9 +185,9 @@
 							<Text text="{i18n>eaTrendHint}" class="hrxExCardHint" />
 						</VBox>
 						<Text text="{i18n>eaNoClaimsInPeriod}" visible="{= ${ea>/dash/trend}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
-						<Table items="{path: 'ea>/dash/trend', templateShareable: false}" visible="{= ${ea>/dash/trend}.length > 0 }" class="hrxExTable">
+						<Table items="{path: 'ea>/dash/trend', templateShareable: false}" visible="{= ${ea>/dash/trend}.length > 0 }" class="hrxExTable hrxExTrendTable">
 							<columns>
-								<Column><Text text="{i18n>eaMonth}" /></Column>
+								<Column width="30%"><Text text="{i18n>eaMonth}" /></Column>
 								<Column hAlign="End"><Text text="{i18n>eaSubmittedCount}" /></Column>
 								<Column hAlign="End"><Text text="{i18n>eaApprovedCount}" /></Column>
 								<Column hAlign="End"><Text text="{i18n>eaReturnedCount}" /></Column>
@@ -371,7 +371,7 @@
 							<Title text="{i18n>eaApproversTitle}" level="H3" class="hrxExCardTitle" />
 							<Text text="{i18n>eaApproversHint}" class="hrxExCardHint" />
 						</VBox>
-						<Table items="{path: 'ea>/approvers', templateShareable: false}" class="hrxExTable">
+						<Table items="{path: 'ea>/approvers', templateShareable: false}" class="hrxExTable hrxExApproversTable">
 							<columns>
 								<Column width="16%"><Text text="{i18n>eaColCountry}" /></Column>
 								<Column><Text text="{i18n>eaFirstApprover}" /></Column>
@@ -382,10 +382,15 @@
 								<ColumnListItem>
 									<cells>
 										<Text text="{ea>countryName}" class="hrxExStrong" />
-										<ComboBox selectedKey="{ea>firstApprover}" items="{path: 'ea>/employees', templateShareable: false}" width="100%">
-											<core:Item key="{ea>email}" text="{ea>label}" />
-										</ComboBox>
+										<!-- The small labels show only on a phone, where each country is a card and the column headers are hidden -->
 										<VBox renderType="Bare">
+											<Label text="{i18n>eaFirstApprover}" class="hrxExTaxMobileLabel" />
+											<ComboBox selectedKey="{ea>firstApprover}" items="{path: 'ea>/employees', templateShareable: false}" width="100%">
+												<core:Item key="{ea>email}" text="{ea>label}" />
+											</ComboBox>
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaSecondApprover}" class="hrxExTaxMobileLabel" />
 											<ComboBox selectedKey="{ea>secondApprover}" items="{path: 'ea>/employees', templateShareable: false}" width="100%" visible="{= ${ea>country} === 'UK' }">
 												<core:Item key="{ea>email}" text="{ea>label}" />
 											</ComboBox>

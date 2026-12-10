@@ -990,3 +990,44 @@
 .hrxApp .hrxTimesheet .sapMText.hrxTsAutoSave[data-state="error"] {
 	color: var(--signal);
 }
+
+/* ── PHONE (390px) ────────────────────────────────────────────────────────────
+   Phone only: the tiles stack one per row (like My Leave), the card top wraps so
+   no button is cut at the right, and the project table fills the card width
+   instead of leaving the project name in a narrow strip. */
+@media (max-width: 600px) {
+	.hrxApp .hrxTimesheet .hrxTsKpis {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsKpiLabel,
+	.hrxApp .hrxTimesheet .hrxTsKpiNum,
+	.hrxApp .hrxTimesheet .hrxTsKpiUnit,
+	.hrxApp .hrxTimesheet .hrxTsKpiSub {
+		white-space: nowrap;
+		word-break: normal;
+		overflow-wrap: normal;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsTop {
+		flex-wrap: wrap;
+		gap: 10px;
+		padding: 12px 16px;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsActions {
+		flex-wrap: wrap;
+		width: 100%;
+	}
+
+	/* The seven day columns step down under the project (popin); the project column
+	   then takes the whole card width instead of a third of it. */
+	.hrxApp .hrxTimesheet .hrxTsTable .sapMListTbl {
+		table-layout: auto;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsTable tr.sapMListTblHeader > th.sapMListTblCell {
+		width: 100%;
+	}
+}

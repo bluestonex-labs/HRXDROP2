@@ -104,13 +104,13 @@ sap.ui.define([
 				this.getView().addStyleClass("hrxPhone");
 				oToolPage.setSideExpanded(false);
 			}
+			this._bNarrow = Device.resize.width <= 600;
 			this._updateNavToggleIcon(oToolPage.getSideExpanded());
 
 			// A window that is made narrow (or wide) after the app has loaded keeps the old
 			// rail state, so the open rail's user block and "<" toggle show over a phone-width
 			// page. When the window crosses the phone breakpoint, set the rail the way a fresh
 			// load would.
-			this._bNarrow = Device.resize.width <= 600;
 			Device.resize.attachHandler(this._onWindowResize, this);
 
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
@@ -625,7 +625,10 @@ sap.ui.define([
 
 		/**
 		 * Collapsed, the rail is icons only, so each row names its page on hover.
-		 * Expanded, the name is on the row already and needs no tooltip.
+		 * Expanded, the name is on the row already and needs no tooltip. A narrow window
+		 * has no hover and its drawer shows the names, so it gets none. A tooltip that
+		 * changes re-renders the whole page, and in the narrow layout that re-render
+		 * closes the drawer again, so only a changed tooltip is set.
 		 * @param {boolean} bCollapsed whether the rail is collapsed
 		 */
 		_setNavTooltips: function (bCollapsed) {
@@ -638,7 +641,10 @@ sap.ui.define([
 				// From the label's i18n key: on start-up the label is not resolved yet.
 				var oText = oItem.getBindingInfo("text");
 				var sText = oText && oText.parts ? this.getText(oText.parts[0].path) : oItem.getText();
-				oItem.setTooltip(bCollapsed ? sText : "");
+				var sTooltip = bCollapsed && !this._bNarrow ? sText : "";
+				if ((oItem.getTooltip() || "") !== sTooltip) {
+					oItem.setTooltip(sTooltip);
+				}
 			}, this);
 		},
 
