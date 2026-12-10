@@ -604,7 +604,7 @@
 						</HBox>
 											<Table items="{path: 'ex>/claim/mileageClaims', sorter: [{path: 'groupKey', group: '.tripGroup'}, {path: 'tripDate'}], templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
-								<Column width="11%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
+								<Column width="9.5rem"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
 								<Column width="12%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
 								<Column width="14%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
 								<Column width="13%"><Text text="{i18n>exTrips}" /></Column>

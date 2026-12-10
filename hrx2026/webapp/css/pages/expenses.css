@@ -15,7 +15,20 @@
 	margin: 0;
 }
 
+/* The Trip date picker fills its cell so "d MMM yyyy" shows in full; the calendar icon keeps its own 32px */
+.hrxExpenses .hrxExMileTable .hrxExMileField .sapMDP {
+	width: 100%;
+}
+
+@media (min-width: 601px) {
+	.hrxExpenses .hrxExMileTable .hrxExMileField .sapMDP .sapMInputBaseInner {
+		padding-left: 8px;
+		padding-right: 4px;
+	}
+}
+
 /* The info strip is the design's .alert: 11px 16px, 11px corners, 13px text */
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation,
 .hrxExpenses .hrxExStrip.sapMMsgStrip {
 	padding: 11px 16px;
 	border-radius: var(--radius-s);
@@ -24,7 +37,8 @@
 
 /* The info strip as the prototype's .strip: pale blue box, blue text, outline info icon, bold status */
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation {
 	background: #E6F4FB;
 	border: 1px solid #B9DDF0;
 	color: var(--ice-deep);
@@ -33,18 +47,22 @@
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripMessage,
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMText,
 .hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripMessage,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMText {
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripMessage,
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMText,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMText {
 	color: var(--ice-deep);
 	font-weight: 500;
 }
 
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation strong,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation strong {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation strong,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation strong {
 	font-weight: 700;
 }
 
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripIcon {
 	position: absolute;
 	left: 16px;
 	top: 11px;
@@ -54,7 +72,8 @@
 }
 
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripMessage,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripMessage {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripMessage,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripMessage {
 	padding-left: 5px;
 	line-height: 18px;
 }
@@ -62,8 +81,10 @@
 /* The default font glyph is hidden; the outline icon above is what shows. Its colour is the prototype's #1888BC. */
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
 .hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripIcon,
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
 	color: #1888BC;
 	font-size: 18px;
 	width: 18px;
@@ -72,13 +93,15 @@
 }
 
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
 	visibility: hidden;
 }
 
 /* The formatted text inside the strip is 13px, like the rest of the strip */
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMFT,
-.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMFT {
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMFT,
+.hrxExDialog .sapMMsgStrip.sapMMsgStripInformation .sapMFT {
 	font-size: 13px;
 	line-height: 18px;
 	color: var(--ice-deep);
