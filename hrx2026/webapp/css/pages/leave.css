@@ -126,6 +126,26 @@
 	margin-top: 4px;
 }
 
+/* Phone: one tile per row, so the label, the number with its unit and the note each fit on
+   their own lines (three narrow columns broke "days" and "remaining" in two), and the label
+   keeps clear of the icon in the corner. */
+@media (max-width: 600px) {
+	.hrxApp .hrxMyLeave .hrxLeaveKpis {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.hrxApp .hrxMyLeave .hrxLeaveKpi {
+		padding-right: 62px;
+	}
+
+	.hrxApp .hrxMyLeave .hrxLeaveKpiFigure,
+	.hrxApp .hrxMyLeave .hrxLeaveKpiNumber,
+	.hrxApp .hrxMyLeave .hrxLeaveKpiUnit {
+		white-space: nowrap;
+	}
+}
+
 /* ── Request card + calendar ─────────────────────────────────────────────── */
 
 /* On the balance tiles' three columns: the request card takes one tile's width and

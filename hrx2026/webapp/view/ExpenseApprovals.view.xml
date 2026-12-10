@@ -243,7 +243,7 @@
 						</VBox>
 						<Text text="{i18n>eaNoHistory}" visible="{= ${ea>/historyRows}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/historyRows', templateShareable: false}" visible="{= ${ea>/historyRows}.length > 0 }"
-							itemPress=".onOpenJourney" class="hrxExTable">
+							itemPress=".onOpenJourney" class="hrxExTable hrxExHistTable">
 							<columns>
 								<Column width="8rem"><Text text="{i18n>exColNumber}" /></Column>
 								<Column width="260px"><Text text="{i18n>eaColEmployee}" /></Column>

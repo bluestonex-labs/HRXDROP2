@@ -226,7 +226,7 @@
 										visible="{= !!${exView>/readOnly} || ${ex>/claim/items}.length > 0 || ${ex>/claim/mileageClaims}.length > 0 }" />
 								</HBox>
 								<HBox renderType="Bare" class="hrxExKv hrxExClaimPeriod">
-									<Label text="{i18n>exClaimPeriod}" required="true" labelFor="exClaimPeriod" />
+									<Label text="{i18n>exClaimPeriod}" required="{= !${exView>/readOnly} }" labelFor="exClaimPeriod" />
 									<DatePicker
 										id="exClaimPeriod"
 										value="{ex>/claim/claimPeriod}"
@@ -264,9 +264,9 @@
 						<VBox items="{path: 'ex>/claim/trips', templateShareable: false}" renderType="Bare">
 							<VBox class="hrxExTripRow" renderType="Bare">
 								<HBox renderType="Bare" wrap="Wrap" class="hrxExFields">
-									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripReason}" required="true"/><Input value="{ex>reason}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>reasonInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="reason"/></customData></Input></VBox>
-									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripStart}" required="true"/><DatePicker value="{ex>startDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>startInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="startDate"/></customData></DatePicker></VBox>
-									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripEnd}" required="true"/><DatePicker value="{ex>endDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>endInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="endDate"/></customData></DatePicker></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripReason}" required="{= !${exView>/readOnly} }"/><Input value="{ex>reason}" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>reasonInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="reason"/></customData></Input></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripStart}" required="{= !${exView>/readOnly} }"/><DatePicker value="{ex>startDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>startInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="startDate"/></customData></DatePicker></VBox>
+									<VBox class="hrxExF" renderType="Bare"><Label text="{i18n>exTripEnd}" required="{= !${exView>/readOnly} }"/><DatePicker value="{ex>endDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>endInvalid} ? 'Error' : 'None' }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="endDate"/></customData></DatePicker></VBox>
 									<VBox class="hrxExF hrxExFCheck" renderType="Bare"><CheckBox text="{i18n>exTripRechargeable}" selected="{ex>rechargeable}" enabled="{= !${exView>/readOnly} }" select=".onTripFieldChange"><customData><core:CustomData key="field" value="rechargeable"/></customData></CheckBox></VBox>
 									<VBox class="hrxExF" renderType="Bare" visible="{ex>rechargeable}"><Label text="{i18n>exTripProjectCode}"/><Input value="{ex>projectCode}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectCode"/></customData></Input></VBox>
 									<VBox class="hrxExF" renderType="Bare" visible="{ex>rechargeable}"><Label text="{i18n>exTripProjectName}"/><Input value="{ex>projectName}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectName"/></customData></Input></VBox>
@@ -412,14 +412,14 @@
 								<VBox renderType="Bare" visible="{= !!${ex>open} &amp;&amp; !${ex>reading} }" class="hrxExEdit">
 									<HBox renderType="Bare" wrap="Wrap" class="hrxExFields">
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exDate}" required="true" labelFor="exItemDate" />
+											<Label text="{i18n>exDate}" required="{= !${exView>/readOnly} }" labelFor="exItemDate" />
 											<DatePicker id="exItemDate" value="{ex>expenseDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" editable="{= !${exView>/readOnly} }"
 												valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>expenseDate} ? 'Error' : 'None' }" change=".onItemFieldChange">
 												<customData><core:CustomData key="field" value="expenseDate" /></customData>
 											</DatePicker>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{i18n>exType}" required="true" labelFor="exItemType" />
+											<Label text="{i18n>exType}" required="{= !${exView>/readOnly} }" labelFor="exItemType" />
 											<Select id="exItemType" selectedKey="{ex>expenseType_code}" forceSelection="false" editable="{= !${exView>/readOnly} }" width="100%"
 												valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>expenseType_code} ? 'Error' : 'None' }"
 												items="{path: 'ex>/types', templateShareable: false}" change=".onItemFieldChange">
@@ -460,11 +460,11 @@
 											</Select>
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF" visible="{= ${ex>paidCurrency} !== ${ex>/claim/currency} }">
-											<Label text="{= ${i18n>exForeignAmount} + ' (' + ${ex>paidCurrency} + ')' }" required="true" labelFor="exItemForeignAmount" />
+											<Label text="{= ${i18n>exForeignAmount} + ' (' + ${ex>paidCurrency} + ')' }" required="{= !${exView>/readOnly} }" labelFor="exItemForeignAmount" />
 											<Input id="exItemForeignAmount" value="{ex>originalAmount}" type="Number" editable="{= !${exView>/readOnly} }" change=".onForeignAmountChange" />
 										</VBox>
 										<VBox renderType="Bare" class="hrxExF">
-											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="true" labelFor="exItemAmount" />
+											<Label text="{= ${i18n>exAmount} + ' (' + ${ex>/claim/currency} + ')' }" required="{= !${exView>/readOnly} }" labelFor="exItemAmount" />
 											<Input id="exItemAmount" value="{path: 'ex>grossAmount', mode: 'OneWay'}" type="Number" editable="{= !${exView>/readOnly} }"
 												valueState="{= ${exView>/showErrors} &amp;&amp; !(${ex>grossAmount} > 0) ? 'Error' : 'None' }" liveChange=".onItemAmountLiveChange" change=".onItemAmountChange">
 												<customData><core:CustomData key="field" value="grossAmount" /></customData>
@@ -510,8 +510,8 @@
 								noDataText="{i18n>exNoItems}"
 								class="hrxExTable hrxExGrid">
 								<columns>
-									<Column width="9%"><Label id="exGridDateLabel" text="{i18n>exDate}" required="true" /></Column>
-									<Column width="12%"><Label id="exGridTypeLabel" text="{i18n>exType}" required="true" /></Column>
+									<Column width="9%"><Label id="exGridDateLabel" text="{i18n>exDate}" required="{= !${exView>/readOnly} }" /></Column>
+									<Column width="12%"><Label id="exGridTypeLabel" text="{i18n>exType}" required="{= !${exView>/readOnly} }" /></Column>
 									<Column width="11%"><Text text="{i18n>exHotelRegion}" wrapping="false" /></Column>
 									<Column width="7%"><Text text="{i18n>exHotelNights}" wrapping="false" /></Column>
 									<Column width="9%"><Text id="exGridDestinationLabel" text="{i18n>exDestination}" wrapping="false" /></Column>
@@ -520,7 +520,7 @@
 									<Column width="9%"><Text text="{i18n>exTrips}" wrapping="false" /></Column>
 									<Column width="8%"><Text id="exGridTaxTypeLabel" text="{i18n>exTaxType}" wrapping="false" /></Column>
 									<Column width="6%"><Text id="exGridCurrencyLabel" text="{i18n>exColCurrency}" wrapping="false" /></Column>
-									<Column width="8%" hAlign="End"><Label id="exGridGrossLabel" text="{i18n>exColGross}" required="true" /></Column>
+									<Column width="8%" hAlign="End"><Label id="exGridGrossLabel" text="{i18n>exColGross}" required="{= !${exView>/readOnly} }" /></Column>
 									<Column width="8%" hAlign="End"><Text text="{i18n>exColNetVat}" wrapping="false" /></Column>
 									<Column width="7%"><Text text="{i18n>exColChecks}" wrapping="false" /></Column>
 									<Column width="4%" />
@@ -604,31 +604,31 @@
 						</HBox>
 											<Table items="{path: 'ex>/claim/mileageClaims', sorter: [{path: 'groupKey', group: '.tripGroup'}, {path: 'tripDate'}], templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
-								<Column width="9.5rem"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
-								<Column width="12%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
-								<Column width="14%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
+								<Column width="9.5rem"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="{= !${exView>/readOnly} }" /></Column>
+								<Column width="12%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="{= !${exView>/readOnly} }" /></Column>
+								<Column width="14%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="{= !${exView>/readOnly} }" /></Column>
 								<Column width="13%"><Text text="{i18n>exTrips}" /></Column>
 								<Column width="8rem"><Text id="exMileEngineLabel" text="{i18n>exFuelType}" /></Column>
-								<Column width="11rem"><Label id="exMileVehicleLabel" text="{i18n>exVehicleType}" required="true" /></Column>
+								<Column width="11rem"><Label id="exMileVehicleLabel" text="{i18n>exVehicleType}" required="{= !${exView>/readOnly} }" /></Column>
 								<Column width="10%" styleClass="hrxExOwnCol hrxExOwnRate" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageRateChoice}" /></Column>
 								<Column width="14%" styleClass="hrxExOwnCol hrxExOwnDecl" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageDeclarationShort}" /></Column>
 								<Column width="8%" styleClass="hrxExOwnCol hrxExOwnPass" visible="{ex>/claim/showOwnCarColumns}"><Text id="exMilePassengerLabel" text="{i18n>exPassengerShort}" /></Column>
-								<Column width="9%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
+								<Column width="9%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="{= !${exView>/readOnly} }" /></Column>
 								<Column width="9%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
 								<Column width="4%" visible="{= ${ex>/claim/mileageClaims}.length > 0 }" />
 							</columns>
 							<items>
 				<ColumnListItem class="hrxExMileRow">
 									<cells>
-						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTripDate}" required="true"/><DatePicker ariaLabelledBy="exMileDateLabel" class="hrxExMileDate" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" placeholder="{i18n>eaDatePlaceholder}" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTripDate}" required="{= !${exView>/readOnly} }"/><DatePicker ariaLabelledBy="exMileDateLabel" class="hrxExMileDate" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" placeholder="{i18n>eaDatePlaceholder}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>tripDate} ? 'Error' : 'None' }" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="tripDate" /></customData>
 						</DatePicker></VBox>
-						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exDestination}" required="true"/><Input ariaLabelledBy="exMileDestinationLabel" value="{ex>destination}" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exDestination}" required="{= !${exView>/readOnly} }"/><Input ariaLabelledBy="exMileDestinationLabel" value="{ex>destination}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>destination} ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="destination" /></customData>
 						</Input></VBox>
-						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exReason}" required="true"/><Input ariaLabelledBy="exMileReasonLabel" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exReason}" required="{= !${exView>/readOnly} }"/><Input ariaLabelledBy="exMileReasonLabel" value="{ex>reasonForTrip}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>reasonForTrip} ? 'Error' : 'None' }" liveChange=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="reasonForTrip" /></customData>
 						</Input></VBox>
@@ -640,14 +640,14 @@
 											<core:Item key="Electric" text="{i18n>exEngineElectric}" />
 											<customData><core:CustomData key="field" value="engineType" /></customData>
 						</Select></VBox>
-						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' }"><Label text="{i18n>exVehicleType}" required="true"/><Select selectedKey="{path: 'ex>vehicleType', mode: 'OneWay'}" forceSelection="true" editable="{= !${exView>/readOnly} }" visible="{= !${ex>vehicleNotRecorded} }" width="100%" ariaLabelledBy="exMileVehicleLabel" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>vehicleInvalid} ? 'Error' : 'None' }" valueStateText="{ex>vehicleIssueText}" tooltip="{ex>vehicleIssueText}" change=".onMileageFieldChange">
+						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' }"><Label text="{i18n>exVehicleType}" required="{= !${exView>/readOnly} }"/><Select selectedKey="{path: 'ex>vehicleType', mode: 'OneWay'}" forceSelection="true" editable="{= !${exView>/readOnly} }" visible="{= !${ex>vehicleNotRecorded} }" width="100%" ariaLabelledBy="exMileVehicleLabel" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>vehicleInvalid} ? 'Error' : 'None' }" valueStateText="{ex>vehicleIssueText}" tooltip="{ex>vehicleIssueText}" change=".onMileageFieldChange">
 							<core:Item key="" text="{i18n>exSelectVehicle}"/><core:Item key="OWN_CAR_VAN" text="{i18n>exVehicleOwn}"/><core:Item key="MOTORCYCLE" text="{i18n>exVehicleMotorcycle}"/><core:Item key="BICYCLE" text="{i18n>exVehicleBicycle}"/><core:Item key="COMPANY_ELECTRIC_CAR" text="{i18n>exVehicleCompanyUnsupported}" enabled="false"/><core:Item key="LEGACY_UNKNOWN" text="{i18n>exVehicleUnknown}" enabled="false"/>
 							<customData><core:CustomData key="field" value="vehicleType"/></customData>
-						</Select><Text text="{i18n>exVehicleNotRecorded}" visible="{ex>vehicleNotRecorded}" /><Text text="{ex>vehicleIssueText}" visible="{= ${ex>vehicleInvalid} &amp;&amp; !${ex>vehicleNotRecorded} }" class="hrxExTripValidation" /></VBox>
-						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' &amp;&amp; ${ex>vehicleType} === 'OWN_CAR_VAN' &amp;&amp; ${ex>isMileagePolicyYear} }"><Label text="{i18n>exMileageRateChoice}" required="true"/><Select selectedKey="{path: 'ex>rateChoiceKey', mode: 'OneWay'}" forceSelection="true" editable="{= !${exView>/readOnly} }" width="100%" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>mileageRateInvalid} ? 'Error' : 'None' }" valueStateText="{i18n>exMileageRateRequired}" change=".onMileageFieldChange"><core:Item key="" text="{i18n>exSelectMileageRate}"/><core:Item key="{ex>/claim/policyGuidance/carVanFirstRateKey}" text="{ex>/claim/policyGuidance/carVanFirstRateText}"/><core:Item key="{ex>/claim/policyGuidance/carVanLaterRateKey}" text="{ex>/claim/policyGuidance/carVanLaterRateText}"/><customData><core:CustomData key="field" value="ratePerMile"/></customData></Select><Text text="{ex>mileageRateIssueText}" visible="{ex>mileageRateInvalid}" class="hrxExTripValidation" /></VBox>
+						</Select><Input value="{i18n>exVehicleNotRecordedShort}" tooltip="{i18n>exVehicleNotRecorded}" editable="false" width="100%" visible="{ex>vehicleNotRecorded}" /><Text text="{ex>vehicleIssueText}" visible="{= ${ex>vehicleInvalid} &amp;&amp; !${ex>vehicleNotRecorded} }" class="hrxExTripValidation" /></VBox>
+						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' &amp;&amp; ${ex>vehicleType} === 'OWN_CAR_VAN' &amp;&amp; ${ex>isMileagePolicyYear} }"><Label text="{i18n>exMileageRateChoice}" required="{= !${exView>/readOnly} }"/><Select selectedKey="{path: 'ex>rateChoiceKey', mode: 'OneWay'}" forceSelection="true" editable="{= !${exView>/readOnly} }" width="100%" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>mileageRateInvalid} ? 'Error' : 'None' }" valueStateText="{i18n>exMileageRateRequired}" change=".onMileageFieldChange"><core:Item key="" text="{i18n>exSelectMileageRate}"/><core:Item key="{ex>/claim/policyGuidance/carVanFirstRateKey}" text="{ex>/claim/policyGuidance/carVanFirstRateText}"/><core:Item key="{ex>/claim/policyGuidance/carVanLaterRateKey}" text="{ex>/claim/policyGuidance/carVanLaterRateText}"/><customData><core:CustomData key="field" value="ratePerMile"/></customData></Select><Text text="{ex>mileageRateIssueText}" visible="{ex>mileageRateInvalid}" class="hrxExTripValidation" /></VBox>
 						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' &amp;&amp; ${ex>vehicleType} === 'OWN_CAR_VAN' &amp;&amp; ${ex>isMileagePolicyYear} }"><Label text="{i18n>exMileageDeclarationShort}"/><Input value="{ex>annualBusinessMilesBeforeSegment}" type="Number" editable="{= !${exView>/readOnly} }" valueState="{= ${exView>/showErrors} &amp;&amp; ${ex>annualMilesInvalid} ? 'Error' : 'None' }" valueStateText="{i18n>exAnnualMilesRequired}" visible="{ex>isFirstCarVanSegment}" change=".onMileageFieldChange"><customData><core:CustomData key="field" value="annualBusinessMilesBeforeSegment"/></customData></Input><CheckBox class="hrxExMileageAck" text="{i18n>exMileageBandAcknowledgement}" selected="{ex>mileageBandAcknowledged}" enabled="{= !${exView>/readOnly} }" select=".onMileageFieldChange"><customData><core:CustomData key="field" value="mileageBandAcknowledged"/><core:CustomData key="aria-invalid" value="{= ${exView>/showErrors} &amp;&amp; ${ex>mileageAckInvalid} ? 'true' : 'false' }" writeToDom="true"/></customData></CheckBox><Text text="{i18n>exMileageSplitAtBand}" visible="{ex>mileageBandCrossing}" class="hrxExTripValidation" /><Button text="{i18n>exMileageSplitAction}" icon="sap-icon://split" press=".onSplitMileageAtBand" visible="{ex>mileageBandCrossing}" enabled="{= !${exView>/readOnly} }" type="Transparent" /></VBox>
 						<VBox renderType="Bare" class="hrxExMileField" visible="{= ${ex>/claim/country} === 'UK' &amp;&amp; ${ex>vehicleType} === 'OWN_CAR_VAN' }"><Label text="{i18n>exPassengerCount}"/><Input value="{ex>passengerCount}" type="Number" editable="{= !${exView>/readOnly} }" ariaLabelledBy="exMilePassengerLabel" change=".onMileageFieldChange"><customData><core:CustomData key="field" value="passengerCount"/></customData></Input></VBox>
-						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exMiles}" required="true"/><Input ariaLabelledBy="exMileMilesLabel" value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exMiles}" required="{= !${exView>/readOnly} }"/><Input ariaLabelledBy="exMileMilesLabel" value="{path: 'ex>milesCount', mode: 'OneWay'}" type="Number" textAlign="End" editable="{= !${exView>/readOnly} }"
 													valueState="{= ${exView>/showErrors} &amp;&amp; (!(${ex>milesCount} > 0) || ${ex>mileageBandCrossing}) ? 'Error' : 'None' }" valueStateText="{= ${ex>mileageBandCrossing} ? ${i18n>exMileageSplitAtBand} : ${i18n>exMiles} }" liveChange=".onMileageMilesLiveChange" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="milesCount" /></customData>
 						</Input></VBox>

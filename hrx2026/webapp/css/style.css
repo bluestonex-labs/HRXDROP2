@@ -2217,6 +2217,17 @@ body.hrxApp #sap-ui-blocklayer-popup.sapUiBLy {
 	padding-right: 10px;
 }
 
+/* A title with buttons too wide for one line (Expense approvals and its Download PDF): the
+   buttons wrap under the title, in line with it, instead of running over it or off the screen. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar {
+	height: auto;
+	min-height: 68px;
+	flex-wrap: wrap;
+	row-gap: 8px;
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+
 .hrxApp .hrxToolPage.sapTntToolPage-LayoutS.hrxSideCollapsed ~ .hrxRailUser {
 	display: none;
 }

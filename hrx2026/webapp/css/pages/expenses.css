@@ -2517,10 +2517,12 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		min-width: 0;
 	}
 
+	/* Miles (with its required mark) and Amount are wide enough for their headings, so
+	   "AMOUNT" is never split, with or without mileage lines */
 	.hrxExpenses .hrxExMileTable .sapMListTblHeader,
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
 		display: grid;
-		grid-template-columns: 9.25rem minmax(6rem, 0.4fr) minmax(0, 1fr) 6.2rem 6.4rem 9.25rem 4.25rem 3.75rem 2.625rem;
+		grid-template-columns: 9.25rem minmax(6rem, 0.4fr) minmax(0, 1fr) 6.2rem 6.4rem 9.25rem 4.5rem 4.5rem 2.625rem;
 		align-items: start;
 	}
 
@@ -2630,9 +2632,9 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
    claim number and total on the first line, period and status on the second, and the
    Net and Tax values (moved below by the table's own pop-in) on a small third line. */
 @media (max-width: 600px) {
-	.hrxExpenses .hrxExClaimsTable .sapMListTblHeader { display: none; }
-	.hrxExpenses .hrxExClaimsTable .sapMListTbl,
-	.hrxExpenses .hrxExClaimsTable .sapMListTbl > tbody {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblHeader { display: none; }
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTbl,
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTbl > tbody {
 		display: block;
 		width: 100%;
 		min-width: 0;
@@ -2652,10 +2654,10 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		min-width: 0;
 		border: 0;
 	}
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblHighlightCell,
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblNavigatedCell,
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblHighlightCell,
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblNavigatedCell { display: none; }
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblHighlightCell,
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblNavigatedCell,
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblSubRow .sapMListTblHighlightCell,
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblSubRow .sapMListTblNavigatedCell { display: none; }
 	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(2) { grid-area: 1 / 1; }
 	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(5) { grid-area: 1 / 2; text-align: right; }
 	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblRow .sapMListTblCell:nth-child(3) { grid-area: 2 / 1; }
@@ -2664,44 +2666,44 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		white-space: nowrap;
 		text-align: inherit;
 	}
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblSubRow {
 		display: block;
 		border-bottom: 1px solid var(--line-soft);
 	}
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow:last-child { border-bottom: none; }
-	.hrxExpenses .hrxExClaimsTable tbody .sapMListTblSubRow .sapMListTblSubRowCell {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblSubRow:last-child { border-bottom: none; }
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblSubRow .sapMListTblSubRowCell {
 		display: block;
 		padding: 6px 16px 12px;
 	}
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCnt {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCnt {
 		display: flex;
 		align-items: baseline;
 		gap: 16px;
 		padding: 0;
 		margin: 0;
 	}
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntRow {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntRow {
 		display: flex;
 		align-items: baseline;
 		gap: 6px;
 		padding: 0;
 		margin: 0;
 	}
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntHdr,
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntVal {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntHdr,
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntVal {
 		padding: 0;
 		margin: 0;
 		width: auto;
 	}
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntSpr { display: none; }
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntHdr .sapMText {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntSpr { display: none; }
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntHdr .sapMText {
 		font-size: 10px;
 		font-weight: 600;
 		letter-spacing: .06em;
 		text-transform: uppercase;
 		color: var(--txt-3);
 	}
-	.hrxExpenses .hrxExClaimsTable .sapMListTblSubCntVal .sapMText {
+	.hrxExpenses :is(.hrxExClaimsTable, .hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntVal .sapMText {
 		font-size: 12px;
 		color: var(--txt-2);
 		white-space: nowrap;
@@ -2747,4 +2749,48 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:nth-child(2) { padding-left: 8px; }
 	/* the tick box sits level with the first line of its text, not in the middle of two lines */
 	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbBg { top: 4px; }
+}
+
+
+/* Expense approvals on a phone: the Awaiting decision and History tables are lists of rows like
+   the claims list - claim number, stage or status and total on the first line, the employee on
+   the second (with Review beside it on Awaiting), and the pop-in details (country, submitted,
+   decision by, policy) on small lines below. The tabs wrap instead of being cut off. */
+@media (max-width: 600px) {
+	.hrxExpenses.hrxExApprovals .hrxExTabs {
+		flex-wrap: wrap;
+		overflow: visible;
+		gap: 0;
+	}
+	.hrxExpenses.hrxExApprovals .hrxExTab .sapMBtnInner { padding: 12px 12px 10px; }
+	.hrxExpenses.hrxExApprovals .hrxExTab[data-on="yes"]::after { left: 8px; right: 8px; }
+
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 8px 12px;
+		align-items: center;
+		height: auto;
+		padding: 12px 16px 0;
+		border-bottom: none;
+	}
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell:nth-child(n) {
+		display: block;
+		padding: 0;
+		min-width: 0;
+		width: auto;
+		border: 0;
+	}
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell:nth-child(2) { grid-area: 1 / 1; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell:nth-child(4) { grid-area: 1 / 2; justify-self: start; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell:nth-child(5) { grid-area: 1 / 3; text-align: right; }
+	.hrxExpenses .hrxExAwaitTable tbody .sapMListTblRow .sapMListTblCell:nth-child(3) { grid-area: 2 / 1 / 3 / 3; }
+	.hrxExpenses .hrxExHistTable tbody .sapMListTblRow .sapMListTblCell:nth-child(3) { grid-area: 2 / 1 / 3 / 4; }
+	.hrxExpenses .hrxExAwaitTable tbody .sapMListTblRow .sapMListTblCell:nth-child(6) { grid-area: 2 / 3; justify-self: end; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell .sapMText { text-align: inherit; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) tbody .sapMListTblRow .sapMListTblCell .sapMText.hrxExStrong { white-space: nowrap; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCnt { flex-wrap: wrap; gap: 4px 16px; }
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntRow { align-items: center; }
+	/* a detail with no value (no policy flag) shows no label either */
+	.hrxExpenses :is(.hrxExAwaitTable, .hrxExHistTable) .sapMListTblSubCntRow:has(.sapMListTblSubCntVal > .sapUiHiddenPlaceholder:only-child) { display: none; }
 }

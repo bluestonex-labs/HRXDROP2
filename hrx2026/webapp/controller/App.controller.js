@@ -106,6 +106,13 @@ sap.ui.define([
 			}
 			this._updateNavToggleIcon(oToolPage.getSideExpanded());
 
+			// A window that is made narrow (or wide) after the app has loaded keeps the old
+			// rail state, so the open rail's user block and "<" toggle show over a phone-width
+			// page. When the window crosses the phone breakpoint, set the rail the way a fresh
+			// load would.
+			this._bNarrow = Device.resize.width <= 600;
+			Device.resize.attachHandler(this._onWindowResize, this);
+
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
 
 			// Expense approvals is for expense approvers and admins (their role in BTP),
@@ -576,6 +583,26 @@ sap.ui.define([
 		 */
 		onPhoneTab: function (oEvent) {
 			this.getOwnerComponent().getRouter().navTo(oEvent.getSource().data("tab"));
+		},
+
+		/**
+		 * Sets the side rail when the window crosses the phone-width breakpoint (600px, where the
+		 * ToolPage switches to its small layout): collapsed on a narrow window, as on first load.
+		 * @param {object} oSize the new window size (width, height)
+		 */
+		_onWindowResize: function (oSize) {
+			var bNarrow = oSize.width <= 600;
+			if (bNarrow === this._bNarrow) {
+				return;
+			}
+			this._bNarrow = bNarrow;
+			var bExpanded = !bNarrow && oSize.width > 1024;
+			this.byId("toolPage").setSideExpanded(bExpanded);
+			this._updateNavToggleIcon(bExpanded);
+		},
+
+		onExit: function () {
+			Device.resize.detachHandler(this._onWindowResize, this);
 		},
 
 		onMenuButtonPress: function () {
