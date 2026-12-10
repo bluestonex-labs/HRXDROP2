@@ -1,8 +1,9 @@
 sap.ui.define([], function () {
 	"use strict";
 
-	// The attendance policy: three separate sickness absences inside one financial
-	// year raise a trigger. It counts instances, not days - a single fortnight off is
+	// The attendance policy (Sickness Absence Policy, AH-INT_14): three separate
+	// sickness absences in the last 12 months - a rolling 12 months, looking back from
+	// today - raise a trigger. It counts instances, not days - a single fortnight off is
 	// one instance, three one-day absences are three. Absences on consecutive working
 	// days are one instance however they were booked, so Friday then Monday is one,
 	// and so is Friday then Tuesday when the Monday was a bank holiday or booked off.
@@ -28,6 +29,9 @@ sap.ui.define([], function () {
 		"Wellbeing support options discussed",
 		"Outcome recorded and trigger reviewed"
 	];
+
+	// The fit note step when no fit note is needed
+	var FIT_NOTE_NOT_NEEDED = "Fit note not needed (self-certified)";
 
 	var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -123,15 +127,17 @@ sap.ui.define([], function () {
 
 		/**
 		 * @param {boolean} bFitNote true when a fit note came in with the absence
+		 * @param {boolean} [bNoFitNote] true when no fit note is needed (up to 7 days,
+		 * self-certified): the fit note step then says so, and is done
 		 * @returns {Array<object>} a fresh return-to-work checklist: StepNo, Text and
 		 * Done ("Y"/"N") - the absence itself is recorded, so the first step is done
 		 */
-		rtwSteps: function (bFitNote) {
+		rtwSteps: function (bFitNote, bNoFitNote) {
 			return RTW_STEPS.map(function (sText, iIndex) {
 				return {
 					StepNo: iIndex + 1,
-					Text: sText,
-					Done: iIndex === 0 || (iIndex === 1 && bFitNote) ? "Y" : "N"
+					Text: iIndex === 1 && bNoFitNote ? FIT_NOTE_NOT_NEEDED : sText,
+					Done: iIndex === 0 || (iIndex === 1 && (bFitNote || bNoFitNote)) ? "Y" : "N"
 				};
 			});
 		},
@@ -166,10 +172,36 @@ sap.ui.define([], function () {
 		},
 
 		/**
-		 * An absence belongs to the financial year it starts in, so one that runs over
-		 * 31 March is counted once, in the year it began.
+		 * The rolling 12 months the policy looks at: from the day after the same date a
+		 * year ago, up to and including today. Older absence drops off by itself.
+		 * @param {Date} oToday today
+		 * @returns {object} from and to ("yyyy-MM-dd"), label, and the financial years it
+		 * overlaps (startYears, oldest first) - follow-ups are kept by financial year
+		 */
+		rollingYear: function (oToday) {
+			var oTo = new Date(oToday.getFullYear(), oToday.getMonth(), oToday.getDate());
+			var oFrom = new Date(oTo.getFullYear() - 1, oTo.getMonth(), oTo.getDate() + 1);
+			var iFirst = this.fiscalYearOf(oFrom).startYear;
+			var iLast = this.fiscalYearOf(oTo).startYear;
+			var aStartYears = [];
+			for (var iYear = iFirst; iYear <= iLast; iYear++) {
+				aStartYears.push(iYear);
+			}
+			return {
+				from: isoDate(oFrom),
+				to: isoDate(oTo),
+				label: oFrom.getDate() + " " + MONTHS[oFrom.getMonth()] + " " + oFrom.getFullYear() + " – " +
+					oTo.getDate() + " " + MONTHS[oTo.getMonth()] + " " + oTo.getFullYear(),
+				startYears: aStartYears
+			};
+		},
+
+		/**
+		 * An absence belongs to the period it starts in, so one that runs over the
+		 * period's first day is counted once, in the period it began. Works for a
+		 * financial year and for the rolling 12 months alike (both have from and to).
 		 * @param {string} sStartDay the absence's first day as "yyyy-MM-dd"
-		 * @param {object} oYear a financial year from {@link fiscalYear}
+		 * @param {object} oYear the period: the rolling 12 months ({@link rollingYear}) or a financial year
 		 * @returns {boolean} true when the absence counts towards that year
 		 */
 		inFiscalYear: function (sStartDay, oYear) {
@@ -216,13 +248,15 @@ sap.ui.define([], function () {
 		 * Only a dismissal closes a trigger. Sending a follow-up email is logged too,
 		 * but the trigger stays open - it is only marked as emailed.
 		 *
-		 * Each logged action records how many instances there were when it was taken,
-		 * and only counts while that still covers every instance: if another absence
-		 * lands afterwards, a dismissed trigger opens again and an emailed one loses
-		 * its "email sent" mark, with the whole year's instances counted - a fourth or
-		 * fifth instance is exactly when the policy calls for a formal review.
+		 * A logged action only counts until a new instance of sickness starts after it:
+		 * then a dismissed trigger opens again and an emailed one loses its "email sent"
+		 * mark, with every instance in the 12 months counted. (Counting instances alone
+		 * would not do over a rolling 12 months: an old instance dropping off and a new
+		 * one coming in leave the count the same.) An instance counts as new when its
+		 * first absence was recorded after the action; an absence added to a spell that
+		 * was already there does not reopen anything.
 		 * @param {Array<object>} aAbsences absences with EmpID, StartDate ("yyyy-MM-dd") and Days
-		 * @param {object} oYear a financial year from {@link fiscalYear}
+		 * @param {object} oYear the period: the rolling 12 months ({@link rollingYear}) or a financial year
 		 * @param {Array<object>} [aReviews] the actions logged against triggers, any number per
 		 * employee: EmpID, Status ("EMAILED"|"DISMISSED"), Note, InstanceCount and ReviewedOn
 		 * @param {object} [mDaysOff] by EmpID, each person's days off (SicknessService.getDaysOff)
@@ -247,11 +281,24 @@ sap.ui.define([], function () {
 				});
 				var iInstances = this.instancesOf(aList, (mDaysOff || {})[sEmpId]);
 
-				// The latest action of a kind that still covers every instance.
+				// When each instance was first recorded (its earliest absence's RecordedOn,
+				// or its start date when that is missing)
+				var aInstanceStarts = this.instanceGroups(aList, (mDaysOff || {})[sEmpId]).map(function (aGroup) {
+					return aGroup.map(function (oAbsence) {
+						return oAbsence.RecordedOn ? new Date(oAbsence.RecordedOn).getTime() : parseDay(oAbsence.StartDate).getTime();
+					}).sort(function (a, b) {
+						return a - b;
+					})[0];
+				});
+
+				// The latest action of a kind that no instance has started since.
 				var fnCurrent = function (sStatus) {
 					return (aReviews || []).filter(function (oReview) {
+						var iReviewed = new Date(oReview.ReviewedOn).getTime();
 						return oReview.EmpID === sEmpId && oReview.Status === sStatus &&
-							(parseInt(oReview.InstanceCount, 10) || 0) >= iInstances;
+							!aInstanceStarts.some(function (iStarted) {
+								return iStarted > iReviewed;
+							});
 					}).sort(function (a, b) {
 						return String(b.ReviewedOn || "").localeCompare(String(a.ReviewedOn || ""));
 					})[0] || null;

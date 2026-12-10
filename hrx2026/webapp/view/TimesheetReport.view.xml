@@ -487,11 +487,20 @@
 							<Title text="{i18n>trBreakdownTitle}" level="H3" class="hrxTsCardTitle" />
 							<Text text="{tr>/brk/hint}" class="hrxTsCardHint" />
 						</VBox>
-						<Button
-							text="{tr>/brk/expandText}"
-							visible="{= ${tr>/brk/customers} > 0 }"
-							press=".onExpandAllBreakdown"
-							class="hrxTsBtn" />
+						<HBox renderType="Bare" class="hrxTsCardTools">
+							<Button
+								text="{tr>/brk/expandText}"
+								visible="{= ${tr>/brk/customers} > 0 }"
+								press=".onExpandAllBreakdown"
+								class="hrxTsBtn" />
+							<!-- What the breakdown shows, as CSV, Excel or PDF -->
+							<Button
+								text="{i18n>trExport}"
+								icon="sap-icon://download"
+								visible="{= ${tr>/brk/customers} > 0 }"
+								press=".onExportBreakdown"
+								class="hrxTsBtn" />
+						</HBox>
 					</HBox>
 					<VBox renderType="Bare" visible="{= ${tr>/brk/customers} === 0 }" class="hrxTsEmpty">
 						<Text text="{i18n>trNothingBooked}" class="hrxTsEmptyTitle" />

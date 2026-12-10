@@ -522,6 +522,12 @@
 	overflow: hidden;
 }
 
+/* Expand / Collapse all and Export, side by side (Timesheet breakdown) */
+.hrxTimesheetReport .hrxTsCardTools {
+	display: flex;
+	gap: 8px;
+}
+
 .hrxTimesheetReport .hrxTsCardHead {
 	display: flex;
 	align-items: center;

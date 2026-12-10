@@ -1,0 +1,32 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- Export on Timesheet breakdown: what the breakdown shows under the filters
+	     chosen, as CSV, Excel or PDF (the browser's print window, Save as PDF).
+	     Bookings and their comments go in for the projects that are opened.
+	     See TimesheetReport.onExportBreakdown. -->
+	<Dialog id="trExportDialog" title="{i18n>trExportTitle}" contentWidth="440px" class="hrxModal">
+		<content>
+			<VBox class="sapUiSmallMargin">
+				<Label text="{i18n>trExportFileType}" labelFor="trExportType" class="hrxModalLabel" />
+				<Select id="trExportType" selectedKey="{trView>/export/type}" width="100%">
+					<core:Item key="csv" text="{i18n>trExportCsv}" />
+					<core:Item key="xlsx" text="{i18n>trExportXlsx}" />
+					<core:Item key="pdf" text="{i18n>trExportPdf}" />
+				</Select>
+				<Label text="{i18n>trExportSettings}" class="hrxModalLabel sapUiSmallMarginTop" />
+				<CheckBox selected="{trView>/export/flat}" text="{i18n>trExportFlat}" />
+				<Text text="{i18n>trExportFlatHint}" class="hrxTsCardHint sapUiSmallMarginBegin" />
+				<CheckBox selected="{trView>/export/appendix}" text="{i18n>trExportAppendix}" class="sapUiTinyMarginTop" />
+				<Text text="{i18n>trExportAppendixHint}" class="hrxTsCardHint sapUiSmallMarginBegin" />
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{i18n>trExportButton}" type="Emphasized" press=".onConfirmExport" class="hrxModalBtn hrxModalBtnPrimary" />
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>tsCancel}" press=".onCancelExport" class="hrxModalBtn hrxModalBtnGhost" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>
