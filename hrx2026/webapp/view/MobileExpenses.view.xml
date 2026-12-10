@@ -70,7 +70,7 @@
 							</Text>
 						</HBox>
 
-						<MessageStrip text="{ex>/claim/banner}" type="{ex>/claim/bannerType}" showIcon="true" visible="{= !!${ex>/claim/banner} }" class="hrxMbExStrip"/>
+						<MessageStrip text="{ex>/claim/banner}" enableFormattedText="{= ${ex>/claim/bannerType} === 'Information' }" type="{ex>/claim/bannerType}" showIcon="true" visible="{= !!${ex>/claim/banner} }" class="hrxMbExStrip"/>
 
 						<VBox renderType="Bare" class="hrxMbCard hrxMbExGeneral">
 							<Label text="{i18n>exClaimPeriod}" required="true" class="hrxMbLabel"/>

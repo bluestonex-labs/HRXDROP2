@@ -60,17 +60,17 @@
 						<Text text="{i18n>eaNothingAwaiting}" class="hrxExEmptyTitle" />
 						<Text text="{i18n>eaNothingAwaitingText}" class="hrxExEmptyText" />
 					</VBox>
-					<Table items="{path: 'ea>/awaiting', templateShareable: false}" visible="{= ${ea>/awaiting}.length > 0 }" class="hrxExTable">
+					<Table items="{path: 'ea>/awaiting', templateShareable: false}" visible="{= ${ea>/awaiting}.length > 0 }" class="hrxExTable hrxExAwaitTable">
 						<columns>
-							<Column width="9rem"><Text text="{i18n>exColNumber}" /></Column>
+							<Column width="5.5rem"><Text text="{i18n>exColNumber}" /></Column>
 							<Column><Text text="{i18n>eaColEmployee}" /></Column>
-							<Column width="7rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
-							<Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColSubmitted}" /></Column>
-							<Column width="12rem"><Text text="{i18n>eaColStage}" /></Column>
-							<Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColDecider}" /></Column>
-							<Column width="8rem" hAlign="End"><Text text="{i18n>exColTotal}" /></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColFlags}" /></Column>
-							<Column width="6rem" hAlign="End" />
+							<Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
+							<Column width="7rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColSubmitted}" /></Column>
+							<Column width="7rem"><Text text="{i18n>eaColStage}" /></Column>
+							<Column width="5.5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColDecider}" /></Column>
+							<Column width="6.5rem" hAlign="End"><Text text="{i18n>exColTotal}" /></Column>
+							<Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColFlags}" /></Column>
+							<Column width="5rem" hAlign="End" />
 						</columns>
 						<items>
 							<ColumnListItem>
@@ -81,7 +81,7 @@
 										<Text text="{ea>employeeNumber}" class="hrxExLineSub" visible="{= !!${ea>employeeNumber} }" />
 									</VBox>
 									<Text text="{ea>countryName}" wrapping="false" />
-									<Text text="{ea>submittedText}" wrapping="false" />
+									<Text text="{ea>submittedText}" />
 									<ObjectStatus text="{ea>statusText}" state="Information" class="hrxExPill" />
 									<Text text="{ea>deciderText}" wrapping="false" />
 									<Text text="{ea>totalText}" wrapping="false" class="hrxExStrong" />
@@ -245,9 +245,9 @@
 						<Table items="{path: 'ea>/historyRows', templateShareable: false}" visible="{= ${ea>/historyRows}.length > 0 }"
 							itemPress=".onOpenJourney" class="hrxExTable">
 							<columns>
-								<Column><Text text="{i18n>exColNumber}" /></Column>
+								<Column width="8rem"><Text text="{i18n>exColNumber}" /></Column>
 								<Column width="260px"><Text text="{i18n>eaColEmployee}" /></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
+								<Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColCountry}" /></Column>
 								<Column width="150px" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaColSubmitted}" /></Column>
 								<Column><Text text="{i18n>exColStatus}" /></Column>
 								<Column hAlign="End"><Text text="{i18n>exColTotal}" /></Column>
@@ -255,9 +255,9 @@
 							<items>
 								<ColumnListItem type="Active">
 									<cells>
-										<Text text="{ea>claimNumber}" class="hrxExStrong" />
+										<Text text="{ea>claimNumber}" wrapping="false" class="hrxExStrong" />
 										<Text text="{ea>employeeName}" wrapping="false" />
-										<Text text="{ea>countryName}" />
+										<Text text="{ea>countryName}" wrapping="false" />
 										<Text text="{ea>submittedText}" wrapping="false" />
 										<ObjectStatus text="{ea>statusText}" state="{ea>statusState}" class="hrxExPill" />
 										<Text text="{ea>totalText}" class="hrxExStrong" />

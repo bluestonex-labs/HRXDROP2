@@ -196,6 +196,7 @@
 
 					<MessageStrip
 						text="{ex>/claim/banner}"
+						enableFormattedText="{= ${ex>/claim/bannerType} === 'Information' }"
 						type="{ex>/claim/bannerType}"
 						showIcon="true"
 						visible="{= !!${ex>/claim/banner} }"
@@ -603,17 +604,17 @@
 						</HBox>
 											<Table items="{path: 'ex>/claim/mileageClaims', sorter: [{path: 'groupKey', group: '.tripGroup'}, {path: 'tripDate'}], templateShareable: false}" noDataText="{i18n>exNoMileage}" class="hrxExTable hrxExMileTable">
 							<columns>
-								<Column width="12%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
-								<Column width="13%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
-								<Column width="16%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
-								<Column width="11%"><Text text="{i18n>exTrips}" /></Column>
+								<Column width="11%"><Label id="exMileDateLabel" text="{i18n>exTripDate}" required="true" /></Column>
+								<Column width="12%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
+								<Column width="14%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
+								<Column width="13%"><Text text="{i18n>exTrips}" /></Column>
 								<Column width="10%"><Text id="exMileEngineLabel" text="{i18n>exFuelType}" /></Column>
 								<Column width="13%"><Label id="exMileVehicleLabel" text="{i18n>exVehicleType}" required="true" /></Column>
 								<Column width="10%" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageRateChoice}" /></Column>
 								<Column width="14%" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageDeclarationShort}" /></Column>
 								<Column width="8%" visible="{ex>/claim/showOwnCarColumns}"><Text id="exMilePassengerLabel" text="{i18n>exPassengerShort}" /></Column>
-								<Column width="7%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
-								<Column width="8%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
+								<Column width="9%" hAlign="End"><Label id="exMileMilesLabel" text="{i18n>exMiles}" required="true" /></Column>
+								<Column width="9%" hAlign="End"><Text text="{i18n>exColAmount}" /></Column>
 								<Column width="4%" />
 							</columns>
 							<items>
