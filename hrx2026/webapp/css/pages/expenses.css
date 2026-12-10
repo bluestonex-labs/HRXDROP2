@@ -118,6 +118,12 @@
 		min-width: 60rem;
 	}
 
+	/* A name wraps between words only, never inside one */
+	.hrxExpenses .hrxExAwaitTable .sapMListTblRow .sapMListTblCell:nth-child(3) .sapMText {
+		overflow-wrap: normal;
+		word-break: normal;
+	}
+
 	.hrxExpenses .hrxExAwaitTable .sapMListTblHeaderCell,
 	.hrxExpenses .hrxExAwaitTable .sapMListTblRow .sapMListTblCell {
 		padding-left: 8px;
@@ -1276,14 +1282,11 @@
 	background: var(--readonly-field, #eaecee);
 }
 
-/* On a phone the read-only inputs (grey, dashed underline) and the read-only drop-downs
-   (Trips, Fuel type) must look alike: drop the drop-down's solid outline for the same
-   dashed underline. */
-@media (max-width: 600px) {
-	.hrxExpenses .sapMSltReadonly {
-		border-color: transparent;
-		border-bottom: 1px dashed var(--sapField_ReadOnly_BorderColor, #556b82);
-	}
+/* The read-only inputs are grey with a dashed underline; the read-only drop-downs (Trips,
+   Fuel type) get the same underline, with no solid outline, on desktop and phone. */
+.hrxExpenses .sapMSltReadonly {
+	border-color: transparent;
+	border-bottom: 1px dashed var(--sapField_ReadOnly_BorderColor, #556b82);
 }
 
 .hrxExpenses .hrxExLine {

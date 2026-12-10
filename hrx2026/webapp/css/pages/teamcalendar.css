@@ -1111,3 +1111,26 @@
 	font-weight: 600;
 	color: var(--ice-deep);
 }
+
+/* ── Phone: legend words stay whole, and the week grid scrolls sideways instead of
+   squeezing the seven days into what is left beside the name column ── */
+@media (max-width: 600px) {
+	.hrxApp .hrxTeamCalendar .hrxTcLegend,
+	.hrxApp .hrxTeamCalendar .hrxTcLegendTypes {
+		flex-wrap: wrap;
+		gap: 8px 14px;
+	}
+
+	.hrxApp .hrxTeamCalendar .hrxTcLegendItem {
+		flex: 0 0 auto;
+	}
+
+	.hrxApp .hrxTeamCalendar .hrxTcLegendItem .sapMText {
+		white-space: nowrap;
+	}
+
+	.hrxApp .hrxTeamCalendar .hrxTcRow {
+		min-width: 700px;
+		grid-template-columns: 170px 1fr;
+	}
+}

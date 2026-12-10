@@ -329,11 +329,11 @@
 						<Text text="{i18n>eaNoExpenseTypes}" visible="{= ${ea>/expenseTypes}.length === 0 }" textAlign="Center" class="hrxExNoRows" />
 						<Table items="{path: 'ea>/expenseTypes', templateShareable: false}" visible="{= ${ea>/expenseTypes}.length > 0 }" class="hrxExTable hrxExExpenseTypes">
 							<columns>
-								<Column width="20%"><Text text="{i18n>eaExpenseTypeCode}" /></Column>
+								<Column width="18%"><Text text="{i18n>eaExpenseTypeCode}" /></Column>
 								<Column><Text text="{i18n>eaExpenseTypeDescription}" /></Column>
-								<Column width="22%"><Text text="{i18n>eaExpenseTypeRequiresReceipt}" /></Column>
-								<Column width="22%"><Text text="{i18n>eaExpenseTypeDefaultTax}" /></Column>
-								<Column hAlign="End" width="18%" />
+								<Column width="12%"><Text text="{i18n>eaExpenseTypeRequiresReceipt}" /></Column>
+								<Column width="20%"><Text text="{i18n>eaExpenseTypeDefaultTax}" /></Column>
+								<Column hAlign="End" width="14%" />
 							</columns>
 							<items>
 								<ColumnListItem>

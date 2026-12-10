@@ -652,6 +652,14 @@ sap.ui.define([
 			var sKey = oEvent.getParameter("item").getKey();
 			var oRouter = this.getOwnerComponent().getRouter();
 
+			// The narrow window's drawer closes once a page is picked. The collapsed
+			// state is set here, so the toggle icon and the hrxSideCollapsed class
+			// match the drawer again and the user block and "<" stay out of the page.
+			if (this._bNarrow) {
+				this.byId("toolPage").setSideExpanded(false);
+				this._updateNavToggleIcon(false);
+			}
+
 			if (sKey === "utilisation") {
 				oRouter.navTo("timesheetreport", { "?query": { tab: "util" } });
 				return;

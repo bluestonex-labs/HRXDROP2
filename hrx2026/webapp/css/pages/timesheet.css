@@ -1031,3 +1031,29 @@
 		width: 100%;
 	}
 }
+
+/* Phone: each day's label ("Mon 7 Dec: 0:00") is one line, left-aligned, with its time box
+   directly below it on the same left edge */
+@media (max-width: 600px) {
+	.hrxApp .hrxTimesheet .hrxTsTable .sapMListTblSubCntHdr {
+		display: block;
+		width: 100%;
+		text-align: left;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsTable .sapMListTblSubCntHdr .sapMVBox {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 6px;
+	}
+
+	/* the table's own ":" separator would otherwise sit alone on the next line */
+	.hrxApp .hrxTimesheet .hrxTsTable .sapMListTblSubCntSpr {
+		display: none;
+	}
+
+	.hrxApp .hrxTimesheet .hrxTsTable .sapMListTblSubCntVal .hrxTsTimeCell {
+		justify-content: flex-start;
+	}
+}
