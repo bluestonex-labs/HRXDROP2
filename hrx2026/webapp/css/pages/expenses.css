@@ -59,9 +59,29 @@
 	line-height: 18px;
 }
 
+/* The default font glyph is hidden; the outline icon above is what shows. Its colour is the prototype's #1888BC. */
+.hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon,
+.hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
+	color: #1888BC;
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	line-height: 18px;
+}
+
 .hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon,
 .hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMMsgStripIcon .sapUiIcon {
 	visibility: hidden;
+}
+
+/* The formatted text inside the strip is 13px, like the rest of the strip */
+.hrxExpenses .hrxExStrip.sapMMsgStripInformation .sapMFT,
+.hrxApp .hrxPhone .hrxMbExStrip.sapMMsgStripInformation .sapMFT {
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--ice-deep);
 }
 
 /* The approvals Awaiting table: tight cell padding so every column fits at 1280; Employee takes what is left */
@@ -1599,6 +1619,18 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 16px;
+}
+
+.hrxExDialog .hrxExReviewHead .hrxExKv > .sapMLabel {
+	white-space: normal;
+	overflow: visible;
+	text-overflow: clip;
+}
+
+@media (max-width: 600px) {
+	.hrxExDialog .hrxExReviewHead {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 
 .hrxExDialog .hrxExReviewHead .hrxExKv {
