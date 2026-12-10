@@ -86,7 +86,7 @@
 								visible="{= !!${exView>/readOnly} || ${ex>/claim/items}.length > 0 || ${ex>/claim/mileageClaims}.length > 0 }"/>
 						</VBox>
 
-						<VBox renderType="Bare" class="hrxMbCard">
+						<VBox renderType="Bare" class="hrxMbCard hrxMbExTrips">
 							<HBox renderType="Bare" class="hrxMbRowB"><Text text="{i18n>exTrips}" class="hrxMbSectionTitle"/><Button text="{i18n>exAddTrip}" icon="sap-icon://add" press=".onAddTrip" visible="{= !${exView>/readOnly} }" class="hrxMbBtn hrxMbBtnGhost hrxMbBtnSmall"/></HBox>
 							<VBox items="{path: 'ex>/claim/trips', templateShareable: false}" renderType="Bare" class="hrxMbReqs">
 								<VBox renderType="Bare" class="hrxMbExCard hrxMbExEdit">
@@ -98,7 +98,7 @@
 									<Label text="{i18n>exTripProjectName}" visible="{ex>rechargeable}" class="hrxMbLabel"/><Input value="{ex>projectName}" visible="{ex>rechargeable}" editable="{= !${exView>/readOnly} }" change=".onTripFieldChange"><customData><core:CustomData key="field" value="projectName"/></customData></Input>
 								</VBox>
 							</VBox>
-							<Text text="{i18n>exNoTrips}" visible="{= ${ex>/claim/trips}.length === 0 }" class="hrxExNoRows"/>
+							<Text text="{i18n>exNoTrips}" visible="{= ${ex>/claim/trips}.length === 0 }" class="hrxMbReqSub"/>
 						</VBox>
 
 						<!-- Receipts first: the camera, then the phone's own photos and files -->

@@ -1948,6 +1948,17 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	padding: 14px 16px 16px;
 }
 
+/* Phone: the Trips card pads and spaces its content like the Claim period card */
+.hrxApp .hrxPhone .hrxMbExTrips {
+	gap: 12px;
+	padding: 14px 16px 16px;
+}
+
+/* No trips: the empty list takes no gap of its own */
+.hrxApp .hrxPhone .hrxMbExTrips .hrxMbReqs:empty {
+	display: none;
+}
+
 .hrxApp .hrxPhone .hrxMbExButtons {
 	display: flex;
 	flex-wrap: wrap;
@@ -1966,6 +1977,7 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 }
 
 .hrxApp .hrxPhone .hrxMbExLineText {
+	flex: 1 1 0;
 	min-width: 0;
 }
 
