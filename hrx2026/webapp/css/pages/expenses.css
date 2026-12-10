@@ -1620,16 +1620,30 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 }
 
 @media (max-width: 600px) {
-	.hrxExpenses .hrxExExpenseTypes thead { display: none !important; }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTbl { display: block !important; width: 100%; height: auto !important; }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody { display: flex !important; flex-direction: column; width: 100%; height: auto !important; }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody > .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 10px 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTbl > tbody > .sapMListTblRow { align-items: stretch; height: auto !important; min-height: 0; box-sizing: border-box; }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell { display: block !important; flex: 0 0 auto; width: 100% !important; min-width: 0; padding: 0; border: 0; }
-	.hrxExpenses .hrxExExpenseTypes .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
-	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell .sapMBtn,
-	.hrxExpenses .hrxExExpenseTypes .sapMListTblCell .sapMBtnInner { width: 100%; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) thead { display: none !important; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl { display: block !important; width: 100%; height: auto !important; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody { display: flex !important; flex-direction: column; width: 100%; height: auto !important; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody > .sapMListTblRow { display: flex !important; flex-direction: column; gap: 10px; margin: 10px 12px; padding: 12px; width: calc(100% - 24px); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTbl > tbody > .sapMListTblRow { align-items: stretch; height: auto !important; min-height: 0; box-sizing: border-box; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell { display: block !important; flex: 0 0 auto; width: 100% !important; min-width: 0; padding: 0; border: 0; }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .hrxExTaxMobileLabel { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--txt-2); }
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell .sapMBtn,
+	.hrxExpenses :is(.hrxExExpenseTypes, .hrxExPolicyTable) .sapMListTblCell .sapMBtnInner { width: 100%; }
 	.hrxExpenses .hrxExExpenseTypes .hrxExTypeActions .sapMBtn { flex: 1 1 0; width: auto; }
+	.hrxExpenses .hrxExPolicyTable .sapMListTblHighlightCell,
+	.hrxExpenses .hrxExPolicyTable .sapMListTblNavigatedCell { display: none !important; }
+	.hrxExpenses .hrxExPolicyTable .sapMListTblCell { border: 0 !important; }
+	/* Expense policy: each country is a card, Save is full width and 44px tall */
+	.hrxExpenses .hrxExPolicyTable .sapMListTblCell .sapMBtn,
+	.hrxExpenses .hrxExPolicyTable .sapMListTblCell .sapMBtnInner { min-height: 44px; }
+	/* Expense categories header: the title, then "Default tax for" with its picker, then Add category,
+	   wrapped inside the card instead of running past its edge */
+	.hrxExpenses.hrxExApprovals .hrxExCardHeadRow { flex-wrap: wrap; align-items: flex-start; }
+	.hrxExpenses.hrxExApprovals .hrxExCardHeadRow > .sapMFlexItem { min-width: 0; max-width: 100%; }
+	.hrxExpenses .hrxExTypeActions { flex-wrap: wrap; justify-content: flex-start; width: 100%; min-width: 0; }
+	.hrxExpenses .hrxExTypeActions > .sapMSlt { flex: 1 1 140px; width: auto; min-width: 0; max-width: 100%; }
+	.hrxExpenses .hrxExTypeActions > .sapMBtn { flex: 1 1 100%; min-height: 44px; }
+	.hrxExpenses .hrxExTypeActions > .sapMBtn .sapMBtnInner { min-height: 44px; width: 100%; }
 	.hrxExpenses .hrxExKv {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 4px;

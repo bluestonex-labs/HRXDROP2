@@ -275,7 +275,7 @@
 							<Title text="{i18n>eaPolicyTitle}" level="H3" class="hrxExCardTitle" />
 							<Text text="{i18n>eaPolicyHint}" class="hrxExCardHint" />
 						</VBox>
-						<Table items="{path: 'ea>/policies', templateShareable: false}" class="hrxExTable">
+						<Table items="{path: 'ea>/policies', templateShareable: false}" class="hrxExTable hrxExPolicyTable">
 							<columns>
 								<Column width="16%"><Text text="{i18n>eaColCountry}" /></Column>
 								<Column><Text text="{i18n>eaMileageRate}" /></Column>
@@ -288,11 +288,24 @@
 								<ColumnListItem>
 									<cells>
 										<Text text="{ea>countryName}" class="hrxExStrong" />
-										<Input value="{ea>mileageRate}" type="Number" core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
-											description="{parts: ['i18n>eaPerMile', 'ea>currency'], formatter: 'formatMessage'}" />
-										<Input value="{ea>hotelDailyLimit}" type="Number" description="{ea>currency}" />
-										<Input value="{ea>mealDailyLimit}" type="Number" description="{ea>currency}" />
-										<Input value="{ea>claimNumberStart}" />
+										<!-- The small label shows only on a phone, where each country is a card and the column headers are hidden -->
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaMileageRate}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>mileageRate}" type="Number" core:require="{ formatMessage: 'sap/base/strings/formatMessage' }"
+												description="{parts: ['i18n>eaPerMile', 'ea>currency'], formatter: 'formatMessage'}" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaHotelLimit}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>hotelDailyLimit}" type="Number" description="{ea>currency}" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaMealLimit}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>mealDailyLimit}" type="Number" description="{ea>currency}" />
+										</VBox>
+										<VBox renderType="Bare">
+											<Label text="{i18n>eaNumberStart}" class="hrxExTaxMobileLabel" />
+											<Input value="{ea>claimNumberStart}" />
+										</VBox>
 										<Button text="{i18n>eaSave}" type="Emphasized" press=".onSavePolicy" class="hrxExPrimary" />
 									</cells>
 								</ColumnListItem>
