@@ -1959,6 +1959,16 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	display: none;
 }
 
+/* Phone: a section title shares its row with a button; both sit on the row's centre line */
+.hrxApp .hrxPhone .hrxMbExpenses .hrxMbRowB > .hrxMbSectionTitle.sapMText {
+	margin-top: 0;
+}
+
+/* An empty item or mileage list takes no gap of its own: its hint follows the heading */
+.hrxApp .hrxPhone .hrxMbExpenses .hrxMbReqs:empty {
+	display: none;
+}
+
 .hrxApp .hrxPhone .hrxMbExButtons {
 	display: flex;
 	flex-wrap: wrap;

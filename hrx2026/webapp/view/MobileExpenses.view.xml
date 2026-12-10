@@ -236,6 +236,7 @@
 							</VBox>
 							</VBox>
 						</VBox>
+						<Text text="{i18n>exNoItems}" visible="{= ${ex>/claim/items}.length === 0 }" class="hrxMbReqSub"/>
 
 						<!-- Mileage -->
 						<HBox renderType="Bare" class="hrxMbRowB">
@@ -303,6 +304,7 @@
 							</VBox>
 							</VBox>
 						</VBox>
+						<Text text="{i18n>exNoMileage}" visible="{= ${ex>/claim/mileageClaims}.length === 0 }" class="hrxMbReqSub"/>
 					</VBox>
 				</ScrollContainer>
 
