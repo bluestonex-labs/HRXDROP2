@@ -530,8 +530,11 @@ sap.ui.define([
 				// What is waiting, soonest first; what is decided, latest first.
 				return oLeaveView.status === "REQ" ? a.from.localeCompare(b.from) : b.from.localeCompare(a.from);
 			});
+			var bAdmin = !!(this._oProfile && this._oProfile.isAdmin);
 			aRows.forEach(function (oRequest) {
 				oRequest.canAct = this._isMyReport(oRequest.EmpID);
+				// Only the HR admins can change approved leave (as in the pop-over)
+				oRequest.canEdit = bAdmin && oRequest.status === "APR" && !oRequest.isCancellation;
 			}, this);
 			oModel.setProperty("/rows", aRows);
 
@@ -1077,9 +1080,23 @@ sap.ui.define([
 		 * switch between a full day and a morning or afternoon.
 		 */
 		onPopEdit: function () {
-			var oRequest = this.getModel("tcPop").getProperty("/request");
-			var oEditModel = this.getModel("tcEdit");
 			this._closePopover();
+			this._openEdit(this.getModel("tcPop").getProperty("/request"));
+		},
+
+		/**
+		 * Edit on a Team leave row: the same dialog as the pop-over's Edit leave.
+		 * @param {sap.ui.base.Event} oEvent the button's press event
+		 */
+		onEditRow: function (oEvent) {
+			this._openEdit(oEvent.getSource().getBindingContext("tl").getObject());
+		},
+
+		/**
+		 * @param {object} oRequest the approved request to change
+		 */
+		_openEdit: function (oRequest) {
+			var oEditModel = this.getModel("tcEdit");
 
 			oEditModel.setData({ busy: true, request: oRequest, rows: [], days: [], changed: false, summary: "", closedWarning: "" });
 			if (!this._pEditDialog) {
