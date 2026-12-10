@@ -2569,14 +2569,30 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		padding-top: 0;
 	}
 
-	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnRate { grid-column: 1 / span 3; padding-left: 20px; }
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnRate { grid-column: 1 / span 3; }
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnDecl { grid-column: 4 / span 3; }
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnPass { grid-column: 7 / span 3; }
 
-	/* the own-car fields carry their label above them, because their column heading is not shown */
+	/* the second line starts where the first line starts (20px, like the Trip date) and ends
+	   where the delete button ends (8px from the edge) */
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnRate.sapMListTblCell { padding-left: 20px; }
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .hrxExOwnPass.sapMListTblCell { padding-right: 8px; }
+
+	/* the own-car fields carry their label above them, because their column heading is not shown;
+	   it looks like the column headings (the design's small capitals) */
 	.hrxExpenses .hrxExMileTable .hrxExOwnCol .hrxExMileField > .sapMLabel {
 		display: block;
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+		color: var(--txt-3);
 	}
+
+	/* the band declaration tick box: box level with the first line of its text, some air under the field above */
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck.sapMCb { margin-top: 8px; }
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbLabel { font-size: 13px; line-height: 18px; }
+	.hrxExpenses .hrxExMileTable .hrxExMileageAck .sapMCbBg { top: 1px; }
 
 	/* tight side padding between the fields (4px each side), so the Reason column can be wide.
 	   The first column keeps its 20px start and the delete column its own padding. */
@@ -2591,8 +2607,10 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		padding-left: 20px;
 	}
 
-	/* the amount stays on one line, the delete button has room */
+	/* the amount stays on one line and, like the delete button, sits level with the middle of the 33px fields */
 	.hrxExpenses .hrxExMileTable .hrxExMileRow .hrxExMileSummary .sapMText { white-space: nowrap; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow .hrxExMileSummary { min-height: 33px; margin-top: 3px; justify-content: center; }
+	.hrxExpenses .hrxExMileTable .hrxExMileRow .hrxExIconBtnDel { margin-top: 4px; }
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:nth-last-child(2) { overflow: visible; padding-right: 8px; }
 }
 
