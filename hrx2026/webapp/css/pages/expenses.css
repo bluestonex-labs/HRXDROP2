@@ -2737,6 +2737,9 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		padding-right: 66px;
 	}
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:has(.hrxExIconBtnDel) { border-bottom: none; }
+	/* the last row keeps its field dividers like the other rows; only its closing line (the amount
+	   cell) stays off, because the card's own edge closes it */
+	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow:last-child > .sapMListTblCell:not(:has(.hrxExMileSummary)):not(:has(.hrxExIconBtnDel)) { border-bottom: 1px solid var(--line-soft); }
 	/* the own-car fields of a row that is not an own-car row are rendered as invisible placeholders;
 	   on a phone they would only leave a blank gap in the card */
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow > .sapMListTblCell:has(> [id^="sap-ui-invisible-"]) { display: none; }

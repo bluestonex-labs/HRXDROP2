@@ -2206,6 +2206,17 @@ body.hrxApp #sap-ui-blocklayer-popup.sapUiBLy {
 	padding-left: 56px;
 }
 
+/* Narrow windows: two page buttons (e.g. Refresh and Create) are slimmer so the title
+   keeps clear space before them instead of touching the first button. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBarButtons {
+	gap: 8px;
+}
+
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar .hrxTopBarAction .sapMBtnInner {
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
 .hrxApp .hrxToolPage.sapTntToolPage-LayoutS.hrxSideCollapsed ~ .hrxRailUser {
 	display: none;
 }

@@ -362,7 +362,7 @@ sap.ui.define([
 				return {
 					ID: oClaim.ID,
 					numberText: oClaim.claimNumber || this._text("exUnsaved"),
-					periodText: displayDate(oClaim.claimPeriod),
+					periodText: displayDate(oClaim.claimPeriod).replace(/ /g, "\u00a0"), // keep each date whole, never split inside it
 					statusText: oStatus.text,
 					statusState: oStatus.state,
 					statusPill: ExpenseClaims.pillOf(oStatus.state),
