@@ -934,6 +934,8 @@ sap.ui.define([
 			}
 			oClaim.itemsHint = this._text(oClaim.items.length === 1 ? "exOneItem" : "exItemCount", [oClaim.items.length]);
 			oClaim.mileageHint = this._text(oClaim.mileageClaims.length === 1 ? "exOneTrip" : "exTripCount", [oClaim.mileageClaims.length]);
+			// Rate, band declaration and passengers only apply to own-car lines, so the columns show only then
+			oClaim.showOwnCarColumns = oClaim.country === "UK" && oClaim.mileageClaims.some(function (oMileage) { return oMileage.vehicleType === "OWN_CAR_VAN"; });
 
 			if (oReady.reading) {
 				oClaim.readyText = this._text("exReadyReading", [oReady.reading]);

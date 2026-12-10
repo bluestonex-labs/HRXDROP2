@@ -1143,6 +1143,12 @@
 	display: none;
 }
 
+/* A read-only drop-down looks like the read-only inputs next to it (grey), on desktop and phone */
+.hrxExpenses .sapMSltReadonly,
+.hrxApp .hrxPhone .sapMSltReadonly {
+	background: var(--readonly-field, #eaecee);
+}
+
 .hrxExpenses .hrxExLine {
 	border-bottom: 1px solid var(--line);
 }
@@ -1541,6 +1547,12 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 
 .hrxExDialog .hrxExDialogSection {
 	margin-top: 8px;
+}
+
+/* The "Expense items" and "Mileage" headings need the normal section gap above them */
+.hrxExDialog .hrxExDialogSubtitle {
+	margin-top: 16px;
+	margin-bottom: 6px;
 }
 
 .hrxExDialog .hrxExJourneyStep {
@@ -2290,7 +2302,7 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 }
 
 .hrxExpenses .hrxExMileTable .sapMListTbl {
-	min-width: 1400px;
+	min-width: 100%;
 }
 
 .hrxExpenses .hrxExMileTable .sapMListTblRow .sapMText.hrxExStrong {

@@ -76,7 +76,6 @@ sap.ui.define([
 			}), "eaView");
 			this.getView().setModel(new JSONModel({
 				awaiting: [],
-				awaitingMine: 0,
 				history: [],
 				historyRows: [],
 				historyHint: "",
@@ -265,9 +264,6 @@ sap.ui.define([
 				aRows = aNewest.map(function (oClaim) {
 					return aRows.find(function (oRow) { return oRow.claim === oClaim; });
 				});
-				this._model().setProperty("/awaitingMine", aRows.filter(function (oRow) {
-					return oRow.mine;
-				}).length);
 				this._model().setProperty("/awaiting", aRows.map(function (oRow) {
 					var oClaim = oRow.claim;
 					// The service joins a claim's policy warnings with " • "
