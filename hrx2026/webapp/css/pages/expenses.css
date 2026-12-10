@@ -2520,7 +2520,7 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .hrxExMileTable .sapMListTblHeader,
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
 		display: grid;
-		grid-template-columns: 9.5rem repeat(3, minmax(0, 1fr)) 8rem 11rem minmax(0, 0.8fr) minmax(0, 0.8fr) 3.25rem;
+		grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1.08fr) 8rem 11rem minmax(0, 0.8fr) minmax(0, 0.8fr) 3.25rem;
 		align-items: start;
 	}
 
@@ -2535,6 +2535,13 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .hrxExMileTable .sapMListTblRow.hrxExMileRow {
 		height: auto;
 		padding: 0;
+	}
+
+	/* a group header ("Unassigned" or a trip) is a plain block, so its band spans the full table */
+	.hrxExpenses .hrxExMileTable .sapMListTbl > tbody > .sapMGHLI,
+	.hrxExpenses .hrxExMileTable .sapMListTbl > tbody > .sapMGHLI > .sapMGHLICell {
+		display: block;
+		width: 100%;
 	}
 
 	/* the grid sets the widths, not the columns' own width attributes */
