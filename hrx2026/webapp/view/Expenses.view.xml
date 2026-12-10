@@ -608,8 +608,8 @@
 								<Column width="12%"><Label id="exMileDestinationLabel" text="{i18n>exDestination}" required="true" /></Column>
 								<Column width="14%"><Label id="exMileReasonLabel" text="{i18n>exReason}" required="true" /></Column>
 								<Column width="13%"><Text text="{i18n>exTrips}" /></Column>
-								<Column width="10%"><Text id="exMileEngineLabel" text="{i18n>exFuelType}" /></Column>
-								<Column width="13%"><Label id="exMileVehicleLabel" text="{i18n>exVehicleType}" required="true" /></Column>
+								<Column width="8rem"><Text id="exMileEngineLabel" text="{i18n>exFuelType}" /></Column>
+								<Column width="11rem"><Label id="exMileVehicleLabel" text="{i18n>exVehicleType}" required="true" /></Column>
 								<Column width="10%" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageRateChoice}" /></Column>
 								<Column width="14%" visible="{ex>/claim/showOwnCarColumns}"><Text text="{i18n>exMileageDeclarationShort}" /></Column>
 								<Column width="8%" visible="{ex>/claim/showOwnCarColumns}"><Text id="exMilePassengerLabel" text="{i18n>exPassengerShort}" /></Column>
@@ -620,7 +620,7 @@
 							<items>
 				<ColumnListItem class="hrxExMileRow">
 									<cells>
-						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTripDate}" required="true"/><DatePicker ariaLabelledBy="exMileDateLabel" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" placeholder="{i18n>eaDatePlaceholder}" editable="{= !${exView>/readOnly} }"
+						<VBox renderType="Bare" class="hrxExMileField"><Label text="{i18n>exTripDate}" required="true"/><DatePicker ariaLabelledBy="exMileDateLabel" class="hrxExMileDate" value="{ex>tripDate}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy" placeholder="{i18n>eaDatePlaceholder}" editable="{= !${exView>/readOnly} }"
 											valueState="{= ${exView>/showErrors} &amp;&amp; !${ex>tripDate} ? 'Error' : 'None' }" change=".onMileageFieldChange">
 											<customData><core:CustomData key="field" value="tripDate" /></customData>
 						</DatePicker></VBox>

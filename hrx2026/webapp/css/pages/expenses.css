@@ -16,14 +16,19 @@
 }
 
 /* The Trip date picker fills its cell so "d MMM yyyy" shows in full; the calendar icon keeps its own 32px */
-.hrxExpenses .hrxExMileTable .hrxExMileField .sapMDP {
+.hrxExpenses .hrxExMileTable .hrxExMileField .hrxExMileDate {
 	width: 100%;
 }
 
 @media (min-width: 601px) {
-	.hrxExpenses .hrxExMileTable .hrxExMileField .sapMDP .sapMInputBaseInner {
-		padding-left: 8px;
-		padding-right: 4px;
+	.hrxExpenses .hrxExMileTable .hrxExMileField .hrxExMileDate .sapMInputBaseInner {
+		padding-left: 6px;
+		padding-right: 2px;
+	}
+
+	/* the theme sizes the placeholder at 14px italic; at 13px "d MMM yyyy" fits with room */
+	.hrxExpenses .hrxExMileTable .hrxExMileField .hrxExMileDate .sapMInputBaseInner::placeholder {
+		font-size: 13px;
 	}
 }
 
