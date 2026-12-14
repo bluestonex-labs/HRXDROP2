@@ -301,6 +301,8 @@ body.hrxApp {
 .hrxApp .hrxToolPage [data-nav-key="explorer"] { --hrx-nav-icon: url("../img/nav/explorer.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="sickness"] { --hrx-nav-icon: url("../img/nav/sickness.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="documents"] { --hrx-nav-icon: url("../img/nav/documents.svg"); }
+.hrxApp .hrxToolPage [data-nav-key="expenses"] { --hrx-nav-icon: url("../img/nav/expenses.svg"); }
+.hrxApp .hrxToolPage [data-nav-key="expenseapprovals"] { --hrx-nav-icon: url("../img/nav/expenseapprovals.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="timesheetreport"] { --hrx-nav-icon: url("../img/nav/timesheetreport.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="utilisation"] { --hrx-nav-icon: url("../img/nav/utilisation.svg"); }
 .hrxApp .hrxToolPage [data-nav-key="resources"] { --hrx-nav-icon: url("../img/nav/resources.svg"); }
@@ -540,6 +542,26 @@ body.hrxApp {
 
 .hrxApp .hrxTopBar .hrxTopBarAction .sapMBtnInner:hover {
 	background: var(--ice-deep) !important;
+}
+
+/* A page's own buttons sit side by side; a secondary one is the design's
+   .btn.ghost: white with a grey line and ink text. */
+.hrxApp .hrxTopBarButtons {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.hrxApp .hrxTopBar .hrxTopBarAction[data-kind="ghost"] .sapMBtnInner {
+	background: var(--surface) !important;
+	border-color: var(--line);
+	color: var(--ink) !important;
+}
+
+.hrxApp .hrxTopBar .hrxTopBarAction[data-kind="ghost"] .sapMBtnInner:hover {
+	background: var(--surface) !important;
+	border-color: var(--ice);
+	color: var(--ice-deep) !important;
 }
 
 .hrxApp .hrxTopBar .hrxTopBarAction .sapMBtnContent {
@@ -2179,4 +2201,38 @@ body.hrxApp #sap-ui-blocklayer-popup.sapUiBLy {
    whichever way they are reached, so they keep theirs while being typed in. */
 :focus:not(:focus-visible) {
 	--sapContent_FocusColor: transparent;
+}
+
+/* Narrow windows (the ToolPage's small layout): the side rail is off screen, so the
+   nav toggle sits at the top left over the page title, and the rail's user and bell
+   block over the page. Keep the title clear of the toggle, and show the user block
+   only while the rail is open. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar {
+	padding-left: 56px;
+}
+
+/* Narrow windows: two page buttons (e.g. Refresh and Create) are slimmer so the title
+   keeps clear space before them instead of touching the first button. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBarButtons {
+	gap: 8px;
+}
+
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar .hrxTopBarAction .sapMBtnInner {
+	padding-left: 10px;
+	padding-right: 10px;
+}
+
+/* A title with buttons too wide for one line (Expense approvals and its Download PDF): the
+   buttons wrap under the title, in line with it, instead of running over it or off the screen. */
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS .hrxTopBar {
+	height: auto;
+	min-height: 68px;
+	flex-wrap: wrap;
+	row-gap: 8px;
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+
+.hrxApp .hrxToolPage.sapTntToolPage-LayoutS.hrxSideCollapsed ~ .hrxRailUser {
+	display: none;
 }
