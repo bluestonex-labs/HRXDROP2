@@ -408,6 +408,9 @@
 .hrxApp .hrxMyLeave .hrxLeaveNavButton.sapMBtn {
 	position: absolute;
 	top: -7px;
+	/* Above the month title, which spans the whole row: otherwise it covers most of the
+	   previous-month button and a click there does nothing */
+	z-index: 1;
 }
 
 .hrxApp .hrxMyLeave .hrxLeaveNavButton.sapMBtn:first-child {
