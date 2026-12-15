@@ -279,16 +279,52 @@
 								<grid:GridItemLayoutData gridColumn="1 / -1" />
 							</layoutData>
 							<Label text="{i18n>mpFieldAreas}" class="hrxMpLabel" />
-							<HBox
-								id="projectAreas"
-								renderType="Bare"
-								class="hrxMpChips"
-								items="{path: 'mp>/tasks', templateShareable: false}">
-								<ToggleButton
-									text="{mp>TaskDesc}"
-									pressed="{parts: ['mp>TaskKey', 'mpDetail>/taskKeys'], formatter: '.isAreaSelected'}"
-									press=".onToggleProjectArea"
-									class="hrxMpChip" />
+							<HBox renderType="Bare" class="hrxMpChips">
+								<HBox
+									id="projectAreas"
+									renderType="Bare"
+									class="hrxMpChipsInline"
+									items="{path: 'mp>/tasks', templateShareable: false}">
+									<ToggleButton
+										text="{mp>TaskDesc}"
+										pressed="{parts: ['mp>TaskKey', 'mpDetail>/taskKeys'], formatter: '.isAreaSelected'}"
+										press=".onToggleProjectArea"
+										class="hrxMpChip" />
+								</HBox>
+								<!-- The + adds a new area to the shared list and switches it on here -->
+								<Button
+									id="projectAddAreaButton"
+									icon="sap-icon://add"
+									tooltip="{i18n>mpAddArea}"
+									visible="{= ${services>/projectAreas} &amp;&amp; !${mpView>/addingArea} }"
+									press=".onStartAddArea"
+									class="hrxMpChip hrxMpChipAdd" />
+								<!-- The - removes an area nobody uses, e.g. one added by mistake -->
+								<Button
+									id="projectRemoveAreaButton"
+									icon="sap-icon://less"
+									tooltip="{i18n>mpRemoveArea}"
+									visible="{= ${services>/projectAreas} &amp;&amp; !${mpView>/addingArea} }"
+									press=".onOpenRemoveArea"
+									class="hrxMpChip hrxMpChipAdd" />
+								<HBox renderType="Bare" visible="{mpView>/addingArea}" class="hrxMpAreaNew">
+									<Input
+										id="projectNewArea"
+										value="{mpView>/newAreaName}"
+										placeholder="{i18n>mpNewAreaPlaceholder}"
+										maxLength="100"
+										submit=".onAddArea"
+										width="180px"
+										class="hrxMpInput" />
+									<Button
+										text="{i18n>mpAddAreaConfirm}"
+										press=".onAddArea"
+										class="hrxMpBtnPrimary hrxMpBtnSm" />
+									<Button
+										text="{i18n>mpCancel}"
+										press=".onCancelAddArea"
+										class="hrxMpBtnGhost hrxMpBtnSm" />
+								</HBox>
 							</HBox>
 						</VBox>
 					</grid:CSSGrid>
@@ -344,12 +380,22 @@
 				<VBox renderType="Bare" visible="{= ${mpView>/selectedTab} === 'resourcing' }">
 					<HBox renderType="Bare" class="hrxMpSectHead">
 						<Title text="{i18n>mpAssignmentsTitle}" level="H3" class="hrxMpSectTitle" />
-						<Button
-							id="projectAssignButton"
-							text="{i18n>mpAddAssignment}"
-							icon="sap-icon://add-employee"
-							press=".onAddAssignment"
-							class="hrxMpBtnGhost hrxMpBtnSm hrxMpIcoUserPlus" />
+						<HBox renderType="Bare" class="hrxMpSectTools">
+							<SearchField
+								id="projectResourceSearch"
+								value="{mpView>/resourceSearch}"
+								liveChange=".onResourceSearch"
+								search=".onResourceSearch"
+								placeholder="{i18n>mpResourceSearchPlaceholder}"
+								width="auto"
+								class="hrxMpSearch hrxMpSearchSm" />
+							<Button
+								id="projectAssignButton"
+								text="{i18n>mpAddAssignment}"
+								icon="sap-icon://add-employee"
+								press=".onAddAssignment"
+								class="hrxMpBtnGhost hrxMpBtnSm hrxMpIcoUserPlus" />
+						</HBox>
 					</HBox>
 					<!-- Scrolls sideways when the columns do not fit, rather than cutting them off -->
 					<ScrollContainer horizontal="true" vertical="false" width="100%">

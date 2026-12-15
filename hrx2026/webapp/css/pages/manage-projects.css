@@ -928,6 +928,21 @@
 	color: inherit;
 }
 
+/* the bound chips sit in the same wrapping row as the + after them */
+.hrxApp .hrxManageProjects .hrxMpChipsInline {
+	display: contents;
+}
+
+.hrxApp .hrxManageProjects .hrxMpChipAdd .sapMBtnInner {
+	padding: 0 10px;
+}
+
+.hrxApp .hrxManageProjects .hrxMpAreaNew {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
 /* ── BUTTONS (.btn primary / ghost / danger, .sm) ─────────────────────────── */
 
 .hrxApp .hrxManageProjects .hrxMpBtnPrimary.sapMBtn,
@@ -1065,6 +1080,26 @@
 	justify-content: space-between;
 	min-height: 28px;
 	margin-bottom: 12px;
+}
+
+/* the Resourcing tab's search box, to the left of Assign resource */
+.hrxApp .hrxManageProjects .hrxMpSectTools {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+/* the same height as the small button beside it */
+.hrxApp .hrxManageProjects .hrxMpSearchSm.sapMSF,
+.hrxApp .hrxManageProjects .hrxMpSearchSm .sapMSFF {
+	flex: 0 0 200px;
+	width: 200px;
+	height: 28px;
+}
+
+.hrxApp .hrxManageProjects .hrxMpSearchSm .sapMSFI,
+.hrxApp .hrxManageProjects .hrxMpSearchSm .sapMSFR {
+	height: 26px;
 }
 
 .hrxApp .hrxManageProjects .hrxMpSectTitle.sapMTitle {

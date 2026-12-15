@@ -68,6 +68,11 @@ sap.ui.define([
 				saving: false,
 				title: this.getText("mpListTitle"),
 				searchQuery: "",
+				// the Resourcing tab's search by resource name
+				resourceSearch: "",
+				// the Info tab's + for a new project area: the box is open, and what is typed in it
+				addingArea: false,
+				newAreaName: "",
 				selectedId: null,
 				selectedTab: "info",
 				filter: this._defaultFilter(),
@@ -237,6 +242,9 @@ sap.ui.define([
 			oViewModel.setProperty("/selectedId", oKeys.ProjectKey);
 			oViewModel.setProperty("/selectedClientKey", oKeys.ClientKey);
 			oViewModel.setProperty("/selectedTab", "info");
+			oViewModel.setProperty("/resourceSearch", "");
+			oViewModel.setProperty("/addingArea", false);
+			this.byId("projectAssignmentTable").getBinding("items").filter([]);
 			oViewModel.setProperty("/layout", oViewModel.getProperty("/fullScreen") ? "full" : "open");
 			oViewModel.setProperty("/detailBusy", true);
 			this.getModel("mpTabs").setData(this._emptyTabs());
@@ -645,6 +653,17 @@ sap.ui.define([
 		/* =========================================================== */
 		/* resourcing                                                  */
 		/* =========================================================== */
+
+		/**
+		 * Narrows the Resourcing table to the resources whose name contains the search text.
+		 */
+		onResourceSearch: function (oEvent) {
+			// liveChange gives newValue, search (Enter or the clear button) gives query
+			var sQuery = oEvent.getId() === "liveChange" ? oEvent.getParameter("newValue") : oEvent.getParameter("query");
+			sQuery = (sQuery || "").trim();
+			var aFilters = sQuery ? [new Filter("FullName", FilterOperator.Contains, sQuery)] : [];
+			this.byId("projectAssignmentTable").getBinding("items").filter(aFilters);
+		},
 
 		onAddAssignment: function () {
 			// Somebody already on the project is edited from their row, not assigned a
@@ -1203,6 +1222,135 @@ sap.ui.define([
 		onToggleAssignmentArea: function (oEvent) {
 			var sTaskKey = oEvent.getSource().getBindingContext("mpDetail").getProperty("TaskKey");
 			this._toggleArea(this.getModel("mpForm"), sTaskKey);
+		},
+
+		/**
+		 * The + after the area chips: opens a box to type a new area's name.
+		 */
+		onStartAddArea: function () {
+			var oViewModel = this.getModel("mpView");
+			oViewModel.setProperty("/newAreaName", "");
+			oViewModel.setProperty("/addingArea", true);
+			setTimeout(function () {
+				this.byId("projectNewArea").focus();
+			}.bind(this), 0);
+		},
+
+		onCancelAddArea: function () {
+			this.getModel("mpView").setProperty("/addingArea", false);
+		},
+
+		/**
+		 * Adds the typed area to the shared list of project areas, so every project can
+		 * use it, and switches it on for this project. An area that already exists (in
+		 * any capitals) is just switched on. Like the other chips, the project keeps it
+		 * once Save is pressed.
+		 */
+		onAddArea: function () {
+			var oViewModel = this.getModel("mpView");
+			var oModel = this.getModel("mp");
+			var sName = (oViewModel.getProperty("/newAreaName") || "").trim();
+			if (!sName) {
+				return;
+			}
+
+			var oExisting = (oModel.getProperty("/tasks") || []).filter(function (oTask) {
+				return (oTask.TaskDesc || "").toLowerCase() === sName.toLowerCase();
+			})[0];
+			if (oExisting) {
+				this._switchAreaOn(oExisting.TaskKey);
+				oViewModel.setProperty("/addingArea", false);
+				return;
+			}
+
+			oViewModel.setProperty("/saving", true);
+			Hrx.create("ProjectAreas", { AreaName: sName, IsActive: true }).then(function (oCreated) {
+				var aTasks = (oModel.getProperty("/tasks") || []).concat([{ TaskKey: oCreated.ID, TaskDesc: oCreated.AreaName }]);
+				aTasks.sort(function (a, b) {
+					return (a.TaskDesc || "").localeCompare(b.TaskDesc || "");
+				});
+				oModel.setProperty("/tasks", aTasks);
+				this._switchAreaOn(oCreated.ID);
+				oViewModel.setProperty("/saving", false);
+				oViewModel.setProperty("/addingArea", false);
+				MessageToast.show(this.getText("mpAreaAdded", [sName]));
+			}.bind(this)).catch(function (oError) {
+				oViewModel.setProperty("/saving", false);
+				this._showError("mpErrorAreaAdd", oError);
+			}.bind(this));
+		},
+
+		/**
+		 * The - after the area chips: lists the areas no project and no resource uses,
+		 * so one added by mistake can be taken away. Areas in use are never offered.
+		 */
+		onOpenRemoveArea: function () {
+			var oForm = this.getModel("mpForm");
+			oForm.setData({ areas: [], loading: true });
+			this._openDialog("_pAreaRemoveDialog", "bsx.hrx.hrx2026.fragment.ProjectAreaRemoveDialog");
+
+			Promise.all([
+				Hrx.list("ProjectAreaAssignments", { $select: "Area_ID" }),
+				Hrx.list("ResourceAreaAssignments", { $select: "Area_ID" })
+			]).then(function (aLists) {
+				var aUsedIds = aLists[0].concat(aLists[1]).map(function (oRow) {
+					return oRow.Area_ID;
+				});
+				oForm.setProperty("/areas", (this.getModel("mp").getProperty("/tasks") || []).filter(function (oTask) {
+					return aUsedIds.indexOf(oTask.TaskKey) === -1;
+				}));
+				oForm.setProperty("/loading", false);
+			}.bind(this)).catch(function (oError) {
+				oForm.setProperty("/loading", false);
+				this._closeDialog("_pAreaRemoveDialog");
+				this._showError("mpErrorAreaUsage", oError);
+			}.bind(this));
+		},
+
+		/**
+		 * Hides an unused area from every project (IsActive false). The row stays in
+		 * the HRX service, so it could be switched back on there.
+		 * @param {sap.ui.base.Event} oEvent the list's delete event
+		 */
+		onRemoveArea: function (oEvent) {
+			var oArea = oEvent.getParameter("listItem").getBindingContext("mpForm").getObject();
+			var oViewModel = this.getModel("mpView");
+
+			MessageBox.confirm(this.getText("mpRemoveAreaConfirm", [oArea.TaskDesc]), {
+				onClose: function (sAction) {
+					if (sAction !== MessageBox.Action.OK) {
+						return;
+					}
+					oViewModel.setProperty("/saving", true);
+					Hrx.update("ProjectAreas(" + oArea.TaskKey + ")", { IsActive: false }).then(function () {
+						var fnOthers = function (oTask) {
+							return oTask.TaskKey !== oArea.TaskKey;
+						};
+						this.getModel("mp").setProperty("/tasks", this.getModel("mp").getProperty("/tasks").filter(fnOthers));
+						this.getModel("mpForm").setProperty("/areas", this.getModel("mpForm").getProperty("/areas").filter(fnOthers));
+						// It may have been switched on here but not saved yet.
+						this.getModel("mpDetail").setProperty("/taskKeys", (this.getModel("mpDetail").getProperty("/taskKeys") || []).filter(function (sKey) {
+							return sKey !== oArea.TaskKey;
+						}));
+						oViewModel.setProperty("/saving", false);
+						MessageToast.show(this.getText("mpAreaRemoved", [oArea.TaskDesc]));
+					}.bind(this)).catch(function (oError) {
+						oViewModel.setProperty("/saving", false);
+						this._showError("mpErrorAreaRemove", oError);
+					}.bind(this));
+				}.bind(this)
+			});
+		},
+
+		onCloseRemoveArea: function () {
+			this._closeDialog("_pAreaRemoveDialog");
+		},
+
+		_switchAreaOn: function (sTaskKey) {
+			var oDetail = this.getModel("mpDetail");
+			if ((oDetail.getProperty("/taskKeys") || []).indexOf(sTaskKey) === -1) {
+				this._toggleArea(oDetail, sTaskKey);
+			}
 		},
 
 		_toggleArea: function (oModel, sTaskKey) {

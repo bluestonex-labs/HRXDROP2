@@ -1,0 +1,30 @@
+<core:FragmentDefinition
+	xmlns="sap.m"
+	xmlns:core="sap.ui.core">
+
+	<!-- The project areas no project and no resource uses, e.g. one added by mistake
+	     with the +. Removing hides the area from every project (it is not deleted).
+	     Opened by ManageProjects.onOpenRemoveArea. -->
+	<Dialog
+		id="projectAreaRemoveDialog"
+		title="{i18n>mpRemoveAreaTitle}"
+		contentWidth="420px"
+		busy="{= ${mpForm>/loading} || ${mpView>/saving} }"
+		busyIndicatorDelay="0"
+		class="hrxModal hrxMpDialog">
+		<content>
+			<Text text="{i18n>mpRemoveAreaText}" class="hrxModalText sapUiSmallMarginBottom" />
+			<List
+				id="projectAreaRemoveList"
+				mode="Delete"
+				delete=".onRemoveArea"
+				noDataText="{i18n>mpRemoveAreaNone}"
+				items="{mpForm>/areas}">
+				<StandardListItem title="{mpForm>TaskDesc}" />
+			</List>
+		</content>
+		<endButton>
+			<Button text="{i18n>mpClose}" press=".onCloseRemoveArea" class="hrxModalBtn hrxModalBtnGhost" />
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>
