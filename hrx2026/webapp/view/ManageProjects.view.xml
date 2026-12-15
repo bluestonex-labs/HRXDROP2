@@ -306,7 +306,7 @@
 									tooltip="{i18n>mpRemoveArea}"
 									visible="{= ${services>/projectAreas} &amp;&amp; !${mpView>/addingArea} }"
 									press=".onOpenRemoveArea"
-									class="hrxMpChip hrxMpChipAdd" />
+									class="hrxMpChip hrxMpChipAdd hrxMpChipRemove" />
 								<HBox renderType="Bare" visible="{mpView>/addingArea}" class="hrxMpAreaNew">
 									<Input
 										id="projectNewArea"

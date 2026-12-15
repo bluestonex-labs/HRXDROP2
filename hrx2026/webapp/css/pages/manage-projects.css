@@ -937,6 +937,22 @@
 	padding: 0 10px;
 }
 
+/* the - that removes an area is red, like the app's other remove actions */
+.hrxApp .hrxManageProjects .hrxMpChipRemove .sapMBtnInner {
+	border-color: var(--signal-soft);
+	color: var(--signal);
+}
+
+.hrxApp .hrxManageProjects .hrxMpChipRemove .sapMBtnInner:hover {
+	border-color: var(--signal);
+	background: var(--signal-soft);
+	color: var(--signal);
+}
+
+.hrxApp .hrxManageProjects .hrxMpChipRemove .sapMBtnIcon {
+	color: var(--signal);
+}
+
 .hrxApp .hrxManageProjects .hrxMpAreaNew {
 	display: flex;
 	align-items: center;
