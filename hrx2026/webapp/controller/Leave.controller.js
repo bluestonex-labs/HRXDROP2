@@ -11,10 +11,11 @@ sap.ui.define([
 	"../model/CurrentUser",
 	"../model/Hrx",
 	"../model/HrxServices",
+	"../model/HrxTime",
 	"../model/formatter",
 	"../model/Toast"
 ], function (Controller, Fragment, DateFormat, JSONModel, Filter, FilterOperator,
-	MessageToast, MessageBox, Backend, CurrentUser, Hrx, HrxServices, formatter, Toast) {
+	MessageToast, MessageBox, Backend, CurrentUser, Hrx, HrxServices, HrxTime, formatter, Toast) {
 	"use strict";
 
 	// Root path of the backend services - see xs-app.json (deployed) and ui5.yaml (local).
@@ -72,6 +73,8 @@ sap.ui.define([
 				requests: [],
 				leaves: [],
 				bankHolidays: [],
+				// Next leave year's bank holidays, only to grey them out in the picker
+				nextYearHolidays: [],
 				leaveTypes: [],
 				dates: []
 			}), "ml");
@@ -208,6 +211,7 @@ sap.ui.define([
 				this._applyStatusFilter();
 				this._renderCalendar();
 				oViewModel.setProperty("/busy", false);
+				this._loadNextYearHolidays(oUser.siteID);
 			}.bind(this)).catch(function (oError) {
 				oViewModel.setProperty("/busy", false);
 				this.getModel("ml").setProperty("/availedLeaves", []);
@@ -465,6 +469,32 @@ sap.ui.define([
 		},
 
 		/**
+		 * The picker greys out bank holidays. This leave year's come with the user;
+		 * next year's are read here, for leave booked after March. Someone with no
+		 * office gets the UK's, as everywhere else. Only how the picker looks depends
+		 * on this: the days booked are worked out by the service either way.
+		 * @param {string} sSiteId the person's office
+		 */
+		_loadNextYearHolidays: function (sSiteId) {
+			var iNext = this._leaveYearStart() + 1;
+			var sFrom = iNext + "-04-01";
+			var sTo = (iNext + 1) + "-03-31";
+
+			(sSiteId ? Promise.resolve(sSiteId) : HrxTime.ukSiteId()).then(function (sSite) {
+				return Hrx.list("BankHolidays", { $filter: "Date ge " + sFrom + " and Date le " + sTo }).then(function (aHolidays) {
+					this.getModel("ml").setProperty("/nextYearHolidays", aHolidays.filter(function (oHoliday) {
+						return !oHoliday.Site_ID || oHoliday.Site_ID === sSite;
+					}).map(function (oHoliday) {
+						return { Date: oHoliday.Date, Holiday: oHoliday.HolidayDesc || "" };
+					}));
+				}.bind(this));
+			}.bind(this)).catch(function () {
+				// Not worth an error message: next year's bank holidays just are not
+				// greyed out, and booking still skips them.
+			});
+		},
+
+		/**
 		 * Six weeks from the Monday on or before the 1st, as in the design's picker.
 		 */
 		_renderPicker: function () {
@@ -477,16 +507,24 @@ sap.ui.define([
 			// are greyed out (a range can still run across them)
 			var aWorks = (this.getModel("mlView").getProperty("/user") || {}).workDays || [false, true, true, true, true, true, false];
 
+			// Bank holidays are never taken as leave either, so they are greyed out too
+			var mHolidays = {};
+			var oModel = this.getModel("ml");
+			(oModel.getProperty("/bankHolidays") || []).concat(oModel.getProperty("/nextYearHolidays") || []).forEach(function (oHoliday) {
+				mHolidays[oHoliday.Date] = oHoliday.Holiday || this.getText("tcLegendBankHoliday");
+			}, this);
+
 			for (var i = 0; i < 42; i++) {
 				var oDay = this._addDays(oFirst, i);
 				var bPast = oDay < oToday;
 				var bOff = !aWorks[oDay.getDay()];
+				var sHoliday = mHolidays[this._isoDate(oDay)];
 				var aState = ["day"];
 
 				if (oDay.getMonth() !== oMonth.getMonth()) {
 					aState.push("muted");
 				}
-				if (bPast || bOff) {
+				if (bPast || bOff || sHoliday) {
 					aState.push("disabled");
 				}
 				if (this._sameDay(oDay, this._oPickStart)) {
@@ -503,8 +541,9 @@ sap.ui.define([
 					date: this._isoDate(oDay),
 					label: String(oDay.getDate()),
 					state: aState.join(" "),
-					enabled: !bPast && !bOff,
-					tooltip: bPast ? this.getText("mlPastDateTooltip") : bOff ? this.getText("mlDayOffTooltip") : ""
+					enabled: !bPast && !bOff && !sHoliday,
+					tooltip: bPast ? this.getText("mlPastDateTooltip") : bOff ? this.getText("mlDayOffTooltip") :
+						sHoliday ? this.getText("mlBankHolidayTooltip", [sHoliday]) : ""
 				});
 			}
 
