@@ -66,7 +66,8 @@ sap.ui.define([
 				busy: true,
 				isManager: false,
 				myEmpId: "",
-				team: "mine",
+				// A manager's Team choice: mine, all, employees or contractors - employees to start
+				team: "employees",
 				site: "all",
 				project: "all",
 				selectedResources: [],
@@ -230,7 +231,6 @@ sap.ui.define([
 
 				this._aCalendarPeople = aResults[0].users || [];
 				this._aCalendarRequests = TeamLeave.toRequests(aResults[1], this._oReferences, this.getText.bind(this));
-				this._chooseStartingTeam();
 				this._renderCalendar();
 				// Team leave lists the people the calendar shows, so it follows them.
 				this._renderLeave();
@@ -270,36 +270,27 @@ sap.ui.define([
 			}.bind(this));
 		},
 
-		/**
-		 * A manager opens on their own team - unless nobody reports to them (an admin
-		 * who runs resourcing, say), when that would be an empty page.
-		 */
-		_chooseStartingTeam: function () {
-			if (this._bTeamChosen) {
-				return;
-			}
-			this._bTeamChosen = true;
-			var sMe = this.getModel("tcView").getProperty("/myEmpId");
-			var bHasReports = this._aCalendarPeople.some(function (oPerson) {
-				return oPerson.ManagerID === sMe;
-			});
-			this.getModel("tcView").setProperty("/team", bHasReports ? "mine" : "all");
-		},
-
 		/* =========================================================== */
 		/* who is shown                                                */
 		/* =========================================================== */
 
 		/**
-		 * @returns {Array<object>} the people the Team choice covers: a manager's direct
-		 * reports (or everyone), and everyone for an employee. "My team" also takes in
-		 * anyone with a request routed to the manager to approve, as the home page's
-		 * Pending approvals does, so every request listed there can be found here.
+		 * @param {boolean} [bAnyType] true for Team leave, which follows only My team or
+		 * Everyone: Employees and Contractors narrow the calendar, not the requests
+		 * @returns {Array<object>} the people the Team choice covers, for a manager: their
+		 * direct reports (My team), everyone, or only employees or only contractors (by
+		 * user type: C is a contractor, anything else an employee). An employee sees
+		 * everyone. "My team" also takes in anyone with a request routed to the manager to
+		 * approve, as the home page's Pending approvals does, so every request listed
+		 * there can be found here.
 		 */
-		_pool: function () {
+		_pool: function (bAnyType) {
 			var oViewModel = this.getModel("tcView");
 			var sMe = oViewModel.getProperty("/myEmpId");
-			var bMineOnly = oViewModel.getProperty("/isManager") && oViewModel.getProperty("/team") === "mine";
+			var bManager = oViewModel.getProperty("/isManager");
+			var sTeam = oViewModel.getProperty("/team");
+			var bMineOnly = bManager && sTeam === "mine";
+			var sType = bManager && !bAnyType && (sTeam === "employees" || sTeam === "contractors") ? sTeam : "";
 			var mApprovesFor = {};
 			(this._aPending || []).forEach(function (oRequest) {
 				if (oRequest.ApproverID === sMe) {
@@ -308,15 +299,18 @@ sap.ui.define([
 			});
 
 			return this._aCalendarPeople.filter(function (oPerson) {
-				return !bMineOnly || oPerson.ManagerID === sMe || !!mApprovesFor[oPerson.EmpID];
+				var bContractor = oPerson.UserType === "C";
+				return (!bMineOnly || oPerson.ManagerID === sMe || !!mApprovesFor[oPerson.EmpID]) &&
+					(!sType || (sType === "contractors") === bContractor);
 			});
 		},
 
 		/**
+		 * @param {boolean} [bAnyType] true for Team leave (see _pool)
 		 * @returns {Array<object>} the pool narrowed by the people, site and project
 		 * filters; for a manager, anyone with a request waiting comes first
 		 */
-		_shown: function () {
+		_shown: function (bAnyType) {
 			var oViewModel = this.getModel("tcView");
 			var aPicked = oViewModel.getProperty("/selectedResources") || [];
 			var sSite = oViewModel.getProperty("/site");
@@ -326,7 +320,7 @@ sap.ui.define([
 				return oCandidate.ID === sProject;
 			})[0];
 
-			return this._pool().filter(function (oPerson) {
+			return this._pool(bAnyType).filter(function (oPerson) {
 				return (sSite === "all" || this._oReferences.sites[oPerson.SiteID] === sSite) &&
 					(!aPicked.length || aPicked.indexOf(oPerson.EmpID) !== -1) &&
 					(sProject === "all" || (oProject && oProject.empIds.indexOf(oPerson.EmpID) !== -1));
@@ -476,7 +470,7 @@ sap.ui.define([
 			var oModel = this.getModel("tl");
 			var oPeriod = this._leavePeriod();
 			var mShown = {};
-			var aShown = this._shown();
+			var aShown = this._shown(true);
 			aShown.forEach(function (oPerson) {
 				mShown[oPerson.EmpID] = true;
 			});
