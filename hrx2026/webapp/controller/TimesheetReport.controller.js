@@ -188,7 +188,7 @@ sap.ui.define([
 					return;
 				}
 				if (!this.getModel("trView").getProperty("/period/from")) {
-					this._setYear(0);
+					this._setThisMonth();
 				}
 				this._setMonth();
 				this._load(false);
@@ -208,6 +208,14 @@ sap.ui.define([
 			var oTo = iBack ? oYear.end : oToday;
 
 			this._setPeriod(oYear.start, oTo, this.getText(iBack ? "trLastYearTitle" : "trThisYearTitle"));
+		},
+
+		/**
+		 * The period both pages open on: this month, from the 1st to today.
+		 */
+		_setThisMonth: function () {
+			var oToday = new Date();
+			this._setPeriod(new Date(oToday.getFullYear(), oToday.getMonth(), 1), oToday, this.getText("trThisMonthTitle"));
 		},
 
 		_setPeriod: function (oFrom, oTo, sTitle) {
@@ -1419,7 +1427,7 @@ sap.ui.define([
 				return;
 			}
 			if (!oFrom) {
-				this._setYear(0);
+				this._setThisMonth();
 			} else {
 				this._setPeriod(oFrom, oDates.getSecondDateValue() || oFrom, this.getText("trSelectedPeriod"));
 			}
@@ -1445,7 +1453,7 @@ sap.ui.define([
 			oViewModel.setProperty("/sub/q", "");
 			oViewModel.setProperty("/sub/billableOnly", false);
 			oViewModel.setProperty("/util/shows", []);
-			this._setYear(0);
+			this._setThisMonth();
 			this._setSubPeriod(this._monday(new Date()));
 			this._load(false);
 		},
