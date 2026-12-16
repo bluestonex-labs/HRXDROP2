@@ -54,6 +54,27 @@ sap.ui.define([
 		assert.strictEqual(oReady.firstToFix, "trip:trip-1", "the first required trip field is focused");
 	});
 
+	QUnit.test("the claim period is the earliest trip start date, else the earliest line date, and never blocks the claim", function (assert) {
+		var aTrips = [
+			{ ID: "trip-2", reason: "Leeds", startDate: "2026-12-10", endDate: "2026-12-12" },
+			{ ID: "trip-1", reason: "York", startDate: "2026-12-03", endDate: "2026-12-05" },
+			{ ID: "trip-3", reason: "", startDate: null, endDate: null }
+		];
+		var oClaim = { trips: aTrips, items: [{ expenseDate: "2026-11-20" }], mileageClaims: [] };
+		assert.strictEqual(ExpenseClaims.claimPeriodOf(oClaim), "2026-12-03", "the earliest start date of two dated trips, whatever the lines say");
+		aTrips[1].startDate = "2026-12-01";
+		assert.strictEqual(ExpenseClaims.claimPeriodOf(oClaim), "2026-12-01", "changing a start date moves the period");
+
+		var oNoTripDates = { trips: [{ ID: "trip-3", startDate: null }], items: [{ expenseDate: "2026-12-09" }, { expenseDate: null }], mileageClaims: [{ tripDate: "2026-12-07" }] };
+		assert.strictEqual(ExpenseClaims.claimPeriodOf(oNoTripDates), "2026-12-07", "no trip start date: the earliest expense or mileage date");
+		assert.strictEqual(ExpenseClaims.claimPeriodOf({ trips: [], items: [], mileageClaims: [] }), "", "nothing dated yet, no period");
+
+		var oReady = ExpenseClaims.readiness({ items: [], mileageClaims: [], trips: [aTrips[1]] }, {
+			items: [], policy: {}, types: {}, currency: "GBP", bundle: BUNDLE
+		});
+		assert.strictEqual(oReady.toFix, 0, "a claim without a claimPeriod of its own is not held back");
+	});
+
 	QUnit.test("an expense outside its selected trip dates is the next line to fix", function (assert) {
 		var oItem = mealItem("hotel", "2026-11-24", 95);
 		oItem.trip_ID = "trip-1";

@@ -969,6 +969,11 @@
 	color: var(--ink);
 }
 
+/* The claim period before any trip has a start date: a hint, not a value */
+.hrxExpenses .hrxExKv > .sapMText.hrxExMutedValue {
+	color: var(--txt-2);
+}
+
 /* The claim period: the design's 37px date box, at most 210px wide */
 .hrxExpenses .hrxExKv .sapMInputBase {
 	max-width: 210px;
@@ -1826,12 +1831,6 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 4px;
 		align-items: start;
-	}
-
-	.hrxExpenses .hrxExClaimPeriod .sapMInputBase {
-		width: 100% !important;
-		max-width: 210px;
-		min-width: 0;
 	}
 
 	.hrxExpenses:not(.hrxExApprovals) .hrxExCardHeadRow {

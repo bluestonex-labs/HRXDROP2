@@ -75,6 +75,27 @@ sap.ui.define([], function () {
 			String(oToday.getDate()).padStart(2, "0");
 	}
 
+	function earliestDate(aRows, sField) {
+		var sEarliest = "";
+		(aRows || []).forEach(function (oRow) {
+			if (oRow[sField] && (!sEarliest || String(oRow[sField]).slice(0, 10) < sEarliest)) {
+				sEarliest = String(oRow[sField]).slice(0, 10);
+			}
+		});
+		return sEarliest;
+	}
+
+	/**
+	 * The claim period is not typed in. It is the earliest trip start date; while no trip has
+	 * one, the earliest line date (expense date or mileage trip date) stands in for it.
+	 * @param {object} oClaim the claim with its trips, items and mileageClaims
+	 * @returns {string} yyyy-mm-dd, or "" while there is nothing to take it from
+	 */
+	function claimPeriodOf(oClaim) {
+		return earliestDate(oClaim.trips, "startDate") ||
+			[earliestDate(oClaim.items, "expenseDate"), earliestDate(oClaim.mileageClaims, "tripDate")].filter(Boolean).sort()[0] || "";
+	}
+
 	/**
 	 * Claims newest first: by submitted date and time, claim number (high to low) when two were
 	 * submitted at the same moment. A claim without a submitted time goes last.
@@ -632,10 +653,6 @@ sap.ui.define([], function () {
 			}
 		});
 
-		if (isBlank(oClaim.claimPeriod)) {
-			iToFix++;
-			sFirst = "claim";
-		}
 		aItems.forEach(function (oItem) {
 			if (oItem.reading) {
 				iReading++;
@@ -820,6 +837,7 @@ sap.ui.define([], function () {
 		isFromScreenshot: isFromScreenshot,
 		round2: round2,
 		todayIso: todayIso,
+		claimPeriodOf: claimPeriodOf,
 		money: money,
 		taxSplit: taxSplit,
 		claimTotals: claimTotals,

@@ -539,7 +539,6 @@ sap.ui.define([
 			oViewModel.setProperty("/busy", true);
 			return ExpenseService.createClaim({
 				country: this._sCountry,
-				claimPeriod: ExpenseClaims.todayIso(),
 				currency: ExpenseClaims.CURRENCY_OF_COUNTRY[this._sCountry]
 			}).then(function (oDraft) {
 				oDraft.items = [];
@@ -710,6 +709,13 @@ sap.ui.define([
 			if (!oClaim) {
 				return;
 			}
+			// The claim period is read-only: the earliest trip start date (else the earliest line date),
+			// worked out again on every change. A saved claim with neither keeps the period it was saved with.
+			var sPeriod = ExpenseClaims.claimPeriodOf(oClaim);
+			if (!sPeriod && this._viewModel().getProperty("/readOnly")) {
+				sPeriod = String(oClaim.claimPeriod || "").slice(0, 10);
+			}
+			oClaim.claimPeriodText = displayDate(sPeriod);
 			var mTrips = {};
 			oClaim.trips.forEach(function (oTrip) {
 				oTrip.title = oTrip.reason || this._text("exTripUntitled");
@@ -1035,13 +1041,6 @@ sap.ui.define([
 			oClaim.country = oEvent.getSource().getSelectedKey();
 			oClaim.currency = ExpenseClaims.CURRENCY_OF_COUNTRY[oClaim.country];
 			this._changed("claim", oClaim.ID, { country: oClaim.country, currency: oClaim.currency });
-			this._decorate();
-		},
-
-		onClaimPeriodChange: function (oEvent) {
-			var oClaim = this._model().getProperty("/claim");
-			oClaim.claimPeriod = this._fieldValue(oEvent.getSource());
-			this._changed("claim", oClaim.ID, { claimPeriod: oClaim.claimPeriod });
 			this._decorate();
 		},
 

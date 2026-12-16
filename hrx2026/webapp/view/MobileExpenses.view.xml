@@ -73,9 +73,9 @@
 						<MessageStrip text="{ex>/claim/banner}" enableFormattedText="{= ${ex>/claim/bannerType} === 'Information' }" type="{ex>/claim/bannerType}" showIcon="true" visible="{= !!${ex>/claim/banner} }" class="hrxMbExStrip"/>
 
 						<VBox renderType="Bare" class="hrxMbCard hrxMbExGeneral">
-							<Label text="{i18n>exClaimPeriod}" required="{= !${exView>/readOnly} }" class="hrxMbLabel"/>
-							<DatePicker value="{ex>/claim/claimPeriod}" valueFormat="yyyy-MM-dd" displayFormat="d MMM yyyy"
-								editable="{= !${exView>/readOnly} }" change=".onClaimPeriodChange" width="100%"/>
+							<Label text="{i18n>exClaimPeriod}" class="hrxMbLabel"/>
+							<Text text="{ex>/claim/claimPeriodText}" visible="{= !!${ex>/claim/claimPeriodText} }"/>
+							<Text text="{i18n>exClaimPeriodFromTrips}" visible="{= !${ex>/claim/claimPeriodText} }" class="hrxMbMuted"/>
 							<Label text="{i18n>exCountry}" class="hrxMbLabel"/>
 							<Select selectedKey="{ex>/claim/country}" change=".onCountryChange" width="100%"
 								visible="{= !${exView>/readOnly} &amp;&amp; ${ex>/claim/items}.length === 0 &amp;&amp; ${ex>/claim/mileageClaims}.length === 0 }">
