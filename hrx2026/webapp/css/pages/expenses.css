@@ -1805,6 +1805,14 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .hrxExGeneral {
 		grid-template-columns: 1fr;
 	}
+	/* General information in one column: the gap between the two stacked columns is the same
+	   14px as between its rows, and the rows need no fixed height (nothing beside them to line up with) */
+	.hrxExpenses .hrxExGeneral {
+		gap: 14px;
+	}
+	.hrxExpenses .hrxExGeneral .hrxExKv {
+		min-height: 0;
+	}
 	.hrxExpenses .hrxExLineHead {
 		display: none;
 	}
