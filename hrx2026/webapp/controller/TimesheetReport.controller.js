@@ -31,6 +31,10 @@ sap.ui.define([
 	// A Select shows nothing for an item keyed "", so "All" has a key of its own.
 	var ALL = "__all";
 
+	// The "External clients only" tick box at the top of the Customer list: a
+	// shortcut that ticks every customer except our own company.
+	var EXTERNAL = "__external";
+
 	// The Timesheet reporting tabs. Utilisation ("util") is a page of its own.
 	var REPORT_TABS = ["assign", "days", "break", "sub"];
 
@@ -488,8 +492,19 @@ sap.ui.define([
 				oViewModel.setProperty("/filters/ProjectKeys", aKeptProjects);
 			}
 
+			// "External clients only" stays ticked while exactly the external customers
+			// are ticked, so it unticks itself if one is unticked or Bluestonex is added.
+			var aExternalKeys = this._externalKeys(aCustomers);
+			var bExternalOnly = aExternalKeys.length > 0 && oFilters.ClientKeys.length === aExternalKeys.length &&
+				aExternalKeys.every(function (sKey) {
+					return oFilters.ClientKeys.indexOf(sKey) !== -1;
+				});
+			oViewModel.setProperty("/filters/ClientKeys", bExternalOnly ? [EXTERNAL].concat(oFilters.ClientKeys) : oFilters.ClientKeys);
+			var aCustomerOptions = aExternalKeys.length ?
+				[{ key: EXTERNAL, label: this.getText("trExternalOnly") }].concat(aCustomers) : aCustomers;
+
 			var oModel = this.getModel("tr");
-			oModel.setProperty("/customers", aCustomers);
+			oModel.setProperty("/customers", aCustomerOptions);
 			oModel.setProperty("/projects", aProjects);
 			oModel.setProperty("/people", aPeople);
 			oViewModel.setProperty("/customerText", fnText(aCustomers, oFilters.ClientKeys, "trCustomersN"));
@@ -504,7 +519,7 @@ sap.ui.define([
 			var oFilters = this.getModel("trView").getProperty("/filters");
 			var fnKeys = function (aKeys) {
 				return (aKeys || []).filter(function (sKey) {
-					return !!sKey && sKey !== ALL;
+					return !!sKey && sKey !== ALL && sKey !== EXTERNAL;
 				});
 			};
 			return {
@@ -1407,6 +1422,33 @@ sap.ui.define([
 			this.getModel("trView").setProperty("/tab", oEvent.getSource().data("tab"));
 			this._showPeriod();
 			this._render();
+		},
+
+		/**
+		 * Ticking "External clients only" ticks every customer except Bluestonex;
+		 * unticking it clears the customers again. Other ticks are left to the list.
+		 * @param {sap.ui.base.Event} oEvent selectionChange of the Customer list
+		 */
+		onCustomerSelectionChange: function (oEvent) {
+			var oItem = oEvent.getParameter("changedItem");
+			if (!oItem || oItem.getKey() !== EXTERNAL) {
+				return;
+			}
+			var aKeys = oEvent.getParameter("selected") ?
+				[EXTERNAL].concat(this._externalKeys(this.getModel("tr").getProperty("/customers"))) : [];
+			this.getModel("trView").setProperty("/filters/ClientKeys", aKeys);
+		},
+
+		/**
+		 * @param {Array<object>} aCustomers the Customer list's options
+		 * @returns {Array<string>} the keys of the customers that are not our own company
+		 */
+		_externalKeys: function (aCustomers) {
+			return aCustomers.filter(function (oCustomer) {
+				return oCustomer.key !== EXTERNAL && !OWN_COMPANY.test(oCustomer.label);
+			}).map(function (oCustomer) {
+				return oCustomer.key;
+			});
 		},
 
 		onFilterChange: function () {
