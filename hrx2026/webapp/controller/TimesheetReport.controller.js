@@ -35,6 +35,10 @@ sap.ui.define([
 	// shortcut that ticks every customer except our own company.
 	var EXTERNAL = "__external";
 
+	// The "Billable projects only" tick box at the top of the Project list: a
+	// shortcut that ticks every billable project (not internal, not free of charge).
+	var BILLABLE = "__billable";
+
 	// The Timesheet reporting tabs. Utilisation ("util") is a page of its own.
 	var REPORT_TABS = ["assign", "days", "break", "sub"];
 
@@ -488,24 +492,42 @@ sap.ui.define([
 					return oOption.key === sKey;
 				});
 			});
-			if (aKeptProjects.length !== oFilters.ProjectKeys.length) {
-				oViewModel.setProperty("/filters/ProjectKeys", aKeptProjects);
-			}
 
-			// "External clients only" stays ticked while exactly the external customers
-			// are ticked, so it unticks itself if one is unticked or Bluestonex is added.
+			// A shortcut tick box stays ticked while exactly its keys are ticked, so it
+			// unticks itself if one is unticked or another is added.
+			var fnExactly = function (aShortcutKeys, aChosen) {
+				return aShortcutKeys.length > 0 && aChosen.length === aShortcutKeys.length &&
+					aShortcutKeys.every(function (sKey) {
+						return aChosen.indexOf(sKey) !== -1;
+					});
+			};
+
 			var aExternalKeys = this._externalKeys(aCustomers);
-			var bExternalOnly = aExternalKeys.length > 0 && oFilters.ClientKeys.length === aExternalKeys.length &&
-				aExternalKeys.every(function (sKey) {
-					return oFilters.ClientKeys.indexOf(sKey) !== -1;
-				});
+			var bExternalOnly = fnExactly(aExternalKeys, oFilters.ClientKeys);
 			oViewModel.setProperty("/filters/ClientKeys", bExternalOnly ? [EXTERNAL].concat(oFilters.ClientKeys) : oFilters.ClientKeys);
 			var aCustomerOptions = aExternalKeys.length ?
 				[{ key: EXTERNAL, label: this.getText("trExternalOnly") }].concat(aCustomers) : aCustomers;
 
+			// Billable projects, among those the Project list offers.
+			var mBillable = {};
+			aBookings.forEach(function (oBooking) {
+				if (oBooking.Billable) {
+					mBillable[oBooking.ProjectKey] = true;
+				}
+			});
+			this._aBillableKeys = aProjects.filter(function (oProject) {
+				return !!oProject.key && mBillable[oProject.key];
+			}).map(function (oProject) {
+				return oProject.key;
+			});
+			var bBillableOnly = fnExactly(this._aBillableKeys, aKeptProjects);
+			oViewModel.setProperty("/filters/ProjectKeys", bBillableOnly ? [BILLABLE].concat(aKeptProjects) : aKeptProjects);
+			var aProjectOptions = this._aBillableKeys.length ?
+				[{ key: BILLABLE, label: this.getText("trBillableProjectsOnly") }].concat(aProjects) : aProjects;
+
 			var oModel = this.getModel("tr");
 			oModel.setProperty("/customers", aCustomerOptions);
-			oModel.setProperty("/projects", aProjects);
+			oModel.setProperty("/projects", aProjectOptions);
 			oModel.setProperty("/people", aPeople);
 			oViewModel.setProperty("/customerText", fnText(aCustomers, oFilters.ClientKeys, "trCustomersN"));
 			oViewModel.setProperty("/projectText", fnText(aProjects, aKeptProjects, "trProjectsChosenN"));
@@ -519,7 +541,7 @@ sap.ui.define([
 			var oFilters = this.getModel("trView").getProperty("/filters");
 			var fnKeys = function (aKeys) {
 				return (aKeys || []).filter(function (sKey) {
-					return !!sKey && sKey !== ALL && sKey !== EXTERNAL;
+					return !!sKey && sKey !== ALL && sKey !== EXTERNAL && sKey !== BILLABLE;
 				});
 			};
 			return {
@@ -1440,12 +1462,27 @@ sap.ui.define([
 		},
 
 		/**
+		 * Ticking "Billable projects only" ticks every billable project in the list;
+		 * unticking it clears the projects again. Other ticks are left to the list.
+		 * @param {sap.ui.base.Event} oEvent selectionChange of the Project list
+		 */
+		onProjectSelectionChange: function (oEvent) {
+			var oItem = oEvent.getParameter("changedItem");
+			if (!oItem || oItem.getKey() !== BILLABLE) {
+				return;
+			}
+			var aKeys = oEvent.getParameter("selected") ? [BILLABLE].concat(this._aBillableKeys || []) : [];
+			this.getModel("trView").setProperty("/filters/ProjectKeys", aKeys);
+		},
+
+		/**
 		 * @param {Array<object>} aCustomers the Customer list's options
 		 * @returns {Array<string>} the keys of the customers that are not our own company
 		 */
 		_externalKeys: function (aCustomers) {
 			return aCustomers.filter(function (oCustomer) {
-				return oCustomer.key !== EXTERNAL && !OWN_COMPANY.test(oCustomer.label);
+				// A customer with no key (a project with no client) can't be filtered on
+				return !!oCustomer.key && oCustomer.key !== EXTERNAL && !OWN_COMPANY.test(oCustomer.label);
 			}).map(function (oCustomer) {
 				return oCustomer.key;
 			});
