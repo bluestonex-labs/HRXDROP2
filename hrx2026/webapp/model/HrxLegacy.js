@@ -1320,7 +1320,9 @@ sap.ui.define([
 					UserType: oBody.UserTypeKey || "S",
 					BaseSite_ID: oBody.BaseSiteKey || null,
 					IsActive: true,
-					WorkSchedule: { Mo: true, Tu: true, We: true, Th: true, Fr: true, Sa: false, Su: false }
+					// AnnualLeaveQuota is only sent for India (22); left out, it stays blank
+					WorkSchedule: { Mo: true, Tu: true, We: true, Th: true, Fr: true, Sa: false, Su: false,
+						AnnualLeaveQuota: oBody.AnnualLeaveQuota || undefined }
 				});
 			}).then(function (oCreated) {
 				var sEmpId = oCreated && oCreated.EmployeeID;
