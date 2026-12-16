@@ -36,7 +36,8 @@ sap.ui.define([
 	var EXTERNAL = "__external";
 
 	// The "Billable projects only" tick box at the top of the Project list: a
-	// shortcut that ticks every billable project (not internal, not free of charge).
+	// shortcut that ticks every billable project (not internal, not free of
+	// charge) that is still open for booking.
 	var BILLABLE = "__billable";
 
 	// The Timesheet reporting tabs. Utilisation ("util") is a page of its own.
@@ -508,10 +509,11 @@ sap.ui.define([
 			var aCustomerOptions = aExternalKeys.length ?
 				[{ key: EXTERNAL, label: this.getText("trExternalOnly") }].concat(aCustomers) : aCustomers;
 
-			// Billable projects, among those the Project list offers.
+			// Billable projects still open for booking, among those the Project list
+			// offers - not the closed ones people are only still assigned to.
 			var mBillable = {};
 			aBookings.forEach(function (oBooking) {
-				if (oBooking.Billable) {
+				if (oBooking.Billable && oBooking.BookingOpen) {
 					mBillable[oBooking.ProjectKey] = true;
 				}
 			});
@@ -1462,7 +1464,7 @@ sap.ui.define([
 		},
 
 		/**
-		 * Ticking "Billable projects only" ticks every billable project in the list;
+		 * Ticking "Billable projects only" ticks every billable project still open for booking;
 		 * unticking it clears the projects again. Other ticks are left to the list.
 		 * @param {sap.ui.base.Event} oEvent selectionChange of the Project list
 		 */
