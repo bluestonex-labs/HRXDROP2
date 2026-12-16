@@ -19,6 +19,9 @@ sap.ui.define([
 	CurrentUser, formatter, TeamLeave, BookLeave, Toast) {
 	"use strict";
 
+	// The holiday allowance a new resource in India starts with (days)
+	var INDIA_LEAVE_QUOTA = "22";
+
 	// Root path of the backend services. Both the local dev proxy (ui5.yaml) and the
 	// deployed approuter (xs-app.json) expose the HANA XS services below /services.
 	var SERVICE_ROOT = Backend.SERVICE_ROOT;
@@ -228,6 +231,18 @@ sap.ui.define([
 			oCopy.SiteName = this._siteName(oCopy.BaseSiteKey);
 			oCopy.FullName = ((oCopy.FName || "") + " " + (oCopy.LName || "")).trim();
 			return oCopy;
+		},
+
+		/**
+		 * Whether a site is in India (Aurangabad), going by its name and location.
+		 * @param {string} sSiteKey the site's ID
+		 * @returns {boolean} true for an Indian site
+		 */
+		_isIndiaSite: function (sSiteKey) {
+			var oSite = (this.getModel("mr").getProperty("/sites") || []).filter(function (oCandidate) {
+				return oCandidate.SiteID === sSiteKey;
+			})[0];
+			return !!oSite && /india|aurangabad/i.test(oSite.SiteLabel + " " + oSite.SiteLocation);
 		},
 
 		_siteName: function (sSiteKey) {
@@ -976,7 +991,10 @@ sap.ui.define([
 				VisitingAt: "",
 				IsDeleted: "N",
 				TargetUtilization: "",
-				TargetHrsPerWeek: ""
+				TargetHrsPerWeek: "",
+				// People in India start on 22 days' holiday; elsewhere (UK, Poland) the
+				// quota is left blank for HR to fill in, as before.
+				AnnualLeaveQuota: this._isIndiaSite(oNew.BaseSiteKey) ? INDIA_LEAVE_QUOTA : ""
 			};
 			var sJobTitle = (oNew.JobTitle || "").trim();
 
