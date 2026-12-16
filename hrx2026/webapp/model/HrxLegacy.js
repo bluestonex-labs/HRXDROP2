@@ -794,7 +794,8 @@ sap.ui.define([
 	var PART_YEAR_ALLOWANCES = [
 		{ email: "sushant.shinde@bluestonex.com", leaveYearFrom: "2026-04-01", days: 16.5 },
 		{ email: "inihaj@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 },
-		{ email: "sankara.rameswaran@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 }
+		{ email: "sankara.rameswaran@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 },
+		{ email: "huda.syed@bluestonex.com", leaveYearFrom: "2026-04-01", days: 12 }
 	];
 
 	/** The leave year: April to March, as the HRX service counts it (fetchUserLeave). */
