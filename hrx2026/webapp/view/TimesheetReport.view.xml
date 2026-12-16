@@ -33,6 +33,7 @@
 							placeholder="{trView>/customerText}"
 							selectedKeys="{trView>/filters/ClientKeys}"
 							items="{path: 'tr>/customers', templateShareable: false}"
+							selectionChange=".onCustomerSelectionChange"
 							selectionFinish=".onFilterChange"
 							class="hrxTsInput hrxTsMulti">
 							<core:Item key="{tr>key}" text="{tr>label}" />
