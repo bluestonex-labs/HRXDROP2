@@ -969,6 +969,12 @@
 	color: var(--ink);
 }
 
+/* General information: every row is as tall as the country dropdown (37px), so a label and
+   its value line up with the row beside it whether the value is a dropdown or plain text */
+.hrxExpenses .hrxExGeneral .hrxExKv {
+	min-height: 37px;
+}
+
 /* The claim period before any trip has a start date: a hint, not a value */
 .hrxExpenses .hrxExKv > .sapMText.hrxExMutedValue {
 	color: var(--txt-2);
@@ -1736,6 +1742,18 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 
 .hrxExpenses .hrxExTripRow:last-child {
 	border-bottom: none;
+}
+
+/* Trip fields: the theme's focus ring is a square 2px frame inside the rounded box, so its
+   corners were cut off. Use the same 1px outline as the other fields on this screen. */
+.hrxExpenses .hrxExTripRow .sapMInputBaseContentWrapper::before,
+.hrxExpenses .hrxExTripRow .sapMInputBaseContentWrapper::after {
+	display: none;
+}
+
+.hrxExpenses .hrxExTripRow .sapMFocus .sapMInputBaseContentWrapper {
+	border-color: var(--ice-deep);
+	outline: 1px solid var(--ice-deep);
 }
 
 /* The rechargeable checkbox has no label above it: line it up with the inputs */
