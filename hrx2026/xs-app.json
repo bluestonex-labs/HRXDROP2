@@ -40,6 +40,7 @@
       "target": "/browser/$1",
       "destination": "dms_service",
       "authenticationType": "xsuaa",
+      "httpMethods": ["GET"],
       "csrfProtection": false
     },
     {
