@@ -103,6 +103,14 @@ sap.ui.define([
 		assert.strictEqual(mById.abroad.boughtInText, "eaBoughtInOutsideUK", "a line bought outside the UK says so");
 		assert.strictEqual(mById.home.boughtInText, "", "a UK line shows nothing");
 
+		var oIndiaReview = oController._reviewModel({
+			ID: "claim-3", country: "IN", currency: "INR", claimPeriod: "2026-12",
+			trips: [{ ID: "trip-1", reason: "Customer workshop" }],
+			items: [{ ID: "abroad", trip_ID: "trip-1", expenseDate: "2026-12-03", expenseType_code: "OTHER", boughtOutsideUK: true, grossAmount: 50, netAmount: 50, vatAmount: 0 }],
+			mileageClaims: []
+		});
+		assert.strictEqual(oIndiaReview.groups[0].items[0].boughtInText, "eaBoughtInOutsideIndia", "on an India claim a line bought abroad says Outside India");
+
 		return fetch(sap.ui.require.toUrl("bsx/hrx/hrx2026/fragment/ExpenseReviewDialog.fragment.xml")).then(function (oResponse) {
 			return oResponse.text();
 		}).then(function (sXml) {

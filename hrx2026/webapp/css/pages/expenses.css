@@ -1685,6 +1685,11 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	padding: 16px 20px 20px;
 }
 
+/* An amount in the review tables is never broken across two lines */
+.hrxExDialog .hrxExTable .sapMText.hrxExStrong {
+	white-space: nowrap;
+}
+
 .hrxExDialog .hrxExReviewHead {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
