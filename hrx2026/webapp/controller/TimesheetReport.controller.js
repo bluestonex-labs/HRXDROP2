@@ -31,6 +31,15 @@ sap.ui.define([
 	// A Select shows nothing for an item keyed "", so "All" has a key of its own.
 	var ALL = "__all";
 
+	// The "External clients only" tick box at the top of the Customer list: a
+	// shortcut that ticks every customer except our own company.
+	var EXTERNAL = "__external";
+
+	// The "Billable projects only" tick box at the top of the Project list: a
+	// shortcut that ticks every billable project (not internal, not free of
+	// charge) that is still open for booking.
+	var BILLABLE = "__billable";
+
 	// The Timesheet reporting tabs. Utilisation ("util") is a page of its own.
 	var REPORT_TABS = ["assign", "days", "break", "sub"];
 
@@ -188,7 +197,7 @@ sap.ui.define([
 					return;
 				}
 				if (!this.getModel("trView").getProperty("/period/from")) {
-					this._setYear(0);
+					this._setThisMonth();
 				}
 				this._setMonth();
 				this._load(false);
@@ -208,6 +217,14 @@ sap.ui.define([
 			var oTo = iBack ? oYear.end : oToday;
 
 			this._setPeriod(oYear.start, oTo, this.getText(iBack ? "trLastYearTitle" : "trThisYearTitle"));
+		},
+
+		/**
+		 * The period both pages open on: this month, from the 1st to today.
+		 */
+		_setThisMonth: function () {
+			var oToday = new Date();
+			this._setPeriod(new Date(oToday.getFullYear(), oToday.getMonth(), 1), oToday, this.getText("trThisMonthTitle"));
 		},
 
 		_setPeriod: function (oFrom, oTo, sTitle) {
@@ -476,13 +493,43 @@ sap.ui.define([
 					return oOption.key === sKey;
 				});
 			});
-			if (aKeptProjects.length !== oFilters.ProjectKeys.length) {
-				oViewModel.setProperty("/filters/ProjectKeys", aKeptProjects);
-			}
+
+			// A shortcut tick box stays ticked while exactly its keys are ticked, so it
+			// unticks itself if one is unticked or another is added.
+			var fnExactly = function (aShortcutKeys, aChosen) {
+				return aShortcutKeys.length > 0 && aChosen.length === aShortcutKeys.length &&
+					aShortcutKeys.every(function (sKey) {
+						return aChosen.indexOf(sKey) !== -1;
+					});
+			};
+
+			var aExternalKeys = this._externalKeys(aCustomers);
+			var bExternalOnly = fnExactly(aExternalKeys, oFilters.ClientKeys);
+			oViewModel.setProperty("/filters/ClientKeys", bExternalOnly ? [EXTERNAL].concat(oFilters.ClientKeys) : oFilters.ClientKeys);
+			var aCustomerOptions = aExternalKeys.length ?
+				[{ key: EXTERNAL, label: this.getText("trExternalOnly") }].concat(aCustomers) : aCustomers;
+
+			// Billable projects still open for booking, among those the Project list
+			// offers - not the closed ones people are only still assigned to.
+			var mBillable = {};
+			aBookings.forEach(function (oBooking) {
+				if (oBooking.Billable && oBooking.BookingOpen) {
+					mBillable[oBooking.ProjectKey] = true;
+				}
+			});
+			this._aBillableKeys = aProjects.filter(function (oProject) {
+				return !!oProject.key && mBillable[oProject.key];
+			}).map(function (oProject) {
+				return oProject.key;
+			});
+			var bBillableOnly = fnExactly(this._aBillableKeys, aKeptProjects);
+			oViewModel.setProperty("/filters/ProjectKeys", bBillableOnly ? [BILLABLE].concat(aKeptProjects) : aKeptProjects);
+			var aProjectOptions = this._aBillableKeys.length ?
+				[{ key: BILLABLE, label: this.getText("trBillableProjectsOnly") }].concat(aProjects) : aProjects;
 
 			var oModel = this.getModel("tr");
-			oModel.setProperty("/customers", aCustomers);
-			oModel.setProperty("/projects", aProjects);
+			oModel.setProperty("/customers", aCustomerOptions);
+			oModel.setProperty("/projects", aProjectOptions);
 			oModel.setProperty("/people", aPeople);
 			oViewModel.setProperty("/customerText", fnText(aCustomers, oFilters.ClientKeys, "trCustomersN"));
 			oViewModel.setProperty("/projectText", fnText(aProjects, aKeptProjects, "trProjectsChosenN"));
@@ -496,7 +543,7 @@ sap.ui.define([
 			var oFilters = this.getModel("trView").getProperty("/filters");
 			var fnKeys = function (aKeys) {
 				return (aKeys || []).filter(function (sKey) {
-					return !!sKey && sKey !== ALL;
+					return !!sKey && sKey !== ALL && sKey !== EXTERNAL && sKey !== BILLABLE;
 				});
 			};
 			return {
@@ -1401,6 +1448,48 @@ sap.ui.define([
 			this._render();
 		},
 
+		/**
+		 * Ticking "External clients only" ticks every customer except Bluestonex;
+		 * unticking it clears the customers again. Other ticks are left to the list.
+		 * @param {sap.ui.base.Event} oEvent selectionChange of the Customer list
+		 */
+		onCustomerSelectionChange: function (oEvent) {
+			var oItem = oEvent.getParameter("changedItem");
+			if (!oItem || oItem.getKey() !== EXTERNAL) {
+				return;
+			}
+			var aKeys = oEvent.getParameter("selected") ?
+				[EXTERNAL].concat(this._externalKeys(this.getModel("tr").getProperty("/customers"))) : [];
+			this.getModel("trView").setProperty("/filters/ClientKeys", aKeys);
+		},
+
+		/**
+		 * Ticking "Billable projects only" ticks every billable project still open for booking;
+		 * unticking it clears the projects again. Other ticks are left to the list.
+		 * @param {sap.ui.base.Event} oEvent selectionChange of the Project list
+		 */
+		onProjectSelectionChange: function (oEvent) {
+			var oItem = oEvent.getParameter("changedItem");
+			if (!oItem || oItem.getKey() !== BILLABLE) {
+				return;
+			}
+			var aKeys = oEvent.getParameter("selected") ? [BILLABLE].concat(this._aBillableKeys || []) : [];
+			this.getModel("trView").setProperty("/filters/ProjectKeys", aKeys);
+		},
+
+		/**
+		 * @param {Array<object>} aCustomers the Customer list's options
+		 * @returns {Array<string>} the keys of the customers that are not our own company
+		 */
+		_externalKeys: function (aCustomers) {
+			return aCustomers.filter(function (oCustomer) {
+				// A customer with no key (a project with no client) can't be filtered on
+				return !!oCustomer.key && oCustomer.key !== EXTERNAL && !OWN_COMPANY.test(oCustomer.label);
+			}).map(function (oCustomer) {
+				return oCustomer.key;
+			});
+		},
+
 		onFilterChange: function () {
 			this.getModel("trView").setProperty("/drill", "");
 			this._render();
@@ -1419,7 +1508,7 @@ sap.ui.define([
 				return;
 			}
 			if (!oFrom) {
-				this._setYear(0);
+				this._setThisMonth();
 			} else {
 				this._setPeriod(oFrom, oDates.getSecondDateValue() || oFrom, this.getText("trSelectedPeriod"));
 			}
@@ -1445,7 +1534,7 @@ sap.ui.define([
 			oViewModel.setProperty("/sub/q", "");
 			oViewModel.setProperty("/sub/billableOnly", false);
 			oViewModel.setProperty("/util/shows", []);
-			this._setYear(0);
+			this._setThisMonth();
 			this._setSubPeriod(this._monday(new Date()));
 			this._load(false);
 		},

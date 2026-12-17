@@ -31,6 +31,9 @@ sap.ui.define([
 	TimesheetReport, TimesheetReportService, encodeXML, Toast) {
 	"use strict";
 
+	// The staff type of an employee (S); contractors are C
+	var EMPLOYEE = "S";
+
 	// abbrev matches the day fields exposed by the /Resources OData entity.
 	var DAYS = [
 		{ label: "Mon", schedule: "Monday", abbrev: "Mo" },
@@ -72,6 +75,24 @@ sap.ui.define([
 					oPicker.setPlacement("Bottom");
 				}
 			}, this);
+
+			// Typing in Quick Timesheet's project box finds the text anywhere in the name
+			this.byId("qtProject").setFilterFunction(function (sTyped, oItem) {
+				return oItem.getText().toLowerCase().indexOf(sTyped.toLowerCase()) !== -1;
+			});
+		},
+
+		/**
+		 * Quick Timesheet's project box: text that matches no project is cleared, so the
+		 * box never shows a project that isn't the one picked.
+		 * @param {sap.ui.base.Event} oEvent the change event
+		 */
+		onQuickProjectChange: function (oEvent) {
+			var oBox = oEvent.getSource();
+			if (!oBox.getSelectedItem()) {
+				oBox.setValue("");
+				this.getModel().setProperty("/quick/ProjectID", "");
+			}
 		},
 
 
@@ -743,8 +764,6 @@ sap.ui.define([
 				aProjects.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
 				});
-				// The design's prompt, as the first choice of the list
-				aProjects.unshift({ ProjectID: "", label: this.getText("homeProjectPlaceholder") });
 
 				var bToday = sDay === Backend.isoDate(new Date());
 				oModel.setProperty("/quick/loggedTitle", bToday
@@ -928,7 +947,10 @@ sap.ui.define([
 				var iWorking = 0;
 				var iOnLeave = 0;
 
-				var aRows = aResults[0].map(function (oPerson) {
+				// Employees only: contractors are left out of the team card and its counts
+				var aRows = aResults[0].filter(function (oPerson) {
+					return oPerson.UserType === EMPLOYEE;
+				}).map(function (oPerson) {
 					var oSchedule = mSchedules[oPerson.EmpID];
 					var bWorkDay = oSchedule ? oSchedule[aFlags[iWeekday]] === true : iWeekday >= 1 && iWeekday <= 5;
 					var sSite = mSites[oPerson.SiteID] || oPerson.SiteID || "—";
@@ -1159,9 +1181,10 @@ sap.ui.define([
 				});
 				return TimesheetReportService.loadBookings(aPeople, this._sOrgId, oPeriod.from, oPeriod.to);
 			}.bind(this)).then(function (oResult) {
-				// Your own direct reports, unless you are an HR admin
+				// Your own direct reports, unless you are an HR admin - employees only,
+				// so contractors are left out of the bars and the team figure
 				var aBookings = oResult.bookings.filter(function (oBooking) {
-					return oProfile.isAdmin || mMyReports[oBooking.EmpID];
+					return oBooking.UserType === EMPLOYEE && (oProfile.isAdmin || mMyReports[oBooking.EmpID]);
 				});
 				var aPeople = TimesheetReport.utilisation(aBookings, oPeriod);
 				var fBillable = 0;

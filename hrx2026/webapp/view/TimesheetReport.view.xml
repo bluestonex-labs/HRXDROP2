@@ -33,6 +33,7 @@
 							placeholder="{trView>/customerText}"
 							selectedKeys="{trView>/filters/ClientKeys}"
 							items="{path: 'tr>/customers', templateShareable: false}"
+							selectionChange=".onCustomerSelectionChange"
 							selectionFinish=".onFilterChange"
 							class="hrxTsInput hrxTsMulti">
 							<core:Item key="{tr>key}" text="{tr>label}" />
@@ -48,6 +49,7 @@
 							placeholder="{trView>/projectText}"
 							selectedKeys="{trView>/filters/ProjectKeys}"
 							items="{path: 'tr>/projects', templateShareable: false}"
+							selectionChange=".onProjectSelectionChange"
 							selectionFinish=".onFilterChange"
 							class="hrxTsInput hrxTsMulti">
 							<core:Item key="{tr>key}" text="{tr>label}" />

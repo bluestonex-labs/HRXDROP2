@@ -381,7 +381,7 @@ sap.ui.define([
 		LeaveTypes: function () {
 			return Data.leaveTypes().then(function (aTypes) {
 				return aTypes.map(function (oType) {
-					return { OrgID: "", LeaveCategoryId: oType.code, LeaveCategoryDesc: oType.desc };
+					return { OrgID: "", LeaveCategoryId: oType.code, LeaveCategoryDesc: oType.desc, Accountable: oType.accountable };
 				});
 			});
 		},
@@ -794,7 +794,8 @@ sap.ui.define([
 	var PART_YEAR_ALLOWANCES = [
 		{ email: "sushant.shinde@bluestonex.com", leaveYearFrom: "2026-04-01", days: 16.5 },
 		{ email: "inihaj@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 },
-		{ email: "sankara.rameswaran@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 }
+		{ email: "sankara.rameswaran@bluestonex.com", leaveYearFrom: "2026-04-01", days: 13 },
+		{ email: "huda.syed@bluestonex.com", leaveYearFrom: "2026-04-01", days: 12 }
 	];
 
 	/** The leave year: April to March, as the HRX service counts it (fetchUserLeave). */
@@ -834,6 +835,10 @@ sap.ui.define([
 					var aAvailed = [];
 					var mAnalytics = {};
 					var fUsed = 0;
+					// Of fUsed: days up to today (taken) and after it (upcoming, approved
+					// or still waiting for approval)
+					var sToday = iso(new Date());
+					var fTaken = 0;
 
 					aMore[0].forEach(function (oLeave) {
 						var oType = mTypes[oLeave.LeaveCategoryId_ID] || { code: "", desc: "", accountable: false };
@@ -852,6 +857,8 @@ sap.ui.define([
 								DisplayDate: displayDate(oDay.day),
 								LeaveTypeID: oType.code,
 								LeaveType: oType.desc,
+								// Whether the type comes off the annual allowance
+								Accountable: !!oType.accountable,
 								Absence: oDay.absence,
 								Status: STATUS_TEXT[sShownStatus],
 								StatusID: sShownStatus,
@@ -865,6 +872,7 @@ sap.ui.define([
 								mAnalytics[oType.desc] = (mAnalytics[oType.desc] || 0) + fDays;
 								if (oType.accountable) {
 									fUsed += fDays;
+									fTaken += oDay.date <= sToday ? fDays : 0;
 								}
 							}
 						});
@@ -891,8 +899,12 @@ sap.ui.define([
 							// pattern: the leave pickers grey out the others, which are never booked
 							workDays: scheduleOf(oUser).works,
 							noOfAvailedLeaves: String(fUsed),
+							takenLeaves: String(fTaken),
+							upcomingLeaves: String(fUsed - fTaken),
 							balanceLeaves: String(fQuota - fUsed)
 						},
+						// The leave year's first day ("yyyy-MM-dd")
+						leaveYearFrom: oYear.from,
 						availedLeaves: aAvailed.sort(function (a, b) {
 							return b.Date.localeCompare(a.Date);
 						}),
@@ -923,9 +935,11 @@ sap.ui.define([
 					var oSchedule = scheduleOf(oUser);
 					var mHolidays = holidaysFor(aResults[1], oParams.SiteID || (oUser && oUser.BaseSite_ID));
 					var mTaken = {};
+					// Leave being edited (ExcludeIDs, comma-separated) doesn't block its own days
+					var aExclude = String(oParams.ExcludeIDs || "").split(",").filter(Boolean);
 
 					aResults[0].forEach(function (oLeave) {
-						if (leaveStatus(oLeave) === "REJ") {
+						if (leaveStatus(oLeave) === "REJ" || aExclude.indexOf(oLeave.ID) !== -1) {
 							return;
 						}
 						leaveDays(oLeave, sFrom, sTo, oSchedule, mHolidays).forEach(function (oDay) {
@@ -1014,6 +1028,73 @@ sap.ui.define([
 					oChange.LeaveCategoryId_ID = oType.ID;
 				}
 				return Hrx.update("Leaves(" + oBody.LeaveID + ")", oChange).then(function () {
+					return ok({});
+				});
+			});
+		},
+
+		/**
+		 * Changes a leave request's type and days (Manage Resources' Edit leave). Its rows
+		 * are changed in place - added or removed as the days change - so it keeps its
+		 * status, approver, comments and when it was first recorded. One row per day.
+		 * @param {object} oBody LeaveIDs (the request's rows), LeaveCategoryId (a type
+		 * code) and Days ([{ date, DayTime: "Full Day"|"AM"|"PM" }])
+		 */
+		editLeave: function (oBody) {
+			var aIds = oBody.LeaveIDs || [];
+			var aDays = oBody.Days || [];
+			if (!aIds.length || !aDays.length) {
+				return Promise.reject(new Error("Nothing to change."));
+			}
+			return Promise.all([
+				Data.leaveTypes(),
+				Hrx.list("Leaves", {
+					$filter: aIds.map(function (sId) {
+						return "ID eq " + sId;
+					}).join(" or "),
+					// The first recorded row is kept, so the request keeps when it was recorded
+					$orderby: "createdAt,StartDate"
+				})
+			]).then(function (aResults) {
+				var aRows = aResults[1];
+				if (!aRows.length) {
+					throw new Error("That leave no longer exists.");
+				}
+				var oType = aResults[0].filter(function (o) {
+					return o.code === oBody.LeaveCategoryId || o.ID === oBody.LeaveCategoryId;
+				})[0];
+				var oFirst = aRows[0];
+				var sGroup = oFirst.LeaveGrpID || oFirst.ID;
+				var aSaves = aDays.map(function (oDay, iIndex) {
+					var sDayTime = /^(AM|PM)$/i.test(oDay.DayTime) ? oDay.DayTime.toUpperCase() : "Full Day";
+					var oChange = {
+						LeaveCategoryId_ID: oType ? oType.ID : oFirst.LeaveCategoryId_ID,
+						IsPaid: oType ? oType.code !== "UNPDL" : oFirst.IsPaid,
+						StartDate: oDay.date,
+						EndDate: oDay.date,
+						DayTime: sDayTime,
+						NoOfDays: sDayTime === "Full Day" ? "1" : "0.5",
+						LeaveGrpID: sGroup
+					};
+					if (aRows[iIndex]) {
+						return Hrx.update("Leaves(" + aRows[iIndex].ID + ")", oChange);
+					}
+					// A day the request did not cover before: a row like its others
+					return Hrx.create("Leaves", Object.assign({
+						EmpID_EmployeeID: oFirst.EmpID_EmployeeID,
+						ApprovalRequired: oFirst.ApprovalRequired,
+						ApproverID_EmployeeID: oFirst.ApproverID_EmployeeID,
+						Status_ID: oFirst.Status_ID,
+						RequesterComments: oFirst.RequesterComments || "",
+						ApproverComments: oFirst.ApproverComments || "",
+						WFFlag: oFirst.WFFlag === undefined ? null : oFirst.WFFlag
+					}, oChange));
+				});
+				// Days it no longer covers
+				aRows.slice(aDays.length).forEach(function (oRow) {
+					aSaves.push(Hrx.remove("Leaves(" + oRow.ID + ")"));
+				});
+				return Promise.all(aSaves).then(function () {
 					return ok({});
 				});
 			});
@@ -1319,7 +1400,9 @@ sap.ui.define([
 					UserType: oBody.UserTypeKey || "S",
 					BaseSite_ID: oBody.BaseSiteKey || null,
 					IsActive: true,
-					WorkSchedule: { Mo: true, Tu: true, We: true, Th: true, Fr: true, Sa: false, Su: false }
+					// AnnualLeaveQuota is only sent for India (22); left out, it stays blank
+					WorkSchedule: { Mo: true, Tu: true, We: true, Th: true, Fr: true, Sa: false, Su: false,
+						AnnualLeaveQuota: oBody.AnnualLeaveQuota || undefined }
 				});
 			}).then(function (oCreated) {
 				var sEmpId = oCreated && oCreated.EmployeeID;
@@ -1752,7 +1835,7 @@ sap.ui.define([
 		"timesheet/timesheet.xsjs": Timesheet,
 		"hrx/leaveReqs.xsjs": {
 			fetchUser: Leave.fetchUser, getDates: Leave.getDates, requestLeave: Leave.requestLeave,
-			update: Leave.update, "delete": Leave["delete"]
+			update: Leave.update, editLeave: Leave.editLeave, "delete": Leave["delete"]
 		},
 		"hrx/leaveApprovals.xsjs": { pendingApproval: Leave.pendingApproval, action: Leave.action },
 		"hrx/teamCalendar1.xsjs": { team: Leave.team },

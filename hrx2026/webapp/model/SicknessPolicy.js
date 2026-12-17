@@ -126,6 +126,40 @@ sap.ui.define([], function () {
 		},
 
 		/**
+		 * Whether an absence is part of a return to work opened at a time: the process is
+		 * opened just after the absence is saved, so allow a minute either way; an
+		 * absence recorded later carries the same process on.
+		 * @param {object} oAbsence the absence (RecordedOn)
+		 * @param {string} sOpenedOn when the return to work was opened
+		 * @returns {boolean} true when it is
+		 */
+		isCoveredBy: function (oAbsence, sOpenedOn) {
+			return !oAbsence.RecordedOn || !sOpenedOn ||
+				new Date(oAbsence.RecordedOn).getTime() >= new Date(sOpenedOn).getTime() - 60000;
+		},
+
+		/**
+		 * The return to work in progress that only this absence is part of - removed
+		 * with it. One that another absence carried on is still needed, so is kept.
+		 * @param {object} oAbsence the absence: AbsenceID, EmpID, RecordedOn
+		 * @param {Array<object>} aAbsences the person's other absences, same shape
+		 * @param {Array<object>} aRtw returns to work in progress: RtwID, EmpID, OpenedOn
+		 * @returns {object|null} the return to work, or null
+		 */
+		rtwOnlyFor: function (oAbsence, aAbsences, aRtw) {
+			var oRtw = (aRtw || []).filter(function (o) {
+				return o.EmpID === oAbsence.EmpID;
+			})[0];
+			if (!oRtw || !this.isCoveredBy(oAbsence, oRtw.OpenedOn)) {
+				return null;
+			}
+			var bShared = (aAbsences || []).some(function (o) {
+				return o.AbsenceID !== oAbsence.AbsenceID && o.EmpID === oAbsence.EmpID && this.isCoveredBy(o, oRtw.OpenedOn);
+			}, this);
+			return bShared ? null : oRtw;
+		},
+
+		/**
 		 * @param {boolean} bFitNote true when a fit note came in with the absence
 		 * @param {boolean} [bNoFitNote] true when no fit note is needed (up to 7 days,
 		 * self-certified): the fit note step then says so, and is done

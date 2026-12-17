@@ -2,6 +2,8 @@ sap.ui.define([
 	"sap/ui/core/mvc/Controller",
 	"sap/ui/core/Fragment",
 	"sap/ui/model/json/JSONModel",
+	"sap/ui/model/Filter",
+	"sap/ui/model/FilterOperator",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
 	"sap/m/Dialog",
@@ -15,7 +17,7 @@ sap.ui.define([
 	"../model/TeamLeave",
 	"../model/Mail",
 	"../model/formatter"
-], function (Controller, Fragment, JSONModel, MessageToast, MessageBox, Dialog, Button, Label, Text, TextArea, VBox,
+], function (Controller, Fragment, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Dialog, Button, Label, Text, TextArea, VBox,
 	Backend, CurrentUser, TeamLeave, Mail, formatter) {
 	"use strict";
 
@@ -66,21 +68,30 @@ sap.ui.define([
 				busy: true,
 				isManager: false,
 				myEmpId: "",
-				team: "mine",
+				// A manager's Team choice: mine, all, employees or contractors - employees to start
+				team: "employees",
 				site: "all",
 				project: "all",
 				selectedResources: [],
 				resourcesText: ""
 			}), "tcView");
 
-			this.setModel(new JSONModel({
+			var oCalendarModel = new JSONModel({
 				days: [],
 				people: [],
 				pool: [],
 				sites: [],
 				projects: [],
 				legend: []
-			}), "tc");
+			});
+			// More than 100 projects and people: without this the lists stop at the 100th
+			oCalendarModel.setSizeLimit(2000);
+			this.setModel(oCalendarModel, "tc");
+
+			// Typing in the project box finds the text anywhere in the name, not only at the start
+			this.byId("teamCalProject").setFilterFunction(function (sTyped, oItem) {
+				return oItem.getText().toLowerCase().indexOf(sTyped.toLowerCase()) !== -1;
+			});
 
 			this.setModel(new JSONModel({
 				busy: false,
@@ -230,7 +241,6 @@ sap.ui.define([
 
 				this._aCalendarPeople = aResults[0].users || [];
 				this._aCalendarRequests = TeamLeave.toRequests(aResults[1], this._oReferences, this.getText.bind(this));
-				this._chooseStartingTeam();
 				this._renderCalendar();
 				// Team leave lists the people the calendar shows, so it follows them.
 				this._renderLeave();
@@ -270,36 +280,27 @@ sap.ui.define([
 			}.bind(this));
 		},
 
-		/**
-		 * A manager opens on their own team - unless nobody reports to them (an admin
-		 * who runs resourcing, say), when that would be an empty page.
-		 */
-		_chooseStartingTeam: function () {
-			if (this._bTeamChosen) {
-				return;
-			}
-			this._bTeamChosen = true;
-			var sMe = this.getModel("tcView").getProperty("/myEmpId");
-			var bHasReports = this._aCalendarPeople.some(function (oPerson) {
-				return oPerson.ManagerID === sMe;
-			});
-			this.getModel("tcView").setProperty("/team", bHasReports ? "mine" : "all");
-		},
-
 		/* =========================================================== */
 		/* who is shown                                                */
 		/* =========================================================== */
 
 		/**
-		 * @returns {Array<object>} the people the Team choice covers: a manager's direct
-		 * reports (or everyone), and everyone for an employee. "My team" also takes in
-		 * anyone with a request routed to the manager to approve, as the home page's
-		 * Pending approvals does, so every request listed there can be found here.
+		 * @param {boolean} [bAnyType] true for Team leave, which follows only My team or
+		 * Everyone: Employees and Contractors narrow the calendar, not the requests
+		 * @returns {Array<object>} the people the Team choice covers, for a manager: their
+		 * direct reports (My team), everyone, or only employees or only contractors (by
+		 * user type: C is a contractor, anything else an employee). An employee sees
+		 * everyone. "My team" also takes in anyone with a request routed to the manager to
+		 * approve, as the home page's Pending approvals does, so every request listed
+		 * there can be found here.
 		 */
-		_pool: function () {
+		_pool: function (bAnyType) {
 			var oViewModel = this.getModel("tcView");
 			var sMe = oViewModel.getProperty("/myEmpId");
-			var bMineOnly = oViewModel.getProperty("/isManager") && oViewModel.getProperty("/team") === "mine";
+			var bManager = oViewModel.getProperty("/isManager");
+			var sTeam = oViewModel.getProperty("/team");
+			var bMineOnly = bManager && sTeam === "mine";
+			var sType = bManager && !bAnyType && (sTeam === "employees" || sTeam === "contractors") ? sTeam : "";
 			var mApprovesFor = {};
 			(this._aPending || []).forEach(function (oRequest) {
 				if (oRequest.ApproverID === sMe) {
@@ -308,15 +309,18 @@ sap.ui.define([
 			});
 
 			return this._aCalendarPeople.filter(function (oPerson) {
-				return !bMineOnly || oPerson.ManagerID === sMe || !!mApprovesFor[oPerson.EmpID];
+				var bContractor = oPerson.UserType === "C";
+				return (!bMineOnly || oPerson.ManagerID === sMe || !!mApprovesFor[oPerson.EmpID]) &&
+					(!sType || (sType === "contractors") === bContractor);
 			});
 		},
 
 		/**
+		 * @param {boolean} [bAnyType] true for Team leave (see _pool)
 		 * @returns {Array<object>} the pool narrowed by the people, site and project
 		 * filters; for a manager, anyone with a request waiting comes first
 		 */
-		_shown: function () {
+		_shown: function (bAnyType) {
 			var oViewModel = this.getModel("tcView");
 			var aPicked = oViewModel.getProperty("/selectedResources") || [];
 			var sSite = oViewModel.getProperty("/site");
@@ -326,10 +330,10 @@ sap.ui.define([
 				return oCandidate.ID === sProject;
 			})[0];
 
-			return this._pool().filter(function (oPerson) {
+			return this._pool(bAnyType).filter(function (oPerson) {
 				return (sSite === "all" || this._oReferences.sites[oPerson.SiteID] === sSite) &&
 					(!aPicked.length || aPicked.indexOf(oPerson.EmpID) !== -1) &&
-					(sProject === "all" || (oProject && oProject.empIds.indexOf(oPerson.EmpID) !== -1));
+					(!sProject || sProject === "all" || (oProject && oProject.empIds.indexOf(oPerson.EmpID) !== -1));
 			}, this).sort(function (a, b) {
 				var bAWaiting = bManager && this._pendingOf(a.EmpID).length > 0;
 				var bBWaiting = bManager && this._pendingOf(b.EmpID).length > 0;
@@ -476,7 +480,7 @@ sap.ui.define([
 			var oModel = this.getModel("tl");
 			var oPeriod = this._leavePeriod();
 			var mShown = {};
-			var aShown = this._shown();
+			var aShown = this._shown(true);
 			aShown.forEach(function (oPerson) {
 				mShown[oPerson.EmpID] = true;
 			});
@@ -728,6 +732,18 @@ sap.ui.define([
 			this._renderLeave();
 		},
 
+		/**
+		 * The project box: a project picked from the list (or found by typing). Text that
+		 * matches no project, or an emptied box, goes back to All projects.
+		 * @param {sap.ui.base.Event} oEvent the change event
+		 */
+		onProjectChange: function (oEvent) {
+			if (!oEvent.getSource().getSelectedItem()) {
+				this.getModel("tcView").setProperty("/project", "all");
+			}
+			this.onFilterChange();
+		},
+
 		onPreviousWeek: function () {
 			this._stepWeek(-1);
 		},
@@ -798,8 +814,22 @@ sap.ui.define([
 				}.bind(this));
 			}
 			this._pResourcesPopover.then(function (oPopover) {
+				// Each opening starts with the whole list
+				this.byId("teamResourcesSearch").setValue("");
+				this.byId("teamResourcesList").getBinding("items").filter([]);
 				oPopover.openBy(oInput);
-			});
+			}.bind(this));
+		},
+
+		/**
+		 * Typing in the search at the top of "Select resource(s)" narrows the list to the
+		 * names containing the text. People already ticked stay ticked.
+		 * @param {sap.ui.base.Event} oEvent the liveChange event
+		 */
+		onSearchResources: function (oEvent) {
+			var sQuery = (oEvent.getParameter("newValue") || "").trim();
+			this.byId("teamResourcesList").getBinding("items").filter(sQuery ?
+				[new Filter({ path: "Name", operator: FilterOperator.Contains, value1: sQuery, caseSensitive: false })] : []);
 		},
 
 		/**

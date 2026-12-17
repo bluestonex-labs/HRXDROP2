@@ -142,10 +142,13 @@
 						</HBox>
 
 						<HBox alignItems="End" wrap="Wrap" class="hrxTcFilters">
-							<!-- A manager starts on their own team; Everyone is a step away -->
+							<!-- Managers only: starts on Employees (everyone but contractors). Team leave
+							     above follows only My team or Everyone. -->
 							<VBox visible="{tcView>/isManager}" class="hrxTcFilter">
 								<Label text="{i18n>tcTeam}" labelFor="teamCalTeam" class="hrxTcFilterLabel" />
-								<Select id="teamCalTeam" selectedKey="{tcView>/team}" change=".onFilterChange" width="130px" class="hrxTcSelect">
+								<Select id="teamCalTeam" selectedKey="{tcView>/team}" change=".onFilterChange" width="140px" class="hrxTcSelect">
+									<core:Item key="employees" text="{i18n>tcTeamEmployees}" />
+									<core:Item key="contractors" text="{i18n>tcTeamContractors}" />
 									<core:Item key="mine" text="{i18n>tcTeamMine}" />
 									<core:Item key="all" text="{i18n>tcTeamAll}" />
 								</Select>
@@ -177,15 +180,16 @@
 
 							<VBox class="hrxTcFilter">
 								<Label text="{i18n>tcProject}" labelFor="teamCalProject" class="hrxTcFilterLabel" />
-								<Select
+								<!-- Type to search the open projects, or pick from the list -->
+								<ComboBox
 									id="teamCalProject"
 									selectedKey="{tcView>/project}"
 									items="{path: 'tc>/projects', templateShareable: false}"
-									change=".onFilterChange"
-									width="170px"
-									class="hrxTcSelect">
+									change=".onProjectChange"
+									width="200px"
+									class="hrxTcInput hrxTcProjectInput">
 									<core:Item key="{tc>key}" text="{tc>text}" />
-								</Select>
+								</ComboBox>
 							</VBox>
 						</HBox>
 					</HBox>

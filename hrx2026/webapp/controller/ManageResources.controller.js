@@ -13,11 +13,16 @@ sap.ui.define([
 	"../model/CurrentUser",
 	"../model/formatter",
 	"../model/TeamLeave",
+	"../model/SicknessService",
+	"../model/SicknessPolicy",
 	"./BookLeave",
 	"../model/Toast"
 ], function (Controller, Fragment, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Dialog, Button, Text, Backend,
-	CurrentUser, formatter, TeamLeave, BookLeave, Toast) {
+	CurrentUser, formatter, TeamLeave, SicknessService, SicknessPolicy, BookLeave, Toast) {
 	"use strict";
+
+	// The holiday allowance a new resource in India starts with (days)
+	var INDIA_LEAVE_QUOTA = "22";
 
 	// Root path of the backend services. Both the local dev proxy (ui5.yaml) and the
 	// deployed approuter (xs-app.json) expose the HANA XS services below /services.
@@ -230,6 +235,18 @@ sap.ui.define([
 			return oCopy;
 		},
 
+		/**
+		 * Whether a site is in India (Aurangabad), going by its name and location.
+		 * @param {string} sSiteKey the site's ID
+		 * @returns {boolean} true for an Indian site
+		 */
+		_isIndiaSite: function (sSiteKey) {
+			var oSite = (this.getModel("mr").getProperty("/sites") || []).filter(function (oCandidate) {
+				return oCandidate.SiteID === sSiteKey;
+			})[0];
+			return !!oSite && /india|aurangabad/i.test(oSite.SiteLabel + " " + oSite.SiteLocation);
+		},
+
 		_siteName: function (sSiteKey) {
 			return (this._mSiteNames && this._mSiteNames[sSiteKey]) || sSiteKey || "";
 		},
@@ -293,6 +310,7 @@ sap.ui.define([
 				this._resetPictureUploader();
 				this.byId("resourceEmail").setValueState("None");
 				this._loadLeaves(oResource.Email);
+				this._loadSickness(sEmpId, oViewModel.getProperty("/canEdit"));
 			}.bind(this)).catch(function (oError) {
 				oViewModel.setProperty("/detailBusy", false);
 				this._closeDetail();
@@ -360,19 +378,61 @@ sap.ui.define([
 				Email: sEmail,
 				OrgID: this._sOrgId
 			}).toString()).then(function (oData) {
-				this.getModel("mrLeave").setData({
+				// This financial year's leave and anything booked after it, nothing older
+				var sYearFrom = oData.leaveYearFrom || "";
+				var aDays = (oData.availedLeaves || []).filter(function (oDay) {
+					return oDay.Date >= sYearFrom;
+				});
+				var oLeave = this.getModel("mrLeave");
+				oLeave.setData({
 					loaded: true,
 					user: oData.user || {},
-					availedLeaves: oData.availedLeaves || [],
-					requests: this._leaveRequests(oData.availedLeaves || []),
+					availedLeaves: aDays,
+					requests: this._leaveRequests(aDays),
+					leaveYearFrom: sYearFrom,
 					bankHolidays: oData.bankHolidays || [],
-					analyticsData: oData.analyticsData || []
+					analyticsData: oData.analyticsData || [],
+					// Kept when leave is reloaded (after approving or booking)
+					sickness: oLeave.getProperty("/sickness") || this._emptyLeaveData().sickness
 				});
 				oViewModel.setProperty("/leaveBusy", false);
 			}.bind(this)).catch(function (oError) {
 				oViewModel.setProperty("/leaveBusy", false);
 				this.getModel("mrLeave").setData(this._emptyLeaveData());
 				Toast.error(this.getText("mrErrorLeaves") + " " + this._errorText(oError));
+			}.bind(this));
+		},
+
+		/**
+		 * Instances of sickness over the rolling 12 months, counted as the Sickness page
+		 * counts them. Sickness is private: only HR admins and the person's own manager
+		 * see it (bCanSee), as on the Sickness page.
+		 * @param {string} sEmpId the resource
+		 * @param {boolean} bCanSee whether the signed-in user may see their sickness
+		 */
+		_loadSickness: function (sEmpId, bCanSee) {
+			var oLeave = this.getModel("mrLeave");
+			oLeave.setProperty("/sickness", { visible: !!bCanSee, instances: "" });
+			if (!bCanSee) {
+				return Promise.resolve();
+			}
+			var oYear = SicknessPolicy.rollingYear(new Date());
+			return Promise.all([
+				SicknessService.getAbsences(this._sOrgId, oYear.from, oYear.to, sEmpId),
+				SicknessService.getDaysOff(oYear.from, oYear.to, sEmpId)
+			]).then(function (aResults) {
+				// An absence belongs to the 12 months it starts in, as on the Sickness page
+				var aAbsences = aResults[0].filter(function (oAbsence) {
+					return SicknessPolicy.inFiscalYear(oAbsence.StartDate, oYear);
+				});
+				// Only if this resource is still the one on screen
+				if (this.getModel("mrView").getProperty("/selectedId") === sEmpId) {
+					oLeave.setProperty("/sickness/instances",
+						String(SicknessPolicy.instancesOf(aAbsences, (aResults[1] || {})[sEmpId])));
+				}
+			}.bind(this)).catch(function (oError) {
+				oLeave.setProperty("/sickness/instances", "—");
+				Toast.error(this.getText("mrErrorSickness") + " " + this._errorText(oError));
 			}.bind(this));
 		},
 
@@ -419,6 +479,9 @@ sap.ui.define([
 
 				return {
 					ids: aIds,
+					group: oFirst.LeaveGrpID || oFirst.LeaveID,
+					LeaveTypeID: oFirst.LeaveTypeID,
+					to: aGroup[aGroup.length - 1].Date,
 					from: oFirst.Date,
 					DisplayDate: TeamLeave.rangeLabel(oFirst.Date, aGroup[aGroup.length - 1].Date),
 					DaysText: this.getText(fDays === 1 ? "lmOneDay" : "lmDays", [fDays]),
@@ -451,6 +514,137 @@ sap.ui.define([
 				EmpEmail: oDetail.Email,
 				SiteID: oDetail.BaseSiteKey
 			});
+		},
+
+		/**
+		 * Edits a request's type and days for the resource on screen, in the Book leave
+		 * dialog (see BookLeave and _saveLeaveEdit). Approved and waiting requests only.
+		 * @param {sap.ui.base.Event} oEvent the Edit button's press event
+		 */
+		onEditLeave: function (oEvent) {
+			var oRequest = oEvent.getSource().getBindingContext("mrLeave").getObject();
+			var oDetail = this.getModel("mrDetail").getData();
+			var mSlots = {};
+			(this.getModel("mrLeave").getProperty("/availedLeaves") || []).forEach(function (oDay) {
+				if (oRequest.ids.indexOf(oDay.LeaveID) !== -1) {
+					mSlots[oDay.Date] = oDay.Absence === "AM" ? "A" : oDay.Absence === "PM" ? "P" : "F";
+				}
+			});
+			this.openBookLeave({
+				EmpID: oDetail.EmpID,
+				EmpName: oDetail.FullName,
+				EmpEmail: oDetail.Email,
+				SiteID: oDetail.BaseSiteKey
+			}, null, {
+				ids: oRequest.ids,
+				group: oRequest.group,
+				from: oRequest.from,
+				to: oRequest.to,
+				LeaveCategoryId: oRequest.LeaveTypeID,
+				slots: mSlots
+			});
+		},
+
+		/**
+		 * Saves an edited request (called by BookLeave). It can't take the person over
+		 * this financial year's allowance. Sickness changed to another kind of leave no
+		 * longer counts towards the sickness flag; after a warning, the return-to-work
+		 * checklist only it was part of is removed with it.
+		 * @param {object} oForm the dialog's data (mrBook)
+		 */
+		_saveLeaveEdit: function (oForm) {
+			var oLeave = this.getModel("mrLeave");
+			var oEdit = oForm.edit;
+			var sYearFrom = oLeave.getProperty("/leaveYearFrom");
+			var sYearTo = (parseInt(sYearFrom, 10) + 1) + "-03-31";
+			var fnInYear = function (sDate) {
+				return sDate >= sYearFrom && sDate <= sYearTo;
+			};
+			var oNewType = (oForm.leaveTypes || []).filter(function (oType) {
+				return oType.LeaveCategoryId === oForm.LeaveCategoryId;
+			})[0] || {};
+
+			// Allowance: this year's days of the new type that come off it, against the
+			// balance plus what this request already took off it
+			var fNew = oNewType.Accountable ? oForm.dates.filter(function (oDay) {
+				return fnInYear(oDay.date);
+			}).reduce(function (fTotal, oDay) {
+				return fTotal + (oDay.SelectedKey === "F" ? 1 : 0.5);
+			}, 0) : 0;
+			var fOld = (oLeave.getProperty("/availedLeaves") || []).filter(function (oDay) {
+				return oEdit.ids.indexOf(oDay.LeaveID) !== -1 && oDay.Accountable && fnInYear(oDay.Date);
+			}).reduce(function (fTotal, oDay) {
+				return fTotal + (oDay.Absence === "Full Day" ? 1 : 0.5);
+			}, 0);
+			var fAvailable = (parseFloat(oLeave.getProperty("/user/balanceLeaves")) || 0) + fOld;
+			if (fNew > fAvailable) {
+				MessageBox.error(this.getText("mrEditLeaveOverBalance", [fNew, fAvailable]));
+				return;
+			}
+
+			var bSickToOther = oEdit.LeaveCategoryId === "SICKL" && oForm.LeaveCategoryId !== "SICKL";
+			var pRtw = !bSickToOther ? Promise.resolve(null) : Promise.all([
+				SicknessService.getAbsences(this._sOrgId, "2000-01-01", "2999-12-31", oForm.EmpID),
+				SicknessService.getReturnsToWork()
+			]).then(function (aResults) {
+				var oAbsence = aResults[0].filter(function (o) {
+					return o.AbsenceID === oEdit.group;
+				})[0];
+				return oAbsence ? SicknessPolicy.rtwOnlyFor(oAbsence, aResults[0], aResults[1]) : null;
+			});
+
+			var oBook = this.getModel("mrBook");
+			oBook.setProperty("/saving", true);
+			pRtw.then(function (oRtw) {
+				if (!bSickToOther) {
+					return this._saveLeaveRows(oForm, null);
+				}
+				oBook.setProperty("/saving", false);
+				MessageBox.confirm(this.getText(oRtw ? "mrEditLeaveSickRtw" : "mrEditLeaveSick"), {
+					title: this.getText("mrEditLeaveTitle"),
+					actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+					emphasizedAction: MessageBox.Action.OK,
+					onClose: function (sAction) {
+						if (sAction === MessageBox.Action.OK) {
+							oBook.setProperty("/saving", true);
+							this._saveLeaveRows(oForm, oRtw);
+						}
+					}.bind(this)
+				});
+				return undefined;
+			}.bind(this)).catch(function (oError) {
+				oBook.setProperty("/saving", false);
+				this._showError("mrErrorEditLeave", oError);
+			}.bind(this));
+		},
+
+		/**
+		 * Writes the edited request, removes the return to work it took with it (if
+		 * any), then reads the resource's leave and sickness again.
+		 * @param {object} oForm the dialog's data (mrBook)
+		 * @param {object|null} oRtw the return to work to remove
+		 * @returns {Promise} settles once done
+		 */
+		_saveLeaveRows: function (oForm, oRtw) {
+			var oBook = this.getModel("mrBook");
+			return this._postJson(LEAVE_SERVICE + "?cmd=editLeave", {
+				LeaveIDs: oForm.edit.ids,
+				LeaveCategoryId: oForm.LeaveCategoryId,
+				Days: oForm.dates.map(function (oDay) {
+					return { date: oDay.date, DayTime: oDay.SelectedKey === "A" ? "AM" : oDay.SelectedKey === "P" ? "PM" : "Full Day" };
+				})
+			}).then(function () {
+				return oRtw ? SicknessService.removeReturnToWork(oRtw.RtwID) : null;
+			}).then(function () {
+				oBook.setProperty("/saving", false);
+				this._closeDialog("_pBookLeaveDialog");
+				MessageToast.show(this.getText("mrLeaveEdited", [oForm.EmpName]));
+				this._loadSickness(oForm.EmpID, this.getModel("mrView").getProperty("/canEdit"));
+				return this._loadLeaves(oForm.EmpEmail);
+			}.bind(this)).catch(function (oError) {
+				oBook.setProperty("/saving", false);
+				this._showError("mrErrorEditLeave", oError);
+			}.bind(this));
 		},
 
 		/**
@@ -976,7 +1170,10 @@ sap.ui.define([
 				VisitingAt: "",
 				IsDeleted: "N",
 				TargetUtilization: "",
-				TargetHrsPerWeek: ""
+				TargetHrsPerWeek: "",
+				// People in India start on 22 days' holiday; elsewhere (UK, Poland) the
+				// quota is left blank for HR to fill in, as before.
+				AnnualLeaveQuota: this._isIndiaSite(oNew.BaseSiteKey) ? INDIA_LEAVE_QUOTA : ""
 			};
 			var sJobTitle = (oNew.JobTitle || "").trim();
 
@@ -1221,7 +1418,8 @@ sap.ui.define([
 				availedLeaves: [],
 				requests: [],
 				bankHolidays: [],
-				analyticsData: []
+				analyticsData: [],
+				sickness: { visible: false, instances: "" }
 			};
 		},
 

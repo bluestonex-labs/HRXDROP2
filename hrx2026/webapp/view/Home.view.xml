@@ -290,17 +290,19 @@
 							visible="{= !${home>/quick/dayEditable} }" />
 
 						<Label text="{i18n>fieldProject}" labelFor="qtProject" class="hrxHomeLabel" />
-						<!-- The projects bookable on the chosen day, loaded by _loadDay; the
-						     first entry is the "Select a project…" prompt. -->
-						<Select
+						<!-- The projects bookable on the chosen day, loaded by _loadDay. Type to
+						     search them, or pick from the list. -->
+						<ComboBox
 							id="qtProject"
 							width="100%"
 							enabled="{home>/quick/dayEditable}"
 							selectedKey="{home>/quick/ProjectID}"
 							items="{home>/quick/projects}"
+							placeholder="{i18n>homeProjectPlaceholder}"
+							change=".onQuickProjectChange"
 							class="hrxHomeField">
 							<core:Item key="{home>ProjectID}" text="{home>label}" />
-						</Select>
+						</ComboBox>
 
 						<Label text="{i18n>fieldTimeSpent}" labelFor="qtHours" class="hrxHomeLabel" />
 						<Input

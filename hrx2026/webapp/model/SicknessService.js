@@ -300,6 +300,16 @@ sap.ui.define([
 		},
 
 		/**
+		 * Removes a return to work, steps and all - when the sickness it was for is
+		 * changed to another kind of leave (Manage Resources' Edit leave).
+		 * @param {string} sRtwId the return to work
+		 * @returns {Promise} resolved once it is gone
+		 */
+		removeReturnToWork: function (sRtwId) {
+			return Hrx.remove("ReturnsToWork(" + sRtwId + ")");
+		},
+
+		/**
 		 * The sick days already recorded for one person between two dates, by anyone -
 		 * the person themselves in My Leave, their manager or an HR admin. Rejected and
 		 * cancelled sick leave doesn't count.
