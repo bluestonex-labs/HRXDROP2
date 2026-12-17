@@ -363,8 +363,13 @@
 										<Text text="{i18n>mrLeaveQuotaLabel}" class="hrxMrKpiLabel" />
 									</VBox>
 									<VBox renderType="Bare" class="hrxMrKpi">
-										<Text text="{= ${mrLeave>/user/noOfAvailedLeaves} || '0' }" class="hrxMrKpiNum" />
+										<Text text="{= ${mrLeave>/user/takenLeaves} || '0' }" class="hrxMrKpiNum" />
 										<Text text="{i18n>mrLeaveTakenLabel}" class="hrxMrKpiLabel" />
+									</VBox>
+									<!-- Approved or waiting for approval, after today -->
+									<VBox renderType="Bare" class="hrxMrKpi">
+										<Text text="{= ${mrLeave>/user/upcomingLeaves} || '0' }" class="hrxMrKpiNum" />
+										<Text text="{i18n>mrLeaveUpcomingLabel}" class="hrxMrKpiLabel" />
 									</VBox>
 									<VBox renderType="Bare" class="hrxMrKpi">
 										<Text text="{= ${mrLeave>/user/balanceLeaves} || '0' }" class="hrxMrKpiNum hrxMrKpiNumOk" />
@@ -373,6 +378,11 @@
 									<VBox renderType="Bare" class="hrxMrKpi">
 										<Text text="{path: 'mrLeave>/bankHolidays', formatter: '.formatter.count'}" class="hrxMrKpiNum" />
 										<Text text="{i18n>mrLeaveBankHolidaysLabel}" class="hrxMrKpiLabel" />
+									</VBox>
+									<!-- HR admins and the person's own manager only, as the Sickness page -->
+									<VBox renderType="Bare" visible="{mrLeave>/sickness/visible}" class="hrxMrKpi">
+										<Text text="{= ${mrLeave>/sickness/instances} || '…' }" class="hrxMrKpiNum" />
+										<Text text="{i18n>mrSicknessInstancesLabel}" class="hrxMrKpiLabel" />
 									</VBox>
 								</HBox>
 								<Button

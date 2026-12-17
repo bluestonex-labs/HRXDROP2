@@ -835,6 +835,10 @@ sap.ui.define([
 					var aAvailed = [];
 					var mAnalytics = {};
 					var fUsed = 0;
+					// Of fUsed: days up to today (taken) and after it (upcoming, approved
+					// or still waiting for approval)
+					var sToday = iso(new Date());
+					var fTaken = 0;
 
 					aMore[0].forEach(function (oLeave) {
 						var oType = mTypes[oLeave.LeaveCategoryId_ID] || { code: "", desc: "", accountable: false };
@@ -866,6 +870,7 @@ sap.ui.define([
 								mAnalytics[oType.desc] = (mAnalytics[oType.desc] || 0) + fDays;
 								if (oType.accountable) {
 									fUsed += fDays;
+									fTaken += oDay.date <= sToday ? fDays : 0;
 								}
 							}
 						});
@@ -892,8 +897,12 @@ sap.ui.define([
 							// pattern: the leave pickers grey out the others, which are never booked
 							workDays: scheduleOf(oUser).works,
 							noOfAvailedLeaves: String(fUsed),
+							takenLeaves: String(fTaken),
+							upcomingLeaves: String(fUsed - fTaken),
 							balanceLeaves: String(fQuota - fUsed)
 						},
+						// The leave year's first day ("yyyy-MM-dd")
+						leaveYearFrom: oYear.from,
 						availedLeaves: aAvailed.sort(function (a, b) {
 							return b.Date.localeCompare(a.Date);
 						}),
