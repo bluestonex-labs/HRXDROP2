@@ -1111,3 +1111,13 @@
 	font-weight: 600;
 	color: var(--ice-deep);
 }
+
+/* The search at the top of "Select resource(s)" stays in view while the list scrolls */
+.hrxTcResourcesPop .hrxTcResourceSearch {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	padding: 8px 8px 0;
+	background: var(--surface);
+}
