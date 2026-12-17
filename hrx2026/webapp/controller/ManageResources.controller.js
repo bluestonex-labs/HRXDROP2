@@ -389,6 +389,7 @@ sap.ui.define([
 					user: oData.user || {},
 					availedLeaves: aDays,
 					requests: this._leaveRequests(aDays),
+					leaveYearFrom: sYearFrom,
 					bankHolidays: oData.bankHolidays || [],
 					analyticsData: oData.analyticsData || [],
 					// Kept when leave is reloaded (after approving or booking)
@@ -478,6 +479,9 @@ sap.ui.define([
 
 				return {
 					ids: aIds,
+					group: oFirst.LeaveGrpID || oFirst.LeaveID,
+					LeaveTypeID: oFirst.LeaveTypeID,
+					to: aGroup[aGroup.length - 1].Date,
 					from: oFirst.Date,
 					DisplayDate: TeamLeave.rangeLabel(oFirst.Date, aGroup[aGroup.length - 1].Date),
 					DaysText: this.getText(fDays === 1 ? "lmOneDay" : "lmDays", [fDays]),
@@ -510,6 +514,137 @@ sap.ui.define([
 				EmpEmail: oDetail.Email,
 				SiteID: oDetail.BaseSiteKey
 			});
+		},
+
+		/**
+		 * Edits a request's type and days for the resource on screen, in the Book leave
+		 * dialog (see BookLeave and _saveLeaveEdit). Approved and waiting requests only.
+		 * @param {sap.ui.base.Event} oEvent the Edit button's press event
+		 */
+		onEditLeave: function (oEvent) {
+			var oRequest = oEvent.getSource().getBindingContext("mrLeave").getObject();
+			var oDetail = this.getModel("mrDetail").getData();
+			var mSlots = {};
+			(this.getModel("mrLeave").getProperty("/availedLeaves") || []).forEach(function (oDay) {
+				if (oRequest.ids.indexOf(oDay.LeaveID) !== -1) {
+					mSlots[oDay.Date] = oDay.Absence === "AM" ? "A" : oDay.Absence === "PM" ? "P" : "F";
+				}
+			});
+			this.openBookLeave({
+				EmpID: oDetail.EmpID,
+				EmpName: oDetail.FullName,
+				EmpEmail: oDetail.Email,
+				SiteID: oDetail.BaseSiteKey
+			}, null, {
+				ids: oRequest.ids,
+				group: oRequest.group,
+				from: oRequest.from,
+				to: oRequest.to,
+				LeaveCategoryId: oRequest.LeaveTypeID,
+				slots: mSlots
+			});
+		},
+
+		/**
+		 * Saves an edited request (called by BookLeave). It can't take the person over
+		 * this financial year's allowance. Sickness changed to another kind of leave no
+		 * longer counts towards the sickness flag; after a warning, the return-to-work
+		 * checklist only it was part of is removed with it.
+		 * @param {object} oForm the dialog's data (mrBook)
+		 */
+		_saveLeaveEdit: function (oForm) {
+			var oLeave = this.getModel("mrLeave");
+			var oEdit = oForm.edit;
+			var sYearFrom = oLeave.getProperty("/leaveYearFrom");
+			var sYearTo = (parseInt(sYearFrom, 10) + 1) + "-03-31";
+			var fnInYear = function (sDate) {
+				return sDate >= sYearFrom && sDate <= sYearTo;
+			};
+			var oNewType = (oForm.leaveTypes || []).filter(function (oType) {
+				return oType.LeaveCategoryId === oForm.LeaveCategoryId;
+			})[0] || {};
+
+			// Allowance: this year's days of the new type that come off it, against the
+			// balance plus what this request already took off it
+			var fNew = oNewType.Accountable ? oForm.dates.filter(function (oDay) {
+				return fnInYear(oDay.date);
+			}).reduce(function (fTotal, oDay) {
+				return fTotal + (oDay.SelectedKey === "F" ? 1 : 0.5);
+			}, 0) : 0;
+			var fOld = (oLeave.getProperty("/availedLeaves") || []).filter(function (oDay) {
+				return oEdit.ids.indexOf(oDay.LeaveID) !== -1 && oDay.Accountable && fnInYear(oDay.Date);
+			}).reduce(function (fTotal, oDay) {
+				return fTotal + (oDay.Absence === "Full Day" ? 1 : 0.5);
+			}, 0);
+			var fAvailable = (parseFloat(oLeave.getProperty("/user/balanceLeaves")) || 0) + fOld;
+			if (fNew > fAvailable) {
+				MessageBox.error(this.getText("mrEditLeaveOverBalance", [fNew, fAvailable]));
+				return;
+			}
+
+			var bSickToOther = oEdit.LeaveCategoryId === "SICKL" && oForm.LeaveCategoryId !== "SICKL";
+			var pRtw = !bSickToOther ? Promise.resolve(null) : Promise.all([
+				SicknessService.getAbsences(this._sOrgId, "2000-01-01", "2999-12-31", oForm.EmpID),
+				SicknessService.getReturnsToWork()
+			]).then(function (aResults) {
+				var oAbsence = aResults[0].filter(function (o) {
+					return o.AbsenceID === oEdit.group;
+				})[0];
+				return oAbsence ? SicknessPolicy.rtwOnlyFor(oAbsence, aResults[0], aResults[1]) : null;
+			});
+
+			var oBook = this.getModel("mrBook");
+			oBook.setProperty("/saving", true);
+			pRtw.then(function (oRtw) {
+				if (!bSickToOther) {
+					return this._saveLeaveRows(oForm, null);
+				}
+				oBook.setProperty("/saving", false);
+				MessageBox.confirm(this.getText(oRtw ? "mrEditLeaveSickRtw" : "mrEditLeaveSick"), {
+					title: this.getText("mrEditLeaveTitle"),
+					actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
+					emphasizedAction: MessageBox.Action.OK,
+					onClose: function (sAction) {
+						if (sAction === MessageBox.Action.OK) {
+							oBook.setProperty("/saving", true);
+							this._saveLeaveRows(oForm, oRtw);
+						}
+					}.bind(this)
+				});
+				return undefined;
+			}.bind(this)).catch(function (oError) {
+				oBook.setProperty("/saving", false);
+				this._showError("mrErrorEditLeave", oError);
+			}.bind(this));
+		},
+
+		/**
+		 * Writes the edited request, removes the return to work it took with it (if
+		 * any), then reads the resource's leave and sickness again.
+		 * @param {object} oForm the dialog's data (mrBook)
+		 * @param {object|null} oRtw the return to work to remove
+		 * @returns {Promise} settles once done
+		 */
+		_saveLeaveRows: function (oForm, oRtw) {
+			var oBook = this.getModel("mrBook");
+			return this._postJson(LEAVE_SERVICE + "?cmd=editLeave", {
+				LeaveIDs: oForm.edit.ids,
+				LeaveCategoryId: oForm.LeaveCategoryId,
+				Days: oForm.dates.map(function (oDay) {
+					return { date: oDay.date, DayTime: oDay.SelectedKey === "A" ? "AM" : oDay.SelectedKey === "P" ? "PM" : "Full Day" };
+				})
+			}).then(function () {
+				return oRtw ? SicknessService.removeReturnToWork(oRtw.RtwID) : null;
+			}).then(function () {
+				oBook.setProperty("/saving", false);
+				this._closeDialog("_pBookLeaveDialog");
+				MessageToast.show(this.getText("mrLeaveEdited", [oForm.EmpName]));
+				this._loadSickness(oForm.EmpID, this.getModel("mrView").getProperty("/canEdit"));
+				return this._loadLeaves(oForm.EmpEmail);
+			}.bind(this)).catch(function (oError) {
+				oBook.setProperty("/saving", false);
+				this._showError("mrErrorEditLeave", oError);
+			}.bind(this));
 		},
 
 		/**

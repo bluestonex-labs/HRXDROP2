@@ -418,6 +418,13 @@
 											<Text text="{mrLeave>LeaveType} · {mrLeave>Absence}" />
 											<!-- A request still waiting can be decided here, by the person's own manager only (.icon-btn sm ok / no) -->
 											<HBox renderType="Bare" class="hrxMrRowActs">
+												<!-- Change the type and days: approved or waiting leave, for HR admins and the person's own manager -->
+												<Button
+													icon="sap-icon://edit"
+													tooltip="{i18n>mrEditLeave}"
+													visible="{= ${mrView>/canEdit} &amp;&amp; (${mrLeave>StatusID} === 'APR' || ${mrLeave>StatusID} === 'REQ') }"
+													press=".onEditLeave"
+													class="hrxMrIconBtn hrxMrIcoEdit" />
 												<Button
 													icon="sap-icon://accept"
 													tooltip="{i18n>mrLeaveApprove}"
