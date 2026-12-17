@@ -932,6 +932,9 @@ sap.ui.define([
 			var oTotals = ExpenseClaims.claimTotals(oClaim, fnTaxRate);
 			var oReady = ExpenseClaims.readiness(oClaim, oContext);
 			var sTaxName = this._text(oClaim.country === "IN" ? "exGst" : "exVat");
+			// "Bought in" is relative to the claim's home country: UK on a UK claim, India on an Indian one
+			oClaim.boughtInHomeText = this._text(oClaim.country === "IN" ? "exBoughtInIndia" : "exBoughtInUK");
+			oClaim.boughtInOutsideText = this._text(oClaim.country === "IN" ? "exBoughtInOutsideIndia" : "exBoughtInOutsideUK");
 			oClaim.totalText = ExpenseClaims.money(oTotals.total, oClaim.currency);
 			oClaim.totalSub = this._text("exTotalSub", [ExpenseClaims.money(oTotals.net, oClaim.currency), sTaxName, ExpenseClaims.money(oTotals.tax, oClaim.currency)]);
 			if (oClaim.mileageClaims.some(function (oMileage) { return oMileage.ratePending || oMileage.vehicleInvalid; })) {

@@ -220,8 +220,8 @@
 									</Select>
 									<Label text="{i18n>exBoughtIn}" class="hrxMbLabel"/>
 									<Select selectedKey="{ex>boughtIn}" editable="{= !${exView>/readOnly} }" width="100%" change=".onBoughtInChange">
-										<core:Item key="UK" text="{i18n>exBoughtInUK}"/>
-										<core:Item key="OUTSIDE_UK" text="{i18n>exBoughtInOutsideUK}"/>
+										<core:Item key="UK" text="{ex>/claim/boughtInHomeText}"/>
+										<core:Item key="OUTSIDE_UK" text="{ex>/claim/boughtInOutsideText}"/>
 									</Select>
 									<Text text="{ex>splitText}" class="hrxMbReqSub"/>
 									<HBox renderType="Bare" class="hrxMbExButtons">

@@ -474,8 +474,8 @@
 										<VBox renderType="Bare" class="hrxExF">
 											<Label text="{i18n>exBoughtIn}" labelFor="exItemBoughtIn" />
 											<Select id="exItemBoughtIn" selectedKey="{ex>boughtIn}" editable="{= !${exView>/readOnly} }" width="100%" change=".onBoughtInChange">
-												<core:Item key="UK" text="{i18n>exBoughtInUK}" />
-												<core:Item key="OUTSIDE_UK" text="{i18n>exBoughtInOutsideUK}" />
+												<core:Item key="UK" text="{ex>/claim/boughtInHomeText}" />
+												<core:Item key="OUTSIDE_UK" text="{ex>/claim/boughtInOutsideText}" />
 											</Select>
 										</VBox>
 									</HBox>

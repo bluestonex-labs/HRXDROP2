@@ -1946,7 +1946,8 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	/* Keep the line summary and its four actions on deliberate rows on a phone. */
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		/* The amount column is never narrower than its text; the title column gives way */
+		grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
 		align-items: center;
 		gap: 8px;
 	}
@@ -1963,7 +1964,8 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		justify-content: flex-end;
 	}
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExActs:last-child { justify-self: end; }
-	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExAmount { white-space: nowrap; }
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExAmount,
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExAmount .sapMText { white-space: nowrap; }
 
 	/* A mobile mileage row is a labelled card, not a compressed table. */
 	.hrxExpenses .hrxExMileTable .sapMListTblHeader { display: none; }
