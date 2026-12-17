@@ -31,6 +31,9 @@ sap.ui.define([
 	TimesheetReport, TimesheetReportService, encodeXML, Toast) {
 	"use strict";
 
+	// The staff type of an employee (S); contractors are C
+	var EMPLOYEE = "S";
+
 	// abbrev matches the day fields exposed by the /Resources OData entity.
 	var DAYS = [
 		{ label: "Mon", schedule: "Monday", abbrev: "Mo" },
@@ -928,7 +931,10 @@ sap.ui.define([
 				var iWorking = 0;
 				var iOnLeave = 0;
 
-				var aRows = aResults[0].map(function (oPerson) {
+				// Employees only: contractors are left out of the team card and its counts
+				var aRows = aResults[0].filter(function (oPerson) {
+					return oPerson.UserType === EMPLOYEE;
+				}).map(function (oPerson) {
 					var oSchedule = mSchedules[oPerson.EmpID];
 					var bWorkDay = oSchedule ? oSchedule[aFlags[iWeekday]] === true : iWeekday >= 1 && iWeekday <= 5;
 					var sSite = mSites[oPerson.SiteID] || oPerson.SiteID || "—";
@@ -1159,9 +1165,10 @@ sap.ui.define([
 				});
 				return TimesheetReportService.loadBookings(aPeople, this._sOrgId, oPeriod.from, oPeriod.to);
 			}.bind(this)).then(function (oResult) {
-				// Your own direct reports, unless you are an HR admin
+				// Your own direct reports, unless you are an HR admin - employees only,
+				// so contractors are left out of the bars and the team figure
 				var aBookings = oResult.bookings.filter(function (oBooking) {
-					return oProfile.isAdmin || mMyReports[oBooking.EmpID];
+					return oBooking.UserType === EMPLOYEE && (oProfile.isAdmin || mMyReports[oBooking.EmpID]);
 				});
 				var aPeople = TimesheetReport.utilisation(aBookings, oPeriod);
 				var fBillable = 0;
