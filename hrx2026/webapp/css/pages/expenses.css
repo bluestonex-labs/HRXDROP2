@@ -1702,21 +1702,34 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	text-overflow: clip;
 }
 
+/* The date under the type is for the phone only; the other screens have a Date column */
+.hrxExDialog .hrxExTable .sapMText.hrxExPhoneDate {
+	display: none;
+}
+
 @media (max-width: 600px) {
 	.hrxExDialog .hrxExReviewHead {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	/* On a phone only Date, Type and Amount are shown: Date and Amount fit their text, Type gets the rest */
-	.hrxExDialog .hrxExTable th.hrxExColDate {
-		width: 5.75rem !important;
-	}
-
+	/* On a phone the table has two columns: Type (with the date under it) and Amount.
+	   The Amount column fits its text and never wraps; Type takes the rest. */
 	.hrxExDialog .hrxExTable th.hrxExColAmount {
-		width: 6.25rem !important;
+		width: 7.5rem !important;
 	}
 
-	.hrxExDialog .hrxExTable td.hrxExColDate .sapMText {
+	.hrxExDialog .hrxExTable td.hrxExColAmount .sapMText {
+		white-space: nowrap;
+		text-align: right;
+	}
+
+	/* Amounts line up under the right-aligned "Amount" heading */
+	.hrxExDialog .hrxExTable td.hrxExColAmount .sapMVBox {
+		align-items: flex-end;
+	}
+
+	.hrxExDialog .hrxExTable .sapMText.hrxExPhoneDate {
+		display: block;
 		white-space: nowrap;
 	}
 }
