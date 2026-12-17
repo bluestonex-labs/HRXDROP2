@@ -2908,6 +2908,46 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	}
 }
 
+/* An amount never breaks: "£235.00" must not become "£235.0" and "0". A big number that would
+   not fit its tile is drawn smaller instead ("long" and "xlong" come from the controller by text
+   length), and in the Needs your input list the title wraps, not the amount. */
+.hrxExpenses .sapMText.hrxExKpiValue {
+	white-space: nowrap;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+.hrxExpenses .sapMText.hrxExKpiValue[data-size="long"] {
+	font-size: 30px;
+}
+
+.hrxExpenses .sapMText.hrxExKpiValue[data-size="xlong"] {
+	font-size: 26px;
+}
+
+.hrxExpenses .sapMText.hrxExKpiMore,
+.hrxExpenses .hrxExBarLabel > .sapMText.hrxExStrong {
+	white-space: pre;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+.hrxExpenses .hrxExBarLabel > .sapMText.hrxExStrong {
+	flex-shrink: 0;
+}
+
+.hrxExpenses .hrxExAttnText {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.hrxExpenses .hrxExAttn > .sapMText.hrxExStrong {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
 /* Summary tiles on a phone: two per row are about 160px wide, and the label has to stay clear of
    the icon, so "VAT RECLAIMABLE" broke in the middle of "reclaimable". A smaller tile padding and
    icon leave the label room for its longest word; it still wraps between words. */
@@ -2928,5 +2968,19 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses .sapMText.hrxExKpiLabel {
 		padding-right: 34px;
 		letter-spacing: .05em;
+	}
+
+	/* The value has about 132px: "£235.00" fits at 26px, a six-figure amount at 20px or 17px */
+	.hrxExpenses .sapMText.hrxExKpiValue {
+		font-size: 26px;
+		letter-spacing: -.5px;
+	}
+
+	.hrxExpenses .sapMText.hrxExKpiValue[data-size="long"] {
+		font-size: 20px;
+	}
+
+	.hrxExpenses .sapMText.hrxExKpiValue[data-size="xlong"] {
+		font-size: 17px;
 	}
 }

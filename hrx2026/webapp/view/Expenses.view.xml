@@ -112,21 +112,21 @@
 								<customData><core:CustomData key="state" value="Good" writeToDom="true" /></customData>
 								<core:Icon src="sap-icon://tabler/circle-check" class="hrxExKpiGlyph" />
 								<Text text="{i18n>exKpiApproved}" class="hrxExKpiLabel" />
-								<Text text="{ex>/summary/approvedText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/approvedText}" class="hrxExKpiValue"><customData><core:CustomData key="size" value="{ex>/summary/approvedSize}" writeToDom="true" /></customData></Text>
 								<Text text="{ex>/summary/approvedMore}" visible="{= !!${ex>/summary/approvedMore} }" class="hrxExKpiMore" />
 								<Text text="{ex>/summary/approvedSub}" class="hrxExKpiSub" />
 							</VBox>
 							<VBox renderType="Bare" class="hrxExKpi">
 								<core:Icon src="sap-icon://tabler/hourglass" class="hrxExKpiGlyph" />
 								<Text text="{i18n>exKpiPending}" class="hrxExKpiLabel" />
-								<Text text="{ex>/summary/pendingText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/pendingText}" class="hrxExKpiValue"><customData><core:CustomData key="size" value="{ex>/summary/pendingSize}" writeToDom="true" /></customData></Text>
 								<Text text="{ex>/summary/pendingMore}" visible="{= !!${ex>/summary/pendingMore} }" class="hrxExKpiMore" />
 								<Text text="{ex>/summary/pendingSub}" class="hrxExKpiSub" />
 							</VBox>
 							<VBox renderType="Bare" class="hrxExKpi">
 								<core:Icon src="sap-icon://tabler/receipt-tax" class="hrxExKpiGlyph" />
 								<Text text="{ex>/summary/taxLabel}" class="hrxExKpiLabel" />
-								<Text text="{ex>/summary/taxText}" class="hrxExKpiValue" />
+								<Text text="{ex>/summary/taxText}" class="hrxExKpiValue"><customData><core:CustomData key="size" value="{ex>/summary/taxSize}" writeToDom="true" /></customData></Text>
 								<Text text="{ex>/summary/taxMore}" visible="{= !!${ex>/summary/taxMore} }" class="hrxExKpiMore" />
 								<Text text="{i18n>exKpiTaxSub}" class="hrxExKpiSub" />
 							</VBox>
@@ -173,8 +173,8 @@
 									<VBox items="{path: 'ex>/summary/attentionRows', templateShareable: false}" renderType="Bare">
 										<HBox renderType="Bare" class="hrxExAttn">
 											<customData><core:CustomData key="claim" value="{ex>claimId}" /></customData>
-											<VBox renderType="Bare">
-												<Link text="{ex>title}" press=".onOpenAttention" class="hrxExAttnTitle" />
+											<VBox renderType="Bare" class="hrxExAttnText">
+												<Link text="{ex>title}" wrapping="true" press=".onOpenAttention" class="hrxExAttnTitle" />
 												<Text text="{ex>issue}" class="hrxExAttnIssue" />
 											</VBox>
 											<Text text="{ex>amountText}" class="hrxExStrong" />
