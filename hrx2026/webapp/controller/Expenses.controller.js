@@ -417,12 +417,15 @@ sap.ui.define([
 		 * The first currency is the big number on a card; every other currency gets its own
 		 * smaller line below it ("+ ₹10,391.57").
 		 * @param {object} oSums currency → amount
-		 * @returns {{main: string, more: string}} the big number and the extra lines, one per line
+		 * @returns {{main: string, size: string, more: string}} the big number, how big it may be drawn
+		 *   ("long" and "xlong" for amounts like "£1,234.56" that would not fit a card) and the extra lines
 		 */
 		_moneyForCard: function (oSums) {
 			var aTexts = this._moneyByCurrency(oSums);
+			var iLength = aTexts[0].length;
 			return {
 				main: aTexts[0],
+				size: iLength > 10 ? "xlong" : (iLength > 8 ? "long" : "normal"),
 				more: aTexts.slice(1).map(function (sText) {
 					return "+ " + sText;
 				}).join("\n")
@@ -504,13 +507,16 @@ sap.ui.define([
 
 			this._model().setProperty("/summary", {
 				approvedText: oApproved.main,
+				approvedSize: oApproved.size,
 				approvedMore: oApproved.more,
 				approvedSub: this._text(oSummary.nApproved === 1 ? "exOneClaim" : "exClaims", [oSummary.nApproved]),
 				pendingText: oPending.main,
+				pendingSize: oPending.size,
 				pendingMore: oPending.more,
 				pendingSub: this._text(oSummary.nPending === 1 ? "exOneClaim" : "exClaims", [oSummary.nPending]),
 				taxLabel: this._text(this._sCountry === "IN" ? "exKpiGst" : "exKpiVat"),
 				taxText: oTax.main,
+				taxSize: oTax.size,
 				taxMore: oTax.more,
 				attention: oSummary.attentionRows.length,
 				attentionRows: oSummary.attentionRows,
