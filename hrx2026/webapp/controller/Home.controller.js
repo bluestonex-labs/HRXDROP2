@@ -75,6 +75,24 @@ sap.ui.define([
 					oPicker.setPlacement("Bottom");
 				}
 			}, this);
+
+			// Typing in Quick Timesheet's project box finds the text anywhere in the name
+			this.byId("qtProject").setFilterFunction(function (sTyped, oItem) {
+				return oItem.getText().toLowerCase().indexOf(sTyped.toLowerCase()) !== -1;
+			});
+		},
+
+		/**
+		 * Quick Timesheet's project box: text that matches no project is cleared, so the
+		 * box never shows a project that isn't the one picked.
+		 * @param {sap.ui.base.Event} oEvent the change event
+		 */
+		onQuickProjectChange: function (oEvent) {
+			var oBox = oEvent.getSource();
+			if (!oBox.getSelectedItem()) {
+				oBox.setValue("");
+				this.getModel().setProperty("/quick/ProjectID", "");
+			}
 		},
 
 
@@ -746,8 +764,6 @@ sap.ui.define([
 				aProjects.sort(function (a, b) {
 					return a.label.localeCompare(b.label);
 				});
-				// The design's prompt, as the first choice of the list
-				aProjects.unshift({ ProjectID: "", label: this.getText("homeProjectPlaceholder") });
 
 				var bToday = sDay === Backend.isoDate(new Date());
 				oModel.setProperty("/quick/loggedTitle", bToday

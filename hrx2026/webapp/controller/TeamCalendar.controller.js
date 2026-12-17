@@ -2,6 +2,8 @@ sap.ui.define([
 	"sap/ui/core/mvc/Controller",
 	"sap/ui/core/Fragment",
 	"sap/ui/model/json/JSONModel",
+	"sap/ui/model/Filter",
+	"sap/ui/model/FilterOperator",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
 	"sap/m/Dialog",
@@ -15,7 +17,7 @@ sap.ui.define([
 	"../model/TeamLeave",
 	"../model/Mail",
 	"../model/formatter"
-], function (Controller, Fragment, JSONModel, MessageToast, MessageBox, Dialog, Button, Label, Text, TextArea, VBox,
+], function (Controller, Fragment, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Dialog, Button, Label, Text, TextArea, VBox,
 	Backend, CurrentUser, TeamLeave, Mail, formatter) {
 	"use strict";
 
@@ -74,14 +76,22 @@ sap.ui.define([
 				resourcesText: ""
 			}), "tcView");
 
-			this.setModel(new JSONModel({
+			var oCalendarModel = new JSONModel({
 				days: [],
 				people: [],
 				pool: [],
 				sites: [],
 				projects: [],
 				legend: []
-			}), "tc");
+			});
+			// More than 100 projects and people: without this the lists stop at the 100th
+			oCalendarModel.setSizeLimit(2000);
+			this.setModel(oCalendarModel, "tc");
+
+			// Typing in the project box finds the text anywhere in the name, not only at the start
+			this.byId("teamCalProject").setFilterFunction(function (sTyped, oItem) {
+				return oItem.getText().toLowerCase().indexOf(sTyped.toLowerCase()) !== -1;
+			});
 
 			this.setModel(new JSONModel({
 				busy: false,
@@ -323,7 +333,7 @@ sap.ui.define([
 			return this._pool(bAnyType).filter(function (oPerson) {
 				return (sSite === "all" || this._oReferences.sites[oPerson.SiteID] === sSite) &&
 					(!aPicked.length || aPicked.indexOf(oPerson.EmpID) !== -1) &&
-					(sProject === "all" || (oProject && oProject.empIds.indexOf(oPerson.EmpID) !== -1));
+					(!sProject || sProject === "all" || (oProject && oProject.empIds.indexOf(oPerson.EmpID) !== -1));
 			}, this).sort(function (a, b) {
 				var bAWaiting = bManager && this._pendingOf(a.EmpID).length > 0;
 				var bBWaiting = bManager && this._pendingOf(b.EmpID).length > 0;
@@ -722,6 +732,18 @@ sap.ui.define([
 			this._renderLeave();
 		},
 
+		/**
+		 * The project box: a project picked from the list (or found by typing). Text that
+		 * matches no project, or an emptied box, goes back to All projects.
+		 * @param {sap.ui.base.Event} oEvent the change event
+		 */
+		onProjectChange: function (oEvent) {
+			if (!oEvent.getSource().getSelectedItem()) {
+				this.getModel("tcView").setProperty("/project", "all");
+			}
+			this.onFilterChange();
+		},
+
 		onPreviousWeek: function () {
 			this._stepWeek(-1);
 		},
@@ -792,8 +814,22 @@ sap.ui.define([
 				}.bind(this));
 			}
 			this._pResourcesPopover.then(function (oPopover) {
+				// Each opening starts with the whole list
+				this.byId("teamResourcesSearch").setValue("");
+				this.byId("teamResourcesList").getBinding("items").filter([]);
 				oPopover.openBy(oInput);
-			});
+			}.bind(this));
+		},
+
+		/**
+		 * Typing in the search at the top of "Select resource(s)" narrows the list to the
+		 * names containing the text. People already ticked stay ticked.
+		 * @param {sap.ui.base.Event} oEvent the liveChange event
+		 */
+		onSearchResources: function (oEvent) {
+			var sQuery = (oEvent.getParameter("newValue") || "").trim();
+			this.byId("teamResourcesList").getBinding("items").filter(sQuery ?
+				[new Filter({ path: "Name", operator: FilterOperator.Contains, value1: sQuery, caseSensitive: false })] : []);
 		},
 
 		/**

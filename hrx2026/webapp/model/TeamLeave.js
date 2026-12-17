@@ -433,7 +433,7 @@ sap.ui.define([
 		},
 
 		/**
-		 * The projects with somebody assigned, and who, for the calendar's project filter.
+		 * The open projects with somebody assigned, and who, for the calendar's project filter.
 		 * @returns {Promise<Array<object>>} { ID, name, empIds } sorted by name
 		 */
 		assignedProjects: function () {
@@ -441,11 +441,15 @@ sap.ui.define([
 				// Assignments saved before IsActive was set hold null: they count as active.
 				$filter: "IsActive eq true or IsActive eq null",
 				$select: "Employee_EmployeeID,Project_ID",
-				$expand: "Project($select=ID,ProjectDesc)"
+				$expand: "Project($select=ID,ProjectDesc,IsTimeBookingAllowed)"
 			}).then(function (aAssignments) {
 				var mProjects = {};
 				aAssignments.forEach(function (oAssignment) {
 					var oProject = oAssignment.Project || {};
+					// Open projects only: those still open for time booking (as on My Timesheet)
+					if (oProject.IsTimeBookingAllowed === false) {
+						return;
+					}
 					var oEntry = mProjects[oAssignment.Project_ID] = mProjects[oAssignment.Project_ID] ||
 						{ ID: oAssignment.Project_ID, name: oProject.ProjectDesc || "", empIds: [] };
 					if (oEntry.empIds.indexOf(oAssignment.Employee_EmployeeID) === -1) {
