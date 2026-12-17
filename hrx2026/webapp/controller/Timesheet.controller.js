@@ -171,11 +171,13 @@ sap.ui.define([
 		 */
 		onPickTimesheetPerson: function (oEvent) {
 			var oItem = oEvent.getParameter("selectedItem");
+			// Read the person before clearing the search: clearing it refills the list,
+			// and the picked row would then hold whoever is at the top of the full list.
+			var oPerson = oItem && oItem.getBindingContext("tsView").getObject();
 			oEvent.getSource().getBinding("items").filter([]);
-			if (!oItem) {
+			if (!oPerson) {
 				return;
 			}
-			var oPerson = oItem.getBindingContext("tsView").getObject();
 			var oViewModel = this.getModel("tsView");
 			this._flushAutoSave().then(function () {
 				oViewModel.setProperty("/currentEmail", oPerson.Email);
