@@ -1706,6 +1706,19 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExDialog .hrxExReviewHead {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+
+	/* On a phone only Date, Type and Amount are shown: Date and Amount fit their text, Type gets the rest */
+	.hrxExDialog .hrxExTable th.hrxExColDate {
+		width: 5.75rem !important;
+	}
+
+	.hrxExDialog .hrxExTable th.hrxExColAmount {
+		width: 6.25rem !important;
+	}
+
+	.hrxExDialog .hrxExTable td.hrxExColDate .sapMText {
+		white-space: nowrap;
+	}
 }
 
 .hrxExDialog .hrxExReviewHead .hrxExKv {
@@ -1963,9 +1976,10 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(3) { grid-column: 1 / -1; }
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(4) { grid-column: 1 / -1; }
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(6) { grid-area: 4 / 1 / 5 / 2; }
-	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExPill { grid-area: 4 / 2 / 5 / 3; }
+	/* The status pill gets two columns, so "1 to fix" stays on one line; the buttons sit in the last column */
+	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExPill { grid-area: 4 / 2 / 5 / 4; }
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > :nth-child(8) {
-		grid-area: 4 / 3 / 5 / 5;
+		grid-area: 4 / 4 / 5 / 5;
 		justify-content: flex-end;
 	}
 	.hrxExpenses:not(.hrxExApprovals) .hrxExLineRow > .hrxExActs:last-child { justify-self: end; }

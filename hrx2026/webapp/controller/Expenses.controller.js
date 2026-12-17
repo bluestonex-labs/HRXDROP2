@@ -845,7 +845,9 @@ sap.ui.define([
 				oItem.boughtIn = oItem.boughtOutsideUK ? "OUTSIDE_UK" : "UK";
 				oItem.paidCurrency = oItem.originalCurrency || oClaim.currency;
 				oItem.typeText = oItem.merchant || (oType ? oType.description : this._text("exNewExpense"));
-				oItem.subText = [displayDate(oItem.expenseDate), oItem.destination, oItem.tripText].filter(Boolean).join(" · ");
+				// The words of the date and of "No trip assigned" stay together, so a narrow screen breaks the line at the "·" and never leaves one word alone
+				var sTripText = oItem.tripText === this._text("exTripUnassigned") ? oItem.tripText.replace(/ /g, "\u00A0") : oItem.tripText;
+				oItem.subText = [displayDate(oItem.expenseDate).replace(/ /g, "\u00A0"), oItem.destination, sTripText].filter(Boolean).join(" · ");
 				oItem.grossText = ExpenseClaims.money(oItem.grossAmount, oClaim.currency);
 				oItem.netText = ExpenseClaims.money(oSplit.net, oClaim.currency);
 				oItem.taxLineText = this._text("exTaxOf", [
