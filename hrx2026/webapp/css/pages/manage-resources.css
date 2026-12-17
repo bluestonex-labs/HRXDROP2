@@ -132,6 +132,7 @@
 .hrxApp .hrxMrIcoExpand .sapUiIcon,
 .hrxApp .hrxMrIcoClose .sapUiIcon,
 .hrxApp .hrxMrIcoCheck .sapUiIcon,
+.hrxApp .hrxMrIcoEdit .sapUiIcon,
 .hrxApp .hrxMrIcoCal .sapUiIcon {
 	width: 15px;
 	height: 15px;
@@ -150,6 +151,7 @@
 .hrxApp .hrxMrIcoExpand .sapUiIcon::before,
 .hrxApp .hrxMrIcoClose .sapUiIcon::before,
 .hrxApp .hrxMrIcoCheck .sapUiIcon::before,
+.hrxApp .hrxMrIcoEdit .sapUiIcon::before,
 .hrxApp .hrxMrIcoCal .sapUiIcon::before {
 	content: none !important;
 }
@@ -158,6 +160,7 @@
 .hrxApp .hrxMrIcoFilter { --hrx-mr-icon: url("../../img/icons/resources-filter.svg"); }
 .hrxApp .hrxMrIcoReset { --hrx-mr-icon: url("../../img/icons/filter-reset.svg"); }
 .hrxApp .hrxMrIcoPlus { --hrx-mr-icon: url("../../img/icons/resources-plus.svg"); }
+.hrxApp .hrxMrIcoEdit { --hrx-mr-icon: url("../../img/icons/projects-edit.svg"); }
 .hrxApp .hrxMrIcoRefresh { --hrx-mr-icon: url("../../img/icons/resources-refresh.svg"); }
 .hrxApp .hrxMrIcoExpand { --hrx-mr-icon: url("../../img/icons/resources-expand.svg"); }
 .hrxApp .hrxMrIcoClose { --hrx-mr-icon: url("../../img/icons/resources-x.svg"); }

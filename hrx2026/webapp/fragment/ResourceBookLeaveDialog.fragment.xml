@@ -7,7 +7,7 @@
 	     Laid out as the design's modals (.modal.wide, label.f fields, .strip). -->
 	<Dialog
 		id="resourceBookLeaveDialog"
-		title="{i18n>mrBookLeaveTitle}"
+		title="{= ${mrBook>/editing} ? ${i18n>mrEditLeaveTitle} : ${i18n>mrBookLeaveTitle} }"
 		titleAlignment="Start"
 		class="hrxModal hrxModalWide hrxMrDialog">
 		<content>
@@ -77,7 +77,8 @@
 						class="hrxMrStrip" />
 				</VBox>
 
-				<VBox renderType="Bare" class="hrxMrFld hrxMrFldLast">
+				<!-- Editing keeps the request's own comments as they are -->
+				<VBox renderType="Bare" visible="{= !${mrBook>/editing} }" class="hrxMrFld hrxMrFldLast">
 					<Label class="hrxModalLabel" text="{i18n>mrBookLeaveComments}" labelFor="resourceBookLeaveComments" />
 					<TextArea
 						id="resourceBookLeaveComments"
@@ -91,7 +92,7 @@
 		</content>
 		<beginButton>
 			<Button
-				text="{i18n>mrBookLeaveConfirm}"
+				text="{= ${mrBook>/editing} ? ${i18n>mrEditLeaveConfirm} : ${i18n>mrBookLeaveConfirm} }"
 				type="Emphasized"
 				enabled="{= ${mrBook>/NoOfDays} > 0 &amp;&amp; !${mrBook>/saving} }"
 				press=".onConfirmBookLeave"

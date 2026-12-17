@@ -19,6 +19,9 @@ sap.ui.define([
 	 * _afterBookLeave(oForm).
 	 *
 	 * The dialog is fragment/ResourceBookLeaveDialog, bound to the "mrBook" model.
+	 * Given oEdit, it edits an existing request instead (Manage Resources): its
+	 * dates and type are filled in, and saving calls the controller's
+	 * _saveLeaveEdit(oForm).
 	 */
 	return {
 
@@ -27,8 +30,11 @@ sap.ui.define([
 		 * SiteID. Leave it out to let the booker choose from aEmployees.
 		 * @param {Array<object>} [aEmployees] the people the booker may choose from, in
 		 * the same shape
+		 * @param {object} [oEdit] the request to edit: ids (its leave rows), from and to
+		 * ("yyyy-MM-dd"), LeaveCategoryId (its type code) and slots (each day's part:
+		 * { "yyyy-MM-dd": "F"|"A"|"P" })
 		 */
-		openBookLeave: function (oEmployee, aEmployees) {
+		openBookLeave: function (oEmployee, aEmployees, oEdit) {
 			var oFor = oEmployee || {};
 
 			this.setModel(new JSONModel({
@@ -38,7 +44,9 @@ sap.ui.define([
 				EmpName: oFor.EmpName || "",
 				EmpEmail: oFor.EmpEmail || "",
 				SiteID: oFor.SiteID || "",
-				LeaveCategoryId: "",
+				LeaveCategoryId: oEdit ? oEdit.LeaveCategoryId : "",
+				editing: !!oEdit,
+				edit: oEdit || null,
 				Comments: "",
 				leaveTypes: this._aLeaveTypes || [],
 				dates: [],
@@ -53,7 +61,7 @@ sap.ui.define([
 					filters: [new Filter("OrgID", FilterOperator.EQ, this._sOrgId)]
 				}).then(function (oData) {
 					this._aLeaveTypes = (oData.results || []).map(function (oType) {
-						return { LeaveCategoryId: oType.LeaveCategoryId, LeaveCategoryDesc: oType.LeaveCategoryDesc };
+						return { LeaveCategoryId: oType.LeaveCategoryId, LeaveCategoryDesc: oType.LeaveCategoryDesc, Accountable: !!oType.Accountable };
 					});
 				}.bind(this)).catch(function (oError) {
 					this._pLeaveTypes = null;
@@ -68,11 +76,21 @@ sap.ui.define([
 					return oType.LeaveCategoryId === "HOLIL";
 				})[0] || aTypes[0];
 				oBook.setProperty("/leaveTypes", aTypes);
-				oBook.setProperty("/LeaveCategoryId", oHoliday ? oHoliday.LeaveCategoryId : "");
+				if (!oEdit) {
+					oBook.setProperty("/LeaveCategoryId", oHoliday ? oHoliday.LeaveCategoryId : "");
+				}
 			}.bind(this));
 
 			this._openDialog("_pBookLeaveDialog", "bsx.hrx.hrx2026.fragment.ResourceBookLeaveDialog").then(function () {
-				this.byId("resourceBookLeaveDates").setValue("");
+				var oDates = this.byId("resourceBookLeaveDates");
+				oDates.setValue("");
+				if (oEdit) {
+					var oFrom = new Date(oEdit.from + "T00:00:00");
+					var oTo = new Date(oEdit.to + "T00:00:00");
+					oDates.setDateValue(oFrom);
+					oDates.setSecondDateValue(oTo);
+					this._loadBookDates(oFrom, oTo);
+				}
 			}.bind(this));
 		},
 
@@ -124,12 +142,16 @@ sap.ui.define([
 				ToDate: this._isoDate(oTo),
 				OrgID: this._sOrgId,
 				SiteID: oBook.getProperty("/SiteID") || "",
-				EmpID: oBook.getProperty("/EmpID")
+				EmpID: oBook.getProperty("/EmpID"),
+				// The request being edited doesn't count as already taken
+				ExcludeIDs: (oBook.getProperty("/edit/ids") || []).join(",")
 			}).toString()).then(function (oData) {
+				var mSlots = oBook.getProperty("/edit/slots") || {};
 				oBook.setProperty("/dates", (oData.dates || []).map(function (oDay) {
 					var sSlot = oDay.availableSlot;
 					return Object.assign({}, oDay, {
-						SelectedKey: sSlot === "AM" ? "A" : sSlot === "PM" ? "P" : "F",
+						// Editing: each day keeps the part it had, where that is free
+						SelectedKey: sSlot === "AM" ? "A" : sSlot === "PM" ? "P" : (mSlots[oDay.date] || "F"),
 						FullDayEnabled: sSlot === "",
 						AMEnabled: sSlot === "" || sSlot === "AM",
 						PMEnabled: sSlot === "" || sSlot === "PM"
@@ -157,6 +179,8 @@ sap.ui.define([
 			oBook.setProperty("/NoOfDays", fDays);
 			oBook.setProperty("/daysText", !oBook.getProperty("/EmpID") ? this.getText("lmBookPickEmployee") :
 				!oBook.getProperty("/datesPicked") ? this.getText("mrBookLeavePickDates") :
+					// Editing keeps the request's status, so the count alone
+					fDays && oBook.getProperty("/editing") ? this.getText(fDays === 1 ? "lmOneDay" : "lmDays", [fDays]) :
 					fDays ? this.getText(fDays === 1 ? "mrBookLeaveDay" : "mrBookLeaveDaysCount", [fDays]) :
 						this.getText("mrBookLeaveNoDays"));
 		},
@@ -170,6 +194,11 @@ sap.ui.define([
 			var oForm = oBook.getData();
 			var oProfile = CurrentUser.get() || {};
 			var sToday = this._isoDate(new Date());
+
+			if (oForm.editing) {
+				this._saveLeaveEdit(oForm);
+				return;
+			}
 
 			oBook.setProperty("/saving", true);
 

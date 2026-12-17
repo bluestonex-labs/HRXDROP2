@@ -291,43 +291,11 @@ sap.ui.define([
 
 			aAbsences.forEach(function (oAbsence) {
 				var bHasRtw = Object.prototype.hasOwnProperty.call(mOpenedOn, oAbsence.EmpID);
-				var bOpen = bHasRtw && this._isCoveredBy(oAbsence, mOpenedOn[oAbsence.EmpID]);
+				var bOpen = bHasRtw && SicknessPolicy.isCoveredBy(oAbsence, mOpenedOn[oAbsence.EmpID]);
 
 				oAbsence.statusText = this.getText(bOpen ? "skStatusOpen" : "skStatusActioned");
 				oAbsence.statusKind = bOpen ? "warn" : "ok";
 			}, this);
-		},
-
-		/**
-		 * Whether an absence is part of a return to work opened at a time: the process is
-		 * opened just after the absence is saved, so allow a minute either way; an
-		 * absence recorded later carries the same process on.
-		 * @param {object} oAbsence the absence, as _toAbsence shapes it
-		 * @param {string} sOpenedOn when the return to work was opened
-		 * @returns {boolean} true when it is
-		 */
-		_isCoveredBy: function (oAbsence, sOpenedOn) {
-			return !oAbsence.RecordedOn || !sOpenedOn ||
-				new Date(oAbsence.RecordedOn).getTime() >= new Date(sOpenedOn).getTime() - 60000;
-		},
-
-		/**
-		 * The return to work in progress that only this absence is part of - deleted
-		 * with it. One that a later absence carried on is still needed, so is kept.
-		 * @param {object} oAbsence the absence, as _toAbsence shapes it
-		 * @returns {object|null} the return to work, as _toRtw shapes it
-		 */
-		_rtwOnlyFor: function (oAbsence) {
-			var oRtw = (this.getModel("sk").getProperty("/rtw") || []).filter(function (o) {
-				return o.EmpID === oAbsence.EmpID;
-			})[0];
-			if (!oRtw || !this._isCoveredBy(oAbsence, oRtw.OpenedOn)) {
-				return null;
-			}
-			var bShared = (this.getModel("sk").getProperty("/absences") || []).some(function (o) {
-				return o.AbsenceID !== oAbsence.AbsenceID && o.EmpID === oAbsence.EmpID && this._isCoveredBy(o, oRtw.OpenedOn);
-			}, this);
-			return bShared ? null : oRtw;
 		},
 
 		_toAbsence: function (oRaw) {
@@ -561,7 +529,8 @@ sap.ui.define([
 		 */
 		onDeleteAbsence: function (oEvent) {
 			var oAbsence = oEvent.getSource().getBindingContext("sk").getObject();
-			var oRtw = this._rtwOnlyFor(oAbsence);
+			var oModel = this.getModel("sk");
+			var oRtw = SicknessPolicy.rtwOnlyFor(oAbsence, oModel.getProperty("/absences"), oModel.getProperty("/rtw"));
 
 			MessageBox.confirm(this.getText(oRtw ? "skDeleteConfirmRtw" : "skDeleteConfirm", [oAbsence.Name, oAbsence.dateText]), {
 				title: this.getText("skDeleteTitle"),
