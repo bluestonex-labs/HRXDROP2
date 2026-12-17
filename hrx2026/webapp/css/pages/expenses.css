@@ -2907,3 +2907,26 @@ html.sap-desktop .hrxExpenses .sapMLnk:not(.sapMLnkDsbl):focus-visible {
 		word-break: normal;
 	}
 }
+
+/* Summary tiles on a phone: two per row are about 160px wide, and the label has to stay clear of
+   the icon, so "VAT RECLAIMABLE" broke in the middle of "reclaimable". A smaller tile padding and
+   icon leave the label room for its longest word; it still wraps between words. */
+@media (max-width: 600px) {
+	.hrxExpenses .hrxExKpi {
+		padding: 14px 14px;
+	}
+
+	.hrxExpenses .hrxExKpiGlyph.sapUiIcon {
+		top: 12px;
+		right: 12px;
+		width: 28px;
+		height: 28px;
+		line-height: 28px;
+		font-size: 15px;
+	}
+
+	.hrxExpenses .sapMText.hrxExKpiLabel {
+		padding-right: 34px;
+		letter-spacing: .05em;
+	}
+}

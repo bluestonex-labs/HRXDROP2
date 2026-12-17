@@ -114,3 +114,27 @@
 .hrxPageExplorer .sapMVBox > .hrxAeGroupTitle.sapMTitle {
 	margin-top: 12px;
 }
+
+/* On a phone: two tiles per row, so a title and its description fit in whole words.
+   (Three tiles of about 100px each broke "Timesheet" and "Calendar" in the middle and
+   cut every description to "Book yo...".) The description may take as many lines as it needs. */
+@media (max-width: 600px) {
+	.hrxPageExplorer .hrxAeGrid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	.hrxPageExplorer .sapMGT.hrxAeCard {
+		padding: 14px 16px;
+	}
+
+	.hrxPageExplorer .hrxAeCard .sapMGTSubHdrTxt,
+	.hrxPageExplorer .hrxAeCard .sapMGTSubHdrTxt .sapMText {
+		display: block;
+		overflow: visible;
+		max-height: none;
+		white-space: normal;
+		text-overflow: clip;
+		-webkit-line-clamp: unset;
+	}
+}
