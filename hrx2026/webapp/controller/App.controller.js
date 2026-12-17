@@ -7,8 +7,9 @@ sap.ui.define([
 	"../model/formatter",
 	"sap/ui/core/format/DateFormat",
 	"../model/Notifications",
-	"../model/NotificationService"
-], function (Controller, Fragment, Device, Backend, CurrentUser, formatter, DateFormat, Notifications, NotificationService) {
+	"../model/NotificationService",
+	"../model/ExpenseService"
+], function (Controller, Fragment, Device, Backend, CurrentUser, formatter, DateFormat, Notifications, NotificationService, ExpenseService) {
 	"use strict";
 
 	// The bell re-reads its sources at most this often while the user moves around
@@ -25,9 +26,11 @@ sap.ui.define([
 		leave: "leave",
 		teamcal: "teamcal",
 		policies: "policies",
+		expenses: "expenses",
 		explorer: "explorer",
 		sickness: "sickness",
 		documents: "documents",
+		expenseapprovals: "expenseapprovals",
 		timesheetreport: "timesheetreport",
 		utilisation: "timesheetreport",
 		resources: "resources",
@@ -50,6 +53,9 @@ sap.ui.define([
 		timesheetreport: "navTimesheetReport",
 		policies: "navPolicies",
 		documents: "navDocuments",
+		expenses: "navExpenses",
+		expenseapprovals: "navExpenseApprovals",
+		expenseapprovalsettings: "navExpenseApprovals",
 		explorer: "navAppExplorer",
 		admin: "navAdmin"
 	};
@@ -64,15 +70,16 @@ sap.ui.define([
 		timesheetreport: { textKey: "pageActionRefresh", icon: "sap-icon://refresh" }
 	};
 
-	// The only pages a phone has (Component._usePhoneTargets); any other route sends
-	// it back to Home.
-	var PHONE_ROUTES = ["home", "timesheet", "leave"];
+	// The phone has purpose-built screens for the employee pages. The approval
+	// settings deep link reuses its responsive view without opening the claim queue.
+	var PHONE_ROUTES = ["home", "timesheet", "leave", "expenses", "expenseapprovalsettings"];
 
 	// Which nav row to light up for pages that have none of their own: Missing
 	// timesheets and the Admin page are opened from the App Explorer.
 	var mRouteToNavKey = {
 		missingtimesheets: "explorer",
-		admin: "explorer"
+		admin: "explorer",
+		expenseapprovalsettings: "expenseapprovals"
 	};
 
 	return Controller.extend("bsx.hrx.hrx2026.controller.App", {
@@ -97,9 +104,22 @@ sap.ui.define([
 				this.getView().addStyleClass("hrxPhone");
 				oToolPage.setSideExpanded(false);
 			}
+			this._bNarrow = Device.resize.width <= 600;
 			this._updateNavToggleIcon(oToolPage.getSideExpanded());
 
+			// A window that is made narrow (or wide) after the app has loaded keeps the old
+			// rail state, so the open rail's user block and "<" toggle show over a phone-width
+			// page. When the window crosses the phone breakpoint, set the rail the way a fresh
+			// load would.
+			Device.resize.attachHandler(this._onWindowResize, this);
+
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
+
+			// Expense approvals is for expense approvers and admins (their role in BTP),
+			// whether or not they are HRX managers
+			Promise.all([ExpenseService.canApprove(), ExpenseService.canAdminister()]).then(function (aRoles) {
+				this.byId("expenseApprovalsNavItem").setVisible(aRoles[0] || aRoles[1]);
+			}.bind(this));
 
 			// The health strip's pills are plain boxes; a click or Enter/Space on one
 			// opens the page it is about. Handled on the strip, as its pills are
@@ -396,6 +416,9 @@ sap.ui.define([
 			}
 
 			this._sRoute = sRoute;
+			// A page's own top bar buttons belong to that page; the new page sets its own
+			// (setTopBar), which lands after this.
+			this.getOwnerComponent().getModel("app").setProperty("/topBar", { stamp: "", buttons: [] });
 
 			// Timesheet reporting opened as Utilisation (?tab=util) is the design's
 			// Utilisation page: its own title, and no "Last refreshed" stamp.
@@ -502,6 +525,35 @@ sap.ui.define([
 		},
 
 		/**
+		 * Puts a page's own buttons (and a short status text) in the top bar, for
+		 * everyone who can open the page. Called by the page itself, for example
+		 * Expenses: Refresh and Create on its list, "Saved just now" on a claim.
+		 * Leaving the route clears them (_onRouteMatched).
+		 * @param {string} sRoute the route the buttons belong to; ignored once the user has moved on
+		 * @param {{stamp: string, buttons: Array<{key: string, text: string, icon: string, primary: boolean}>}} oTopBar what to show
+		 */
+		setTopBar: function (sRoute, oTopBar) {
+			var oModel = this.getOwnerComponent().getModel("app");
+			oModel.dataLoaded().then(function () {
+				if (this._sRoute === sRoute) {
+					oModel.setProperty("/topBar", { stamp: oTopBar.stamp || "", buttons: oTopBar.buttons || [] });
+				}
+			}.bind(this));
+		},
+
+		/**
+		 * One of the page's own top bar buttons: the page on screen handles it.
+		 * @param {sap.ui.base.Event} oEvent the button's press event
+		 */
+		onTopBarButton: function (oEvent) {
+			var sKey = oEvent.getSource().getBindingContext("app").getProperty("key");
+			var oController = this._currentPageController();
+			if (oController && typeof oController.onTopBarButton === "function") {
+				oController.onTopBarButton(sKey);
+			}
+		},
+
+		/**
 		 * Shows who is signed in. The rail no longer repeats the name, so this is where
 		 * the details live.
 		 * @param {sap.ui.base.Event} oEvent the avatar press event
@@ -533,6 +585,26 @@ sap.ui.define([
 			this.getOwnerComponent().getRouter().navTo(oEvent.getSource().data("tab"));
 		},
 
+		/**
+		 * Sets the side rail when the window crosses the phone-width breakpoint (600px, where the
+		 * ToolPage switches to its small layout): collapsed on a narrow window, as on first load.
+		 * @param {object} oSize the new window size (width, height)
+		 */
+		_onWindowResize: function (oSize) {
+			var bNarrow = oSize.width <= 600;
+			if (bNarrow === this._bNarrow) {
+				return;
+			}
+			this._bNarrow = bNarrow;
+			var bExpanded = !bNarrow && oSize.width > 1024;
+			this.byId("toolPage").setSideExpanded(bExpanded);
+			this._updateNavToggleIcon(bExpanded);
+		},
+
+		onExit: function () {
+			Device.resize.detachHandler(this._onWindowResize, this);
+		},
+
 		onMenuButtonPress: function () {
 			var oToolPage = this.byId("toolPage");
 			var bExpanded = !oToolPage.getSideExpanded();
@@ -553,7 +625,10 @@ sap.ui.define([
 
 		/**
 		 * Collapsed, the rail is icons only, so each row names its page on hover.
-		 * Expanded, the name is on the row already and needs no tooltip.
+		 * Expanded, the name is on the row already and needs no tooltip. A narrow window
+		 * has no hover and its drawer shows the names, so it gets none. A tooltip that
+		 * changes re-renders the whole page, and in the narrow layout that re-render
+		 * closes the drawer again, so only a changed tooltip is set.
 		 * @param {boolean} bCollapsed whether the rail is collapsed
 		 */
 		_setNavTooltips: function (bCollapsed) {
@@ -566,13 +641,24 @@ sap.ui.define([
 				// From the label's i18n key: on start-up the label is not resolved yet.
 				var oText = oItem.getBindingInfo("text");
 				var sText = oText && oText.parts ? this.getText(oText.parts[0].path) : oItem.getText();
-				oItem.setTooltip(bCollapsed ? sText : "");
+				var sTooltip = bCollapsed && !this._bNarrow ? sText : "";
+				if ((oItem.getTooltip() || "") !== sTooltip) {
+					oItem.setTooltip(sTooltip);
+				}
 			}, this);
 		},
 
 		onItemSelect: function (oEvent) {
 			var sKey = oEvent.getParameter("item").getKey();
 			var oRouter = this.getOwnerComponent().getRouter();
+
+			// The narrow window's drawer closes once a page is picked. The collapsed
+			// state is set here, so the toggle icon and the hrxSideCollapsed class
+			// match the drawer again and the user block and "<" stay out of the page.
+			if (this._bNarrow) {
+				this.byId("toolPage").setSideExpanded(false);
+				this._updateNavToggleIcon(false);
+			}
 
 			if (sKey === "utilisation") {
 				oRouter.navTo("timesheetreport", { "?query": { tab: "util" } });

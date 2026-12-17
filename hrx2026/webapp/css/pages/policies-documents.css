@@ -1093,3 +1093,52 @@
 	background: var(--ice);
 	border-color: var(--ice);
 }
+
+/* ── Phone: the two tiles one per row, the card head and each document row wrap
+   so the title, the filter and the buttons stay inside the card ── */
+@media (max-width: 600px) {
+	.hrxPagePolicies .hrxPdKpis {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.hrxPagePolicies .sapMText.hrxPdKlab {
+		white-space: nowrap;
+	}
+
+	.hrxPagePolicies .hrxPdCardHead {
+		flex-wrap: wrap;
+		padding: 14px 16px;
+	}
+
+	.hrxPagePolicies .sapMCb.hrxPdCheck {
+		height: auto;
+		max-width: 100%;
+		white-space: normal;
+	}
+
+	.hrxPagePolicies .hrxPdCheck .sapMCbLabel {
+		white-space: normal;
+	}
+
+	.hrxPagePolicies .hrxPdRow {
+		flex-wrap: wrap;
+		gap: 8px 12px;
+		padding: 14px 16px;
+	}
+
+	.hrxPagePolicies .hrxPdMain {
+		flex: 1 1 100%;
+	}
+
+	.hrxPagePolicies .sapMText.hrxPdName,
+	.hrxPagePolicies .sapMText.hrxPdMeta {
+		overflow-wrap: anywhere;
+	}
+
+	.hrxPagePolicies .hrxPdActs {
+		min-width: 0;
+		flex: 1 1 auto;
+		justify-content: flex-end;
+	}
+}

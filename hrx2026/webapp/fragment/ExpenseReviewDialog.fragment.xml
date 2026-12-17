@@ -1,0 +1,79 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Reviewing one claim waiting for the approver's decision: who and what, every
+	     line with its receipt, the mileage, any policy warnings, then approve it or
+	     return it to the employee with a reason. -->
+	<Dialog
+		id="expenseReviewDialog"
+		title="{= ${ea>/review/claimNumber} ? ${i18n>eaReviewTitle} + ' ' + ${ea>/review/claimNumber} : ${i18n>eaReviewTitle} }"
+		contentWidth="960px"
+		resizable="false"
+		initialFocus="reviewClose"
+		draggable="true"
+		class="hrxExpenses hrxExDialog">
+		<content>
+			<VBox renderType="Bare" class="hrxExDialogBody" busy="{eaView>/reviewBusy}" busyIndicatorDelay="0">
+				<VBox renderType="Bare" alignItems="Center" justifyContent="Center" visible="{eaView>/reviewBusy}">
+					<BusyIndicator size="2rem" />
+					<Text text="{i18n>eaReviewLoading}" />
+				</VBox>
+				<VBox renderType="Bare" visible="{= !${eaView>/reviewBusy} &amp;&amp; !!${ea>/review/ID} }">
+				<HBox renderType="Bare" class="hrxExReviewHead">
+					<VBox renderType="Bare" class="hrxExKv">
+						<Label text="{i18n>eaColEmployee}" />
+						<Text text="{= ${ea>/review/employeeName} + (${ea>/review/employeeNumber} ? ' · ' + ${ea>/review/employeeNumber} : '') }" />
+					</VBox>
+					<VBox renderType="Bare" class="hrxExKv">
+						<Label text="{i18n>exClaimPeriod}" />
+						<Text text="{ea>/review/periodText}" />
+					</VBox>
+					<VBox renderType="Bare" class="hrxExKv">
+						<Label text="{i18n>eaColStage}" />
+						<Text text="{ea>/review/stageText}" />
+					</VBox>
+					<VBox renderType="Bare" class="hrxExKv">
+						<Label text="{i18n>exTotal}" />
+						<Text text="{ea>/review/totalText}" class="hrxExStrong" />
+						<Text text="{ea>/review/totalSub}" class="hrxExLineSub" />
+					</VBox>
+				</HBox>
+
+				<MessageStrip
+					text="{ea>/review/flagsText}"
+					type="Warning"
+					showIcon="true"
+					visible="{= !!${ea>/review/flagsText} }"
+					class="hrxExStrip" />
+
+				<Title text="{i18n>exTrips}" level="H4" class="hrxExDialogSection" />
+				<Text text="{i18n>exNoItems}" visible="{= ${ea>/review/items}.length === 0 &amp;&amp; ${ea>/review/mileageClaims}.length === 0 }" class="hrxExNoRows" />
+				<VBox items="{path: 'ea>/review/groups', templateShareable: false}" renderType="Bare">
+					<VBox renderType="Bare" class="hrxExDialogSection">
+						<Title text="{ea>title}" level="H5" />
+						<Text text="{ea>details}" visible="{= !!${ea>details} }" class="hrxExLineSub" />
+						<Title text="{i18n>exItems}" level="H5" class="hrxExDialogSubtitle" visible="{= ${ea>items}.length > 0 }" />
+						<Table items="{path: 'ea>items', templateShareable: false}" visible="{= ${ea>items}.length > 0 }" class="hrxExTable">
+							<columns><Column width="6.5rem" minScreenWidth="Tablet" demandPopin="false"><Text text="{i18n>exDate}" /></Column><Column><Text text="{i18n>exType}" /></Column><Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exDescription}" /></Column><Column hAlign="End" width="12%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>eaNet}" /></Column><Column hAlign="End" width="11%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColTax}" /></Column><Column hAlign="End" width="8rem" styleClass="hrxExColAmount"><Text text="{i18n>exColAmount}" /></Column><Column width="11%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exColReceipt}" /></Column></columns>
+							<items><ColumnListItem><cells><Text text="{ea>dateText}" /><VBox renderType="Bare"><Text text="{ea>typeText}" /><Text text="{ea>dateText}" class="hrxExLineSub hrxExPhoneDate" /><Text text="{ea>destination}" class="hrxExLineSub" /><Text text="{ea>boughtInText}" visible="{= !!${ea>boughtInText} }" class="hrxExLineSub" /></VBox><Text text="{ea>reasonForTrip}" /><Text text="{ea>netText}" /><Text text="{ea>taxText}" /><VBox renderType="Bare"><Text text="{ea>grossText}" class="hrxExStrong" /><Text text="{ea>fxText}" visible="{= !!${ea>fxText} }" class="hrxExLineSub" /></VBox><HBox renderType="Bare"><Link text="{i18n>eaViewReceipt}" press=".onOpenReviewReceipt" visible="{= !!${ea>receiptStored} }" /><Text text="{i18n>eaNoReceipt}" visible="{= !${ea>receiptStored} }" class="hrxExLineSub" /></HBox></cells></ColumnListItem></items>
+						</Table>
+						<Title text="{i18n>exMileage}" level="H5" class="hrxExDialogSubtitle" visible="{= ${ea>mileageClaims}.length > 0 }" />
+						<Table items="{path: 'ea>mileageClaims', templateShareable: false}" visible="{= ${ea>mileageClaims}.length > 0 }" class="hrxExTable">
+							<columns><Column width="6.5rem" minScreenWidth="Tablet" demandPopin="false"><Text text="{i18n>exTripDate}" /></Column><Column><Text text="{i18n>exDestination}" /></Column><Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exReason}" /></Column><Column hAlign="End" width="12%" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>exMiles}" /></Column><Column hAlign="End" width="8rem" styleClass="hrxExColAmount"><Text text="{i18n>exColAmount}" /></Column></columns>
+							<items><ColumnListItem><cells><Text text="{ea>dateText}" /><VBox renderType="Bare"><Text text="{ea>destination}" /><Text text="{ea>dateText}" class="hrxExLineSub hrxExPhoneDate" /></VBox><Text text="{ea>reasonForTrip}" /><Text text="{ea>milesText}" /><Text text="{ea>amountText}" class="hrxExStrong" /></cells></ColumnListItem></items>
+						</Table>
+					</VBox>
+				</VBox>
+
+				<MessageStrip text="{= ${i18n>eaNotYourStep}.replace('{0}', ${ea>/review/deciderText}) }" type="Information" showIcon="true"
+					visible="{= !${ea>/review/mine} &amp;&amp; !!${ea>/review/ID} }" class="hrxExDialogSection" />
+				<Label text="{i18n>eaComment}" labelFor="reviewComment" visible="{= !!${ea>/review/mine} }" class="hrxExDialogSection" />
+				<TextArea id="reviewComment" value="{eaView>/comment}" rows="3" width="100%" maxLength="500" placeholder="{i18n>eaCommentPlaceholder}" visible="{= !!${ea>/review/mine} }" />
+				</VBox>
+			</VBox>
+		</content>
+		<buttons>
+			<Button text="{i18n>eaApprove}" type="Accept" icon="sap-icon://accept" press=".onApprove" visible="{= !!${ea>/review/mine} }" />
+			<Button text="{i18n>eaReturn}" type="Reject" icon="sap-icon://undo" press=".onReturn" visible="{= !!${ea>/review/mine} }" />
+			<Button id="reviewClose" text="{i18n>eaClose}" press=".onCloseReview" />
+		</buttons>
+	</Dialog>
+</core:FragmentDefinition>
