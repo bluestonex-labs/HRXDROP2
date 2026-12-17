@@ -13,10 +13,12 @@ sap.ui.define([
 	"../model/CurrentUser",
 	"../model/formatter",
 	"../model/TeamLeave",
+	"../model/SicknessService",
+	"../model/SicknessPolicy",
 	"./BookLeave",
 	"../model/Toast"
 ], function (Controller, Fragment, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Dialog, Button, Text, Backend,
-	CurrentUser, formatter, TeamLeave, BookLeave, Toast) {
+	CurrentUser, formatter, TeamLeave, SicknessService, SicknessPolicy, BookLeave, Toast) {
 	"use strict";
 
 	// The holiday allowance a new resource in India starts with (days)
@@ -308,6 +310,7 @@ sap.ui.define([
 				this._resetPictureUploader();
 				this.byId("resourceEmail").setValueState("None");
 				this._loadLeaves(oResource.Email);
+				this._loadSickness(sEmpId, oViewModel.getProperty("/canEdit"));
 			}.bind(this)).catch(function (oError) {
 				oViewModel.setProperty("/detailBusy", false);
 				this._closeDetail();
@@ -375,19 +378,60 @@ sap.ui.define([
 				Email: sEmail,
 				OrgID: this._sOrgId
 			}).toString()).then(function (oData) {
-				this.getModel("mrLeave").setData({
+				// This financial year's leave and anything booked after it, nothing older
+				var sYearFrom = oData.leaveYearFrom || "";
+				var aDays = (oData.availedLeaves || []).filter(function (oDay) {
+					return oDay.Date >= sYearFrom;
+				});
+				var oLeave = this.getModel("mrLeave");
+				oLeave.setData({
 					loaded: true,
 					user: oData.user || {},
-					availedLeaves: oData.availedLeaves || [],
-					requests: this._leaveRequests(oData.availedLeaves || []),
+					availedLeaves: aDays,
+					requests: this._leaveRequests(aDays),
 					bankHolidays: oData.bankHolidays || [],
-					analyticsData: oData.analyticsData || []
+					analyticsData: oData.analyticsData || [],
+					// Kept when leave is reloaded (after approving or booking)
+					sickness: oLeave.getProperty("/sickness") || this._emptyLeaveData().sickness
 				});
 				oViewModel.setProperty("/leaveBusy", false);
 			}.bind(this)).catch(function (oError) {
 				oViewModel.setProperty("/leaveBusy", false);
 				this.getModel("mrLeave").setData(this._emptyLeaveData());
 				Toast.error(this.getText("mrErrorLeaves") + " " + this._errorText(oError));
+			}.bind(this));
+		},
+
+		/**
+		 * Instances of sickness over the rolling 12 months, counted as the Sickness page
+		 * counts them. Sickness is private: only HR admins and the person's own manager
+		 * see it (bCanSee), as on the Sickness page.
+		 * @param {string} sEmpId the resource
+		 * @param {boolean} bCanSee whether the signed-in user may see their sickness
+		 */
+		_loadSickness: function (sEmpId, bCanSee) {
+			var oLeave = this.getModel("mrLeave");
+			oLeave.setProperty("/sickness", { visible: !!bCanSee, instances: "" });
+			if (!bCanSee) {
+				return Promise.resolve();
+			}
+			var oYear = SicknessPolicy.rollingYear(new Date());
+			return Promise.all([
+				SicknessService.getAbsences(this._sOrgId, oYear.from, oYear.to, sEmpId),
+				SicknessService.getDaysOff(oYear.from, oYear.to, sEmpId)
+			]).then(function (aResults) {
+				// An absence belongs to the 12 months it starts in, as on the Sickness page
+				var aAbsences = aResults[0].filter(function (oAbsence) {
+					return SicknessPolicy.inFiscalYear(oAbsence.StartDate, oYear);
+				});
+				// Only if this resource is still the one on screen
+				if (this.getModel("mrView").getProperty("/selectedId") === sEmpId) {
+					oLeave.setProperty("/sickness/instances",
+						String(SicknessPolicy.instancesOf(aAbsences, (aResults[1] || {})[sEmpId])));
+				}
+			}.bind(this)).catch(function (oError) {
+				oLeave.setProperty("/sickness/instances", "—");
+				Toast.error(this.getText("mrErrorSickness") + " " + this._errorText(oError));
 			}.bind(this));
 		},
 
@@ -1239,7 +1283,8 @@ sap.ui.define([
 				availedLeaves: [],
 				requests: [],
 				bankHolidays: [],
-				analyticsData: []
+				analyticsData: [],
+				sickness: { visible: false, instances: "" }
 			};
 		},
 
